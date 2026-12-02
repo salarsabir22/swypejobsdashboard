@@ -16,6 +16,7 @@ import {
   Newspaper,
   User,
   Users,
+  UserRound,
   type LucideIcon,
 } from "lucide-react"
 
@@ -75,6 +76,7 @@ export const studentNavGroups: NavGroup[] = [
   {
     label: "Career",
     items: [
+      { href: "/profile", label: "Profile", icon: UserRound },
       { href: "/matches", label: "Applications", icon: Briefcase },
       { href: "/resume", label: "Resume", icon: FileText },
       { href: "/discover", label: "Discover", icon: Layers },
@@ -135,6 +137,7 @@ export const recruiterNavGroups: NavGroup[] = [
     label: "Company",
     items: [
       { href: "/company", label: "Company", icon: User },
+      { href: "/profile", label: "Profile", icon: UserRound },
       { href: "/dashboard", label: "Insights", icon: LayoutDashboard },
       { href: "/partnerships", label: "Campus partnerships", icon: Handshake },
     ],
