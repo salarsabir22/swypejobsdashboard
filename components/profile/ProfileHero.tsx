@@ -110,13 +110,7 @@ export function ProfileHero({
         }
       }
 
-      let displayUrl = publicUrl
-      let signingError: unknown = null
-      try {
-        displayUrl = (await signedStorageUrl(supabase, bucket, publicUrl)) || publicUrl
-      } catch (error) {
-        signingError = error
-      }
+      const displayUrl = publicUrl
 
       if (kind === "cover") {
         setCover(displayUrl)
@@ -125,15 +119,7 @@ export function ProfileHero({
         setPhoto(displayUrl)
         setViewer((current) => current?.alt === "Profile photo" ? { ...current, src: displayUrl } : current)
       }
-      if (signingError) {
-        toast({
-          variant: "destructive",
-          title: "Image saved, but its preview could not refresh",
-          description: signingError instanceof Error ? signingError.message : "Refresh the page to view it.",
-        })
-      } else {
-        toast({ title: kind === "cover" ? "Cover photo updated" : "Profile photo updated" })
-      }
+      toast({ title: kind === "cover" ? "Cover photo updated" : "Profile photo updated" })
       router.refresh()
     } catch (error) {
       toast({

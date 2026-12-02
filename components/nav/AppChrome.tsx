@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeft, Users } from "lucide-react"
+import { LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeft, UserRound, Users } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { IobmMark } from "@/components/brand/IobmMark"
 import { Logo } from "@/components/brand/Logo"
@@ -237,6 +237,12 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
               <DropdownMenuSeparator />
               {user.role !== "admin" && user.role !== "university" ? (
                 <>
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile">
+                      <UserRound />
+                      Profile
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/dashboard">
                       <LayoutDashboard />

@@ -18,6 +18,19 @@ export function extractStoragePath(bucket: string, urlOrPath: string): string | 
   return null
 }
 
+export function publicStorageUrl(
+  supabase: SupabaseClient,
+  bucket: string,
+  urlOrPath: string | null | undefined
+): string | null {
+  if (!urlOrPath) return null
+  if (urlOrPath.startsWith("blob:") || urlOrPath.startsWith("data:")) return urlOrPath
+
+  const path = extractStoragePath(bucket, urlOrPath)
+  if (!path) return urlOrPath.startsWith("http") ? urlOrPath : null
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+}
+
 export async function signedStorageUrl(
   supabase: SupabaseClient,
   bucket: string,

@@ -31,7 +31,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { ProfilePosts } from "@/components/feed/ProfilePosts"
 import { profileSharePath } from "@/lib/share/profile-path"
-import { signedStorageUrl } from "@/lib/storage/signed-url"
+import { publicStorageUrl, signedStorageUrl } from "@/lib/storage/signed-url"
 import { RecruiterIntegrationsCard } from "@/components/hiring/RecruiterIntegrationsCard"
 import { EmailPreferencesCard } from "@/components/profile/EmailPreferencesCard"
 import { MatchPreferencesCard } from "@/components/profile/MatchPreferencesCard"
@@ -131,12 +131,8 @@ export default async function ProfilePage() {
   const sp = studentProfile as any
   const avatarBucket = isRecruiter && rp?.logo_url ? "logos" : "avatars"
   const avatarSource = isRecruiter ? rp?.logo_url || profile?.avatar_url : profile?.avatar_url
-  const avatarDisplayUrl = avatarSource
-    ? (await signedStorageUrl(supabase, avatarBucket, avatarSource)) || avatarSource
-    : null
-  const coverDisplayUrl = profile?.cover_url
-    ? (await signedStorageUrl(supabase, "avatars", profile.cover_url)) || profile.cover_url
-    : null
+  const avatarDisplayUrl = publicStorageUrl(supabase, avatarBucket, avatarSource)
+  const coverDisplayUrl = publicStorageUrl(supabase, "avatars", profile?.cover_url)
   const resumeHref = sp?.resume_url
     ? await signedStorageUrl(supabase, "resumes", sp.resume_url)
     : null

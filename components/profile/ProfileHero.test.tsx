@@ -100,13 +100,13 @@ describe("ProfileHero media", () => {
     await waitFor(() => expect(mocks.savedUpdates.some((update) => update.avatar_url?.includes("/student-1/avatar-"))).toBe(true))
 
     expect(Array.from(container.querySelectorAll("img")).some((image) =>
-      image.getAttribute("src")?.includes("/object/sign/avatars/student-1/cover-")
+      image.getAttribute("src")?.includes("/object/public/avatars/student-1/cover-")
     )).toBe(true)
     expect(Array.from(container.querySelectorAll("img")).some((image) => image.getAttribute("src")?.includes("&t="))).toBe(false)
     fireEvent.click(screen.getByRole("button", { name: "View profile photo" }))
     const dialog = await screen.findByRole("dialog")
     expect(dialog.querySelector('img[alt="Profile photo"]')?.getAttribute("src"))
-      .toContain("/object/sign/avatars/student-1/avatar-")
+      .toContain("/object/public/avatars/student-1/avatar-")
     expect(mocks.refresh).toHaveBeenCalled()
   })
 
@@ -122,8 +122,7 @@ describe("ProfileHero media", () => {
     expect(mocks.createSignedUrl).toHaveBeenCalledTimes(1)
   })
 
-  it("keeps the image saved if creating its preview URL fails", async () => {
-    mocks.createSignedUrl.mockRejectedValueOnce(new Error("Preview signing failed"))
+  it("uses the stable public URL after upload without requiring URL signing", async () => {
     const { container } = render(<ProfileHero userId="student-1" name="Student" editable />)
     const coverFile = new File(["cover"], "cover.png", { type: "image/png" })
     const coverInput = container.querySelector('input[type="file"]')
@@ -131,9 +130,8 @@ describe("ProfileHero media", () => {
     fireEvent.change(coverInput as HTMLInputElement, { target: { files: [coverFile] } })
 
     await waitFor(() => expect(mocks.savedUpdates.some((update) => update.cover_url?.includes("/student-1/cover-"))).toBe(true))
-    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({
-      title: "Image saved, but its preview could not refresh",
-    }))
+    expect(container.querySelector("img")?.getAttribute("src")).toContain("/object/public/avatars/student-1/cover-")
+    expect(mocks.createSignedUrl).not.toHaveBeenCalled()
     expect(mocks.refresh).toHaveBeenCalled()
   })
 })
