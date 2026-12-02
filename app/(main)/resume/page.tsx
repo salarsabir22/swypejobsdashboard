@@ -22,7 +22,7 @@ export default async function ResumePage({
     supabase
       .from("student_profiles")
       .select(
-        "university, degree, graduation_year, skills, linkedin_url, github_url, portfolio_url, resume_document, cover_letters, work_history, projects, certifications"
+        "university, degree, graduation_year, skills, linkedin_url, github_url, portfolio_url, phone, personal_email, resume_document, cover_letters, work_history, projects, certifications"
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -39,7 +39,7 @@ export default async function ResumePage({
   if (studentQuery.error) {
     studentQuery = await supabase
       .from("student_profiles")
-      .select("university, degree, graduation_year, skills, linkedin_url, github_url, portfolio_url, resume_document, cover_letters")
+      .select("university, degree, graduation_year, skills, linkedin_url, github_url, portfolio_url, phone, personal_email, resume_document, cover_letters")
       .eq("id", user.id)
       .maybeSingle()
   }
@@ -47,7 +47,7 @@ export default async function ResumePage({
     ? (
         await supabase
           .from("student_profiles")
-          .select("university, degree, graduation_year, skills, linkedin_url, github_url, portfolio_url")
+          .select("university, degree, graduation_year, skills, linkedin_url, github_url, portfolio_url, phone, personal_email")
           .eq("id", user.id)
           .maybeSingle()
       ).data
@@ -90,7 +90,8 @@ export default async function ResumePage({
         userId={user.id}
         seed={{
           fullName: profile.full_name,
-          email: user.email,
+          email: student?.personal_email || user.email,
+          phone: student?.phone,
           bio: profile.bio,
           university: student?.university,
           degree: student?.degree,

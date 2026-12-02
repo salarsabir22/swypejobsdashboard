@@ -1,6 +1,12 @@
+"use client"
+
+import { useState } from "react"
 import { Pencil } from "lucide-react"
 import { htmlToPlain, isHtml, richHtmlClassName, sanitizeHtml, toEditorHtml } from "@/lib/resume/html"
 import type { JsonResume } from "@/lib/resume/schema"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
 function RichHtml({ html, className }: { html?: string; className?: string }) {
   const value = html || ""
@@ -8,6 +14,15 @@ function RichHtml({ html, className }: { html?: string; className?: string }) {
   if (!plain) return null
   const markup = isHtml(value) ? sanitizeHtml(value) : toEditorHtml(value)
   return <div className={`${richHtmlClassName} ${className || ""}`} dangerouslySetInnerHTML={{ __html: markup }} />
+}
+
+function webHref(value: string) {
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`)
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null
+  } catch {
+    return null
+  }
 }
 
 function Section({
@@ -44,18 +59,28 @@ function Section({
 export function ResumePreview({
   resume,
   onEditSection,
+  onPatchBasics,
+  onChangeProfile,
 }: {
   resume: JsonResume
   onEditSection?: (sectionId: string) => void
+  onPatchBasics?: (patch: Partial<JsonResume["basics"]>) => void
+  onChangeProfile?: (network: string, url: string) => void
 }) {
+  const [headerEditorOpen, setHeaderEditorOpen] = useState(false)
   const b = resume.basics
   const meta = [
     b.email,
     b.phone,
     [b.location?.city, b.location?.region].filter(Boolean).join(", "),
-    b.url,
   ].filter(Boolean)
   const profiles = (b.profiles || []).filter((p) => p.url)
+  const links = [
+    b.url ? { label: "Website", url: b.url } : null,
+    ...profiles.map((profile) => ({ label: profile.network || "Profile", url: profile.url })),
+  ].filter((link): link is { label: string; url: string } => link !== null)
+    .map((link) => ({ ...link, href: webHref(link.url) }))
+    .filter((link): link is { label: string; url: string; href: string } => Boolean(link.href))
 
   return (
     <article className="resume-sheet mx-auto min-h-[640px] w-full max-w-[210mm] overflow-hidden rounded-2xl bg-white text-[#14102e] shadow-[0_18px_48px_-20px_rgba(90,72,255,0.35)] ring-1 ring-black/[0.06]">
@@ -64,7 +89,72 @@ export function ResumePreview({
         <header className="space-y-1.5">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.045em]">{b.name || "Your name"}</h2>
-            {onEditSection ? (
+            {onPatchBasics && onChangeProfile ? (
+              <Popover open={headerEditorOpen} onOpenChange={setHeaderEditorOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary hover:bg-primary/10"
+                    aria-label="Edit resume header"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="max-h-[80vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto">
+                  <div className="space-y-3">
+                    <p className="text-sm font-semibold">Edit header</p>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="resume-header-name">Full name</Label>
+                      <Input id="resume-header-name" value={b.name} onChange={(event) => onPatchBasics({ name: event.target.value })} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="resume-header-headline">Headline</Label>
+                      <Input id="resume-header-headline" value={b.label || ""} onChange={(event) => onPatchBasics({ label: event.target.value })} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="resume-header-email">Email</Label>
+                      <Input id="resume-header-email" type="email" value={b.email || ""} onChange={(event) => onPatchBasics({ email: event.target.value })} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="resume-header-phone">Phone</Label>
+                      <Input id="resume-header-phone" value={b.phone || ""} onChange={(event) => onPatchBasics({ phone: event.target.value })} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="resume-header-city">City</Label>
+                      <Input
+                        id="resume-header-city"
+                        value={b.location?.city || ""}
+                        onChange={(event) => onPatchBasics({ location: { ...b.location, city: event.target.value } })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="resume-header-website">Website</Label>
+                      <Input id="resume-header-website" type="url" value={b.url || ""} onChange={(event) => onPatchBasics({ url: event.target.value })} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="resume-header-linkedin">LinkedIn</Label>
+                      <Input
+                        id="resume-header-linkedin"
+                        type="url"
+                        value={profiles.find((profile) => profile.network.toLowerCase() === "linkedin")?.url || ""}
+                        onChange={(event) => onChangeProfile("LinkedIn", event.target.value)}
+                        placeholder="https://linkedin.com/in/…"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="resume-header-github">GitHub</Label>
+                      <Input
+                        id="resume-header-github"
+                        type="url"
+                        value={profiles.find((profile) => profile.network.toLowerCase() === "github")?.url || ""}
+                        onChange={(event) => onChangeProfile("GitHub", event.target.value)}
+                        placeholder="https://github.com/…"
+                      />
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            ) : onEditSection ? (
               <button
                 type="button"
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary hover:bg-primary/10"
@@ -77,9 +167,19 @@ export function ResumePreview({
           </div>
           {b.label ? <p className="text-[14px] text-[#55506b]">{b.label}</p> : null}
           {meta.length ? <p className="text-[12px] leading-relaxed text-[#55506b]">{meta.join(" · ")}</p> : null}
-          {profiles.length ? (
-            <p className="text-[12px] leading-relaxed text-primary">
-              {profiles.map((p) => p.url.replace(/^https?:\/\//, "")).join(" · ")}
+          {links.length ? (
+            <p className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] leading-relaxed text-primary">
+              {links.map((link) => (
+                <a
+                  key={`${link.label}-${link.url}`}
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  {link.label}
+                </a>
+              ))}
             </p>
           ) : null}
         </header>

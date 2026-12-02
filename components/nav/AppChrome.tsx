@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { FileText, LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeft, UserRound, Users } from "lucide-react"
+import { LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeft, Users } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { IobmMark } from "@/components/brand/IobmMark"
 import { Logo } from "@/components/brand/Logo"
@@ -118,7 +118,12 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
 
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--app-sidebar-width)] flex-col border-r border-border/80 bg-background/90 backdrop-blur-2xl lg:flex">
         <div className="flex h-16 items-center gap-2 border-b border-border/80 px-3">
-          <Link href={homeHref} className={cn("flex min-w-0 items-center gap-2 rounded-md", collapsed && "mx-auto")}>
+          <Link
+            href={homeHref}
+            title="Go to home"
+            aria-label="Go to home"
+            className={cn("flex min-w-0 items-center gap-2 rounded-md", collapsed && "mx-auto")}
+          >
             {collapsed ? (
               iobm ? (
                 <IobmMark size={32} />
@@ -193,7 +198,7 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
             </DrawerContent>
           </Drawer>
 
-          <Link href={homeHref} className="flex min-w-0 items-center rounded-md px-1">
+          <Link href={homeHref} title="Go to home" aria-label="Go to home" className="flex min-w-0 items-center rounded-md px-1">
             {iobm ? (
               <>
                 <IobmMark size={28} className="sm:hidden" />
@@ -232,20 +237,6 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
               <DropdownMenuSeparator />
               {user.role !== "admin" && user.role !== "university" ? (
                 <>
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile">
-                      <UserRound />
-                      Profile
-                    </Link>
-                  </DropdownMenuItem>
-                  {user.role === "student" ? (
-                    <DropdownMenuItem asChild>
-                      <Link href="/resume">
-                        <FileText />
-                        Resume
-                      </Link>
-                    </DropdownMenuItem>
-                  ) : null}
                   <DropdownMenuItem asChild>
                     <Link href="/dashboard">
                       <LayoutDashboard />

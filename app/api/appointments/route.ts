@@ -2,12 +2,15 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import {
+  APPOINTMENT_TOPICS,
   APPOINTMENT_COLUMNS,
   appointmentKind,
+  parseFutureAppointmentTime,
   toAppointmentView,
   type AppointmentRecord,
 } from "@/lib/campus/appointments"
 import { careerOfficeTitle, readStudentCampusMembership } from "@/lib/campus/student-campus"
+import { withTimeout } from "@/lib/async"
 
 export const runtime = "nodejs"
 
@@ -33,11 +36,43 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const controller = new AbortController()
+  try {
+    return await withTimeout(
+      createAppointment(request, controller.signal),
+      14_000,
+      "Request timed out. Please try again.",
+      () => controller.abort()
+    )
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Could not create the session request." },
+      { status: controller.signal.aborted ? 504 : 500 }
+    )
+  }
+}
+
+async function createAppointment(request: Request, signal: AbortSignal) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 })
 
-  const membership = await readStudentCampusMembership(supabase, user)
+  const body = (await request.json().catch(() => null)) as {
+    topic?: unknown
+    note?: unknown
+    starts_at?: unknown
+  } | null
+  const topic = typeof body?.topic === "string" ? body.topic.trim() : ""
+  if (!topic || !body?.starts_at) {
+    return NextResponse.json({ error: "Pick a topic and time." }, { status: 400 })
+  }
+  if (!APPOINTMENT_TOPICS.includes(topic)) {
+    return NextResponse.json({ error: "Choose a valid session type." }, { status: 400 })
+  }
+  const startsAt = parseFutureAppointmentTime(body.starts_at)
+  if (!startsAt) return NextResponse.json({ error: "Choose a valid future time." }, { status: 400 })
+
+  const membership = await readStudentCampusMembership(supabase, user, signal)
   if (!membership.campusConnected || !membership.university) {
     return NextResponse.json(
       {
@@ -47,23 +82,17 @@ export async function POST(request: Request) {
     )
   }
 
-  const body = (await request.json().catch(() => null)) as { topic?: string; note?: string; starts_at?: string } | null
-  if (!body?.topic?.trim() || !body.starts_at) {
-    return NextResponse.json({ error: "Pick a topic and time." }, { status: 400 })
-  }
-  const startsAt = new Date(body.starts_at)
-  if (Number.isNaN(startsAt.getTime())) {
-    return NextResponse.json({ error: "Pick a valid time." }, { status: 400 })
-  }
-
   const admin = createAdminClient()
-  const { error } = await admin.from("campus_appointments").insert({
-    student_id: user.id,
-    university: membership.university,
-    kind: appointmentKind(body.topic, body.note),
-    starts_at: startsAt.toISOString(),
-    status: "booked",
-  })
+  const { error } = await admin
+    .from("campus_appointments")
+    .insert({
+      student_id: user.id,
+      university: membership.university,
+      kind: appointmentKind(topic, typeof body.note === "string" ? body.note : null),
+      starts_at: startsAt.toISOString(),
+      status: "booked",
+    })
+    .abortSignal(signal)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })
 }

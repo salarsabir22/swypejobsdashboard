@@ -84,28 +84,33 @@ export async function getCampusPartnership(opts: {
   university: string
   subject: CampusPartnershipSubject
   userId: string
+  signal?: AbortSignal
 }) {
   const university = directoryUniversity(opts.university)
   const admin = createAdminClient()
 
   const path = partnershipPath(university, opts.subject, opts.userId)
-  const { data } = await admin
+  let savedViewQuery = admin
     .from("campus_saved_views")
     .select("id, path, filters, created_at, user_id")
     .eq("path", path)
-    .maybeSingle()
+  if (opts.signal) savedViewQuery = savedViewQuery.abortSignal(opts.signal)
+  const { data } = await savedViewQuery.maybeSingle()
+  if (opts.signal?.aborted) throw new Error("Campus partnership lookup timed out")
   if (data) {
     const parsed = parseRecord(data)
     if (parsed) return parsed
   }
 
   if (opts.subject === "employer") {
-    const { data: partner } = await admin
+    let partnerQuery = admin
       .from("campus_employer_partners")
       .select("id, notes, recruiter_id, created_at")
       .eq("university", university)
       .eq("recruiter_id", opts.userId)
-      .maybeSingle()
+    if (opts.signal) partnerQuery = partnerQuery.abortSignal(opts.signal)
+    const { data: partner } = await partnerQuery.maybeSingle()
+    if (opts.signal?.aborted) throw new Error("Campus partnership lookup timed out")
     if (partner) {
       return {
         id: partner.id,
@@ -128,12 +133,14 @@ export async function isCampusPartnershipActive(opts: {
   university: string | null | undefined
   subject: CampusPartnershipSubject
   userId: string
+  signal?: AbortSignal
 }) {
   if (!opts.university) return false
   const record = await getCampusPartnership({
     university: opts.university,
     subject: opts.subject,
     userId: opts.userId,
+    signal: opts.signal,
   })
   // No record means still connected for students (SSO/onboarding); employers need an active partner row.
   if (opts.subject === "employer") {

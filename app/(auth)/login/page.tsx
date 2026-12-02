@@ -133,7 +133,7 @@ export default function LoginPage() {
   }
 
   const inputClass =
-    "h-12 rounded-full border-input bg-white px-5 text-[15px] focus-visible:ring-primary focus-visible:ring-offset-0"
+    "h-12 rounded-full border-input bg-white px-5 text-[15px] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 focus-visible:ring-offset-0"
 
   return (
     <div>
@@ -191,7 +191,7 @@ export default function LoginPage() {
 
       <form onSubmit={handleLogin} noValidate className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="login-email">Email</Label>
+          <Label htmlFor="login-email">Email <span className="text-destructive" aria-hidden>*</span></Label>
           <Input
             id="login-email"
             type="email"
@@ -208,7 +208,7 @@ export default function LoginPage() {
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="login-password">Password</Label>
+            <Label htmlFor="login-password">Password <span className="text-destructive" aria-hidden>*</span></Label>
             <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">
               Forgot password?
             </Link>
@@ -217,7 +217,6 @@ export default function LoginPage() {
             <Input
               id="login-password"
               type={showPassword ? "text" : "password"}
-              placeholder="••••••••"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setFieldErrors(p => ({ ...p, password: undefined })); setError(null) }}
               autoComplete="current-password"

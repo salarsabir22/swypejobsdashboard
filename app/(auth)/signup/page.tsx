@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { ArrowLeft } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { googleStartUrl, usesLocalGoogle } from "@/lib/auth-sites"
 import { provisionUniversityAccount } from "@/lib/campus/provision"
@@ -230,6 +231,15 @@ export default function SignupPage() {
   if (verifyMode) {
     return (
       <div>
+        <Button
+          type="button"
+          variant="ghost"
+          className="-ml-3 mb-4 h-9 rounded-full px-3 text-muted-foreground"
+          onClick={() => setVerifyMode(false)}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </Button>
         <div className="mb-6">
           <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Check your inbox</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">
@@ -267,6 +277,17 @@ export default function SignupPage() {
         </p>
       </div>
       <div>
+        <Button
+          type="button"
+          variant="ghost"
+          className="-ml-3 mb-3 h-9 rounded-full px-3 text-muted-foreground"
+          asChild
+        >
+          <Link href="/login">
+            <ArrowLeft className="h-4 w-4" />
+            Back to sign in
+          </Link>
+        </Button>
         <div className="mb-5">
           <p className="mb-2 text-sm font-medium text-foreground">I am joining as…</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -338,9 +359,9 @@ export default function SignupPage() {
           <Separator className="flex-1" />
         </div>
 
-        <form onSubmit={handleSignup} noValidate className="space-y-4 [&_input]:h-12 [&_input]:rounded-full [&_input]:bg-white [&_input]:px-5 [&_input]:text-[15px]">
+        <form onSubmit={handleSignup} noValidate className="space-y-4 [&_input]:h-12 [&_input]:rounded-full [&_input]:border-input [&_input]:bg-white [&_input]:px-5 [&_input]:text-[15px] [&_input]:focus-visible:border-primary [&_input]:focus-visible:ring-2 [&_input]:focus-visible:ring-primary/15 [&_input]:focus-visible:ring-offset-0">
           <div className="space-y-1.5">
-            <Label htmlFor="signup-name">Full name</Label>
+            <Label htmlFor="signup-name">Full name <span className="text-destructive" aria-hidden>*</span></Label>
             <Input
               id="signup-name"
               placeholder="Jane Smith"
@@ -380,7 +401,7 @@ export default function SignupPage() {
           ) : null}
 
           <div className="space-y-1.5">
-            <Label htmlFor="signup-email">Email address</Label>
+            <Label htmlFor="signup-email">Email address <span className="text-destructive" aria-hidden>*</span></Label>
             <Input
               id="signup-email"
               type="email"
@@ -396,13 +417,15 @@ export default function SignupPage() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="signup-password">Password</Label>
+            <Label htmlFor="signup-password">Password <span className="text-destructive" aria-hidden>*</span></Label>
             <div className="relative">
               <Input
                 id="signup-password"
                 type={showPassword ? "text" : "password"}
                 placeholder="Min. 6 characters"
                 value={password}
+                onFocus={() => setShowPassword(true)}
+                onBlur={() => setShowPassword(false)}
                 onChange={(e) => { setPassword(e.target.value); clearFieldError("password") }}
                 autoComplete="new-password"
                 className={`pr-11 ${fieldErrors.password ? "border-destructive" : ""}`}

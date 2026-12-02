@@ -26,7 +26,8 @@ export function careerOfficeTitle(university: string | null | undefined) {
 export async function readStudentCampusMembership(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: { from: (table: string) => any },
-  user: { id: string; user_metadata?: Record<string, unknown> | null }
+  user: { id: string; user_metadata?: Record<string, unknown> | null },
+  signal?: AbortSignal
 ) {
   type MembershipRow = {
     university?: string | null
@@ -35,12 +36,18 @@ export async function readStudentCampusMembership(
   }
   let row: MembershipRow = {}
   for (const columns of ["university", "university, academic_history", "university, is_alumni, academic_history"]) {
-    const { data, error } = await supabase.from("student_profiles").select(columns).eq("id", user.id).maybeSingle()
+    let query = supabase.from("student_profiles").select(columns).eq("id", user.id)
+    if (signal) query = query.abortSignal(signal)
+    const { data, error } = await query.maybeSingle()
+    if (signal?.aborted) throw new Error("Campus membership lookup timed out")
     if (error || !data || typeof data !== "object") continue
     row = { ...row, ...(data as MembershipRow) }
     if (row.university) break
   }
-  const alumni = await supabase.from("student_profiles").select("is_alumni").eq("id", user.id).maybeSingle()
+  let alumniQuery = supabase.from("student_profiles").select("is_alumni").eq("id", user.id)
+  if (signal) alumniQuery = alumniQuery.abortSignal(signal)
+  const alumni = await alumniQuery.maybeSingle()
+  if (signal?.aborted) throw new Error("Campus membership lookup timed out")
   if (!alumni.error && alumni.data && typeof alumni.data === "object") {
     row = { ...row, is_alumni: (alumni.data as MembershipRow).is_alumni }
   }
@@ -59,9 +66,15 @@ export async function readStudentCampusMembership(
 
   if (university && university !== fromRow) {
     const payload = { id: user.id, university }
-    const updated = await supabase.from("student_profiles").update({ university }).eq("id", user.id).select("id")
+    let updateQuery = supabase.from("student_profiles").update({ university }).eq("id", user.id)
+    if (signal) updateQuery = updateQuery.abortSignal(signal)
+    const updated = await updateQuery.select("id")
+    if (signal?.aborted) throw new Error("Campus membership lookup timed out")
     if (updated.error || !updated.data?.length) {
-      await supabase.from("student_profiles").upsert(payload, { onConflict: "id" })
+      let upsertQuery = supabase.from("student_profiles").upsert(payload, { onConflict: "id" })
+      if (signal) upsertQuery = upsertQuery.abortSignal(signal)
+      await upsertQuery
+      if (signal?.aborted) throw new Error("Campus membership lookup timed out")
     }
   }
 
@@ -70,6 +83,7 @@ export async function readStudentCampusMembership(
         university,
         subject: "student",
         userId: user.id,
+        signal,
       })
     : false
 

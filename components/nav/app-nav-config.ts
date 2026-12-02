@@ -46,7 +46,6 @@ export const studentMoreLinks: MoreLink[] = [
   { href: "/appointments", label: "CDC advising", icon: Handshake },
   { href: "/announcements", label: "Announcements", icon: MessageSquareText },
   { href: "/community", label: "Community", icon: Users },
-  { href: "/profile", label: "Profile", icon: User },
   { href: "/saved", label: "Saved roles", icon: Bookmark },
   { href: "/help", label: "Help", icon: CircleHelp },
   { href: "/feedback", label: "Feedback", icon: MessageSquareText },
@@ -66,7 +65,6 @@ export const recruiterMoreLinks: MoreLink[] = [
   { href: "/jobs/new", label: "Post a job", icon: Briefcase },
   { href: "/partnerships", label: "Campus partnerships", icon: Handshake },
   { href: "/events", label: "Events", icon: Calendar },
-  { href: "/profile", label: "Profile", icon: User },
   { href: "/help", label: "Help", icon: CircleHelp },
   { href: "/feedback", label: "Feedback", icon: MessageSquareText },
 ]
@@ -82,7 +80,6 @@ export const studentNavGroups: NavGroup[] = [
       { href: "/discover", label: "Discover", icon: Layers },
       { href: "/internships", label: "Internships", icon: GraduationCap },
       { href: "/saved", label: "Saved roles", icon: Bookmark },
-      { href: "/profile", label: "Profile", icon: User },
     ],
   },
   {
@@ -140,7 +137,6 @@ export const recruiterNavGroups: NavGroup[] = [
       { href: "/company", label: "Company", icon: User },
       { href: "/dashboard", label: "Insights", icon: LayoutDashboard },
       { href: "/partnerships", label: "Campus partnerships", icon: Handshake },
-      { href: "/profile", label: "Profile", icon: User },
     ],
   },
   {

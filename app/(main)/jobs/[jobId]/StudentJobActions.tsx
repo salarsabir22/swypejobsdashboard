@@ -213,7 +213,7 @@ export function StudentJobActions({
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
         <Button
           type="button"
-          variant="outline"
+          variant="action"
           className="h-12 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
           disabled={busy}
           loading={pendingAction === "left"}
@@ -225,7 +225,7 @@ export function StudentJobActions({
         </Button>
         <Button
           type="button"
-          variant="secondary"
+          variant="action"
           className="h-12 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
           disabled={busy}
           loading={pendingAction === "saved"}
@@ -237,6 +237,7 @@ export function StudentJobActions({
         </Button>
         <Button
           type="button"
+          variant="action"
           className="h-12 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
           disabled={busy}
           loading={pendingAction === "right"}

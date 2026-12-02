@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type FocusEventHandler } from "react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -11,12 +11,22 @@ export function SearchablePicker({
   onChange,
   placeholder,
   otherLabel = "Other (type your own)",
+  id,
+  ariaRequired,
+  ariaInvalid,
+  ariaDescribedBy,
+  onBlur,
 }: {
   options: readonly string[]
   value: string
   onChange: (value: string) => void
   placeholder: string
   otherLabel?: string
+  id?: string
+  ariaRequired?: boolean
+  ariaInvalid?: boolean
+  ariaDescribedBy?: string
+  onBlur?: FocusEventHandler<HTMLInputElement>
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -32,9 +42,13 @@ export function SearchablePicker({
   return (
     <div className="relative">
       <Input
+        id={id}
         className="h-11 rounded-xl"
         placeholder={placeholder}
         value={open ? query : value}
+        aria-required={ariaRequired || undefined}
+        aria-invalid={ariaInvalid || undefined}
+        aria-describedby={ariaDescribedBy}
         onFocus={() => {
           setQuery(value && !known ? value : "")
           setOpen(true)
@@ -44,7 +58,8 @@ export function SearchablePicker({
           setOpen(true)
           onChange(e.target.value)
         }}
-        onBlur={() => {
+        onBlur={(event) => {
+          onBlur?.(event)
           setTimeout(() => setOpen(false), 150)
         }}
       />

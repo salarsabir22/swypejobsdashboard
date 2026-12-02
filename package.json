@@ -16,8 +16,11 @@
     "seed:sample:clean:confirm": "node --env-file=.env.local scripts/seed-campus-sample.mjs --clean --confirm",
     "seed:iobm-dashboards": "node --env-file=.env.local scripts/seed-iobm-dashboard-data.mjs",
     "seed:career-surveys": "node --env-file=.env.local scripts/apply-career-surveys.mjs",
+    "admin:password": "node --env-file=.env.local scripts/set-admin-password.mjs",
     "browser:doctor": "agent-browser doctor",
     "browser:open": "agent-browser open http://localhost:3000",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
     "test:live": "node scripts/live-batch-smoke.mjs",
     "test:live:cdc": "node scripts/live-batch-smoke.mjs --role=cdc --deep",
     "test:live:all-deep": "node scripts/live-batch-smoke.mjs --role=all --deep --max-clicks=30",
@@ -80,7 +83,9 @@
     "safari >= 16"
   ],
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.18.0",
@@ -88,8 +93,10 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "jsdom": "^29.1.1",
     "pg": "^8.20.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

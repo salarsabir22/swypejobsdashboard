@@ -1,13 +1,15 @@
 "use client"
 
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { Camera, Loader2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
+import { signedStorageUrl } from "@/lib/storage/signed-url"
 import { getInitials } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 
 const MAX_MB = 8
 
@@ -44,6 +46,10 @@ export function ProfileHero({
   const [cover, setCover] = useState(coverUrl || "")
   const [photo, setPhoto] = useState(avatarUrl || "")
   const [busy, setBusy] = useState<"cover" | "photo" | null>(null)
+  const [viewer, setViewer] = useState<{ src: string; alt: string } | null>(null)
+
+  useEffect(() => setCover(coverUrl || ""), [coverUrl])
+  useEffect(() => setPhoto(avatarUrl || ""), [avatarUrl])
 
   const upload = async (kind: "cover" | "photo", file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -70,41 +76,52 @@ export function ProfileHero({
       return
     }
 
-    const publicUrl = cacheBust(supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl)
+    const publicUrl = supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+    const displayUrl = (await signedStorageUrl(supabase, bucket, publicUrl)) || publicUrl
 
     if (kind === "cover") {
-      const { error } = await supabase.from("profiles").update({ cover_url: publicUrl }).eq("id", userId)
-      if (error) {
-        toast({ variant: "destructive", title: "Could not save cover", description: error.message })
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ cover_url: publicUrl })
+        .eq("id", userId)
+        .select("id")
+        .maybeSingle()
+      if (error || !data) {
+        toast({ variant: "destructive", title: "Could not save cover", description: error?.message || "Profile not found." })
         setBusy(null)
         return
       }
-      setCover(publicUrl)
+      setCover(cacheBust(displayUrl))
       toast({ title: "Cover photo updated" })
     } else if (photoKind === "logo") {
-      const [{ error: logoError }, { error: avatarError }] = await Promise.all([
-        supabase.from("recruiter_profiles").update({ logo_url: publicUrl }).eq("id", userId),
-        supabase.from("profiles").update({ avatar_url: publicUrl }).eq("id", userId),
+      const [{ data: logoData, error: logoError }, { data: avatarData, error: avatarError }] = await Promise.all([
+        supabase.from("recruiter_profiles").update({ logo_url: publicUrl }).eq("id", userId).select("id").maybeSingle(),
+        supabase.from("profiles").update({ avatar_url: publicUrl }).eq("id", userId).select("id").maybeSingle(),
       ])
-      if (logoError || avatarError) {
+      if (logoError || avatarError || !logoData || !avatarData) {
         toast({
           variant: "destructive",
           title: "Could not save photo",
-          description: logoError?.message || avatarError?.message,
+          description: logoError?.message || avatarError?.message || "Profile not found.",
         })
         setBusy(null)
         return
       }
-      setPhoto(publicUrl)
+      setPhoto(cacheBust(displayUrl))
       toast({ title: "Profile photo updated" })
     } else {
-      const { error } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("id", userId)
-      if (error) {
-        toast({ variant: "destructive", title: "Could not save photo", description: error.message })
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ avatar_url: publicUrl })
+        .eq("id", userId)
+        .select("id")
+        .maybeSingle()
+      if (error || !data) {
+        toast({ variant: "destructive", title: "Could not save photo", description: error?.message || "Profile not found." })
         setBusy(null)
         return
       }
-      setPhoto(publicUrl)
+      setPhoto(cacheBust(displayUrl))
       toast({ title: "Profile photo updated" })
     }
 
@@ -124,9 +141,16 @@ export function ProfileHero({
     <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <div className="apple-vibrancy-header relative h-32 sm:h-40">
         {cover ? (
-          <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <button
+            type="button"
+            className="absolute inset-0 h-full w-full"
+            aria-label="View cover photo"
+            onClick={() => setViewer({ src: cover, alt: "Cover photo" })}
+          >
+            <img src={cover} alt="" className="h-full w-full object-cover" />
+          </button>
         ) : null}
-        <div className="absolute inset-0 bg-black/15" />
+        <div className="pointer-events-none absolute inset-0 bg-black/15" />
         {editable ? (
           <>
             <input
@@ -156,18 +180,31 @@ export function ProfileHero({
       <div className="px-5 pb-6 sm:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 gap-4">
-            <div className="relative -mt-12 shrink-0 sm:-mt-14">
-              {rounded ? (
-                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl bg-card ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
-                  {photo ? (
-                    <img src={photo} alt="" className="h-full w-full object-cover" />
+            <div id="profile-photo" tabIndex={-1} className="relative -mt-12 shrink-0 sm:-mt-14">
+              {photo ? (
+                <button
+                  type="button"
+                  className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  aria-label="View profile photo"
+                  onClick={() => setViewer({ src: photo, alt: "Profile photo" })}
+                >
+                  {rounded ? (
+                    <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl bg-card ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
+                      <img src={photo} alt="" className="h-full w-full object-cover" />
+                    </div>
                   ) : (
-                    <span className="font-heading text-xl font-semibold text-muted-foreground">{getInitials(name)}</span>
+                    <Avatar className="h-24 w-24 ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
+                      <AvatarImage src={photo} alt="" />
+                      <AvatarFallback className="text-xl font-semibold">{getInitials(name)}</AvatarFallback>
+                    </Avatar>
                   )}
+                </button>
+              ) : rounded ? (
+                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl bg-card ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
+                  <span className="font-heading text-xl font-semibold text-muted-foreground">{getInitials(name)}</span>
                 </div>
               ) : (
                 <Avatar className="h-24 w-24 ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
-                  <AvatarImage src={photo || undefined} />
                   <AvatarFallback className="text-xl font-semibold">{getInitials(name)}</AvatarFallback>
                 </Avatar>
               )}
@@ -203,6 +240,16 @@ export function ProfileHero({
           {actions ? <div className="flex flex-wrap items-center gap-2 sm:pt-4">{actions}</div> : null}
         </div>
       </div>
+      <Dialog open={Boolean(viewer)} onOpenChange={(open) => { if (!open) setViewer(null) }}>
+        <DialogContent className="max-w-[95vw] overflow-hidden border-0 bg-black/90 p-2 sm:max-w-5xl">
+          {viewer ? (
+            <>
+              <DialogTitle className="sr-only">{viewer.alt}</DialogTitle>
+              <img src={viewer.src} alt={viewer.alt} className="mx-auto max-h-[85dvh] w-auto max-w-full object-contain" />
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

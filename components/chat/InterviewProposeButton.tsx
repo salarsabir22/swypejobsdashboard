@@ -56,6 +56,12 @@ export function InterviewProposeButton({
   const [addToCalendar, setAddToCalendar] = useState(true)
   const [calendar, setCalendar] = useState<CalendarStatus | null>(null)
   const [busy, setBusy] = useState(false)
+  const minDateTime = (() => {
+    const d = new Date(Date.now() + 5 * 60 * 1000)
+    d.setSeconds(0, 0)
+    const pad = (n: number) => String(n).padStart(2, "0")
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  })()
 
   useEffect(() => {
     if (!open) return
@@ -77,6 +83,10 @@ export function InterviewProposeButton({
   const submit = async () => {
     if (!when) {
       toast({ variant: "destructive", title: "Pick a time" })
+      return
+    }
+    if (new Date(when).getTime() < Date.now()) {
+      toast({ variant: "destructive", title: "Choose a future time" })
       return
     }
     if (format === "onsite" && !link.trim()) {
@@ -212,7 +222,7 @@ export function InterviewProposeButton({
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="interview-when">When</Label>
-              <DateTimePicker id="interview-when" value={when} onChange={setWhen} />
+              <DateTimePicker id="interview-when" value={when} onChange={setWhen} min={minDateTime} />
             </div>
             <div className="space-y-1.5">
               <Label>Format</Label>

@@ -102,6 +102,7 @@ export type ResumeRecord = {
   title: string
   updatedAt: string
   isProfile: boolean
+  source?: "profile" | "blank"
   resume: JsonResume
 }
 
@@ -249,7 +250,10 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null
 }
 
-export function newResumeRecord(resume: JsonResume, partial?: Partial<Pick<ResumeRecord, "id" | "title" | "isProfile">>): ResumeRecord {
+export function newResumeRecord(
+  resume: JsonResume,
+  partial?: Partial<Pick<ResumeRecord, "id" | "title" | "isProfile" | "source">>
+): ResumeRecord {
   const title =
     partial?.title?.trim() ||
     resume.basics.label?.trim() ||
@@ -259,6 +263,7 @@ export function newResumeRecord(resume: JsonResume, partial?: Partial<Pick<Resum
     title,
     updatedAt: new Date().toISOString(),
     isProfile: Boolean(partial?.isProfile),
+    source: partial?.source,
     resume,
   }
 }
@@ -284,6 +289,7 @@ function parseResumeRecord(item: unknown, index: number): ResumeRecord | null {
     title: asString(row.title) || resume.basics.label || resume.basics.name || "Resume",
     updatedAt: asString(row.updatedAt) || new Date().toISOString(),
     isProfile: row.isProfile === true,
+    source: row.source === "profile" || row.source === "blank" ? row.source : undefined,
     resume,
   }
 }
@@ -321,6 +327,7 @@ export function serializeResumeLibrary(documents: ResumeRecord[]) {
       title: doc.title,
       updatedAt: doc.updatedAt,
       isProfile: doc.isProfile,
+      source: doc.source,
       resume: doc.resume,
     })),
   }

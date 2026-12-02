@@ -1,4 +1,6 @@
+import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { createSupabaseFetch } from "@/lib/supabase/fetch"
 
 const PUBLIC_PREFIXES = [
   "/login",
@@ -40,15 +42,25 @@ function hasSupabaseSessionCookie(request: NextRequest) {
   })
 }
 
+function loginRedirect(request: NextRequest, next: string, response?: NextResponse, error?: string) {
+  const login = new URL("/login", request.url)
+  login.searchParams.set("next", next)
+  if (error) login.searchParams.set("error", error)
+
+  const redirectResponse = NextResponse.redirect(login)
+  response?.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie))
+  return redirectResponse
+}
+
 /**
- * Cookie-only gate. Do not call Supabase here — `getUser()` is a network hop
- * and hangs on Vercel Edge (sin1), which surfaces as MIDDLEWARE_INVOCATION_TIMEOUT.
- * Session refresh and real auth checks stay in server layouts / pages.
+ * The session is only refreshed here when its access token has expired. Real
+ * auth checks stay in server layouts / pages, avoiding an auth network hop on
+ * every request.
  */
 const CANONICAL_ORIGIN = "https://dashboard.swypejobs.app"
 const VERCEL_HOST = "swypejobsdashboard.vercel.app"
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const host = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "").split(":")[0]
   if (host === VERCEL_HOST) {
     const dest = new URL(request.nextUrl.pathname + request.nextUrl.search, CANONICAL_ORIGIN)
@@ -67,7 +79,44 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(login)
   }
 
-  return NextResponse.next()
+  let response = NextResponse.next({ request })
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      global: { fetch: createSupabaseFetch() },
+      cookies: {
+        getAll() {
+          return request.cookies.getAll()
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          response = NextResponse.next({ request })
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
+        },
+      },
+    }
+  )
+  const { data: { session }, error } = await supabase.auth.getSession()
+  if (error) throw error
+
+  if (!session) {
+    return loginRedirect(request, pathname + request.nextUrl.search, response)
+  }
+
+  if (session.expires_at !== undefined && session.expires_at <= Math.floor(Date.now() / 1000)) {
+    const { error: refreshError } = await supabase.auth.refreshSession(session)
+    if (refreshError) {
+      return loginRedirect(
+        request,
+        pathname + request.nextUrl.search,
+        response,
+        "Your session expired. Please sign in again."
+      )
+    }
+  }
+
+  return response
 }
 
 export const config = {

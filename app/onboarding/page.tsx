@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
 import {
   Loader2, X, Plus, GraduationCap, Building2, CheckCircle2,
@@ -11,6 +12,7 @@ import {
 import { CompanyPicker } from "@/components/profile/CompanyPicker"
 import { ExperienceList } from "@/components/profile/ExperienceList"
 import { parseCareerHistory, serializeCareerHistory, validateWorkHistory, type CareerHistory } from "@/lib/profile/career"
+import { onboardingProfileUpdate } from "@/lib/profile/onboarding"
 import { JOB_CATEGORIES, SKILL_SUGGESTIONS } from "@/lib/profile/options"
 import {
   contactFromMetadata,
@@ -72,6 +74,15 @@ const STEPS_RECRUITER = [
   { title: "Company", description: "Company name, description, and website.", required: true },
   { title: "Hiring & video", description: "Your bio, hiring focus, optional video, and review status.", required: false },
 ]
+const STUDENT_DRAFT_PREFIX = "swypejobs-onboarding-student:"
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function RequiredMark() {
+  return <span className="text-destructive" aria-hidden="true">*</span>
+}
 
 /* ─────────────────────────────────────────────
    Animated product demo
@@ -1118,6 +1129,10 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [stepError, setStepError] = useState<string | null>(null)
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({})
+  const [attemptedStep, setAttemptedStep] = useState<number | null>(null)
+  const [draftUserId, setDraftUserId] = useState<string | null>(null)
+  const [draftReady, setDraftReady] = useState(false)
 
   /* Student fields */
   const [bio, setBio] = useState("")
@@ -1148,6 +1163,8 @@ export default function OnboardingPage() {
   const [profileVideoFile, setProfileVideoFile] = useState<File | null>(null)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const [coverFile, setCoverFile] = useState<File | null>(null)
+  const [coverPreview, setCoverPreview] = useState<string | null>(null)
 
   /* Recruiter fields */
   const [companyName, setCompanyName] = useState("")
@@ -1236,11 +1253,12 @@ export default function OnboardingPage() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("bio, avatar_url")
+        .select("bio, avatar_url, cover_url")
         .eq("id", user.id)
         .maybeSingle()
       if (profile?.bio) setBio(profile.bio)
       if (profile?.avatar_url) setAvatarPreview(profile.avatar_url)
+      if (profile?.cover_url) setCoverPreview(profile.cover_url)
 
       // Contact details: profile columns when present, auth metadata otherwise.
       const metadata = user.user_metadata as Record<string, unknown> | null
@@ -1324,8 +1342,152 @@ export default function OnboardingPage() {
         if (recruiter.industry) setIndustry(recruiter.industry)
         if (recruiter.calendly_url) setCalendlyUrl(recruiter.calendly_url)
       }
+
+      if (resolvedRole === "student") {
+        try {
+          const rawDraft = window.sessionStorage.getItem(`${STUDENT_DRAFT_PREFIX}${user.id}`)
+          if (rawDraft) {
+            const draft: unknown = JSON.parse(rawDraft)
+            if (!isRecord(draft) || draft.version !== 1) {
+              throw new Error("Unrecognized student onboarding draft.")
+            }
+
+            if (typeof draft.step === "number" && Number.isInteger(draft.step) && draft.step >= 0 && draft.step < STEPS_STUDENT.length) {
+              setStep(draft.step)
+            }
+            if (typeof draft.bio === "string") setBio(draft.bio)
+            if (typeof draft.phone === "string") setPhone(draft.phone)
+            if (typeof draft.personalEmail === "string") setPersonalEmail(draft.personalEmail)
+            if (typeof draft.university === "string") setUniversity(draft.university)
+            if (typeof draft.campusStudentId === "string") setCampusStudentId(draft.campusStudentId)
+            const draftCollege = IOBM_COLLEGES.find((college) => college.id === draft.iobmCollegeId)
+            if (draftCollege) setIobmCollegeId(draftCollege.id)
+            if (typeof draft.degree === "string") setDegree(draft.degree)
+            if (typeof draft.graduationYear === "string") setGraduationYear(draft.graduationYear)
+            if (draft.institutionType === "university" || draft.institutionType === "college") {
+              setInstitutionType(draft.institutionType)
+            }
+            if (typeof draft.stillEnrolled === "boolean") setStillEnrolled(draft.stillEnrolled)
+            if (typeof draft.currentSemester === "string") setCurrentSemester(draft.currentSemester)
+            if (typeof draft.cgpa === "string") setCgpa(draft.cgpa)
+            if (typeof draft.isAlumni === "boolean") setIsAlumni(draft.isAlumni)
+            if (typeof draft.mentorshipOptIn === "boolean") setMentorshipOptIn(draft.mentorshipOptIn)
+            if (Array.isArray(draft.skills) && draft.skills.every((item) => typeof item === "string")) {
+              setSkills(draft.skills)
+            }
+            if (typeof draft.skillInput === "string") setSkillInput(draft.skillInput)
+            if (
+              Array.isArray(draft.preferredCategories) &&
+              draft.preferredCategories.every((item) => typeof item === "string")
+            ) {
+              setPreferredCategories(draft.preferredCategories)
+            }
+            if (isRecord(draft.career)) {
+              setCareer(
+                parseCareerHistory({
+                  work_history: draft.career.work,
+                  projects: draft.career.projects,
+                  certifications: draft.career.certifications,
+                })
+              )
+            }
+            if (typeof draft.careerDirty === "boolean") setCareerDirty(draft.careerDirty)
+            if (typeof draft.linkedinUrl === "string") setLinkedinUrl(draft.linkedinUrl)
+            if (typeof draft.githubUrl === "string") setGithubUrl(draft.githubUrl)
+            if (typeof draft.portfolioUrl === "string") setPortfolioUrl(draft.portfolioUrl)
+            if (typeof draft.existingResumeUrl === "string") setExistingResumeUrl(draft.existingResumeUrl)
+            if (typeof draft.avatarPreview === "string" && !draft.avatarPreview.startsWith("blob:")) {
+              setAvatarPreview(draft.avatarPreview)
+            }
+            if (typeof draft.coverPreview === "string" && !draft.coverPreview.startsWith("blob:")) {
+              setCoverPreview(draft.coverPreview)
+            }
+          }
+        } catch (error) {
+          console.error("Could not restore the student onboarding draft.", error)
+        }
+        setDraftUserId(user.id)
+        setDraftReady(true)
+      }
     })
   }, [])
+
+  useEffect(() => {
+    if (!draftReady || role !== "student" || !draftUserId) return
+
+    const draft = {
+      version: 1,
+      step,
+      bio,
+      phone,
+      personalEmail,
+      university,
+      campusStudentId,
+      iobmCollegeId,
+      degree,
+      graduationYear,
+      institutionType,
+      stillEnrolled,
+      currentSemester,
+      cgpa,
+      isAlumni,
+      mentorshipOptIn,
+      skills,
+      skillInput,
+      preferredCategories,
+      career,
+      careerDirty,
+      linkedinUrl,
+      githubUrl,
+      portfolioUrl,
+      existingResumeUrl,
+      avatarPreview: avatarPreview?.startsWith("blob:") ? null : avatarPreview,
+      coverPreview: coverPreview?.startsWith("blob:") ? null : coverPreview,
+    }
+
+    try {
+      window.sessionStorage.setItem(`${STUDENT_DRAFT_PREFIX}${draftUserId}`, JSON.stringify(draft))
+    } catch (error) {
+      console.error("Could not save the student onboarding draft.", error)
+    }
+  }, [
+    avatarPreview,
+    bio,
+    campusStudentId,
+    coverPreview,
+    career,
+    careerDirty,
+    cgpa,
+    draftReady,
+    draftUserId,
+    degree,
+    existingResumeUrl,
+    graduationYear,
+    githubUrl,
+    institutionType,
+    isAlumni,
+    iobmCollegeId,
+    linkedinUrl,
+    mentorshipOptIn,
+    personalEmail,
+    phone,
+    portfolioUrl,
+    preferredCategories,
+    role,
+    skillInput,
+    skills,
+    step,
+    stillEnrolled,
+    currentSemester,
+    university,
+  ])
+
+  useEffect(() => {
+    const objectUrls = [avatarPreview, coverPreview].filter(
+      (url): url is string => Boolean(url?.startsWith("blob:"))
+    )
+    return () => objectUrls.forEach((url) => URL.revokeObjectURL(url))
+  }, [avatarPreview, coverPreview])
 
   const addSkill = (skill: string) => {
     const s = skill.trim()
@@ -1335,7 +1497,10 @@ export default function OnboardingPage() {
 
   const uploadFile = async (file: File, bucket: string, path: string) => {
     const supabase = createClient()
-    const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true })
+    const { error } = await supabase.storage.from(bucket).upload(path, file, {
+      upsert: true,
+      contentType: file.type || undefined,
+    })
     if (error) throw error
     if (bucket === "resumes") return path
     const { data } = supabase.storage.from(bucket).getPublicUrl(path)
@@ -1360,6 +1525,38 @@ export default function OnboardingPage() {
       return false
     }
   }
+
+  const showFieldError = (field: string) => touchedFields[field] || attemptedStep === step
+  const markFieldTouched = (field: string) => setTouchedFields((previous) => ({ ...previous, [field]: true }))
+  const phoneError = !phone.trim()
+    ? "Phone number is required."
+    : !isValidPhone(phone)
+      ? "Enter a valid phone number."
+      : null
+  const personalEmailError = !personalEmail.trim()
+    ? "Personal email is required."
+    : !isValidPersonalEmail(personalEmail)
+      ? "Enter a valid personal email."
+      : null
+  const universityError = !university.trim() ? "University or institution is required." : null
+  const studentIdError = !isValidIobmStudentId(campusStudentId) ? "Enter a valid student ID." : null
+  const collegeError = !iobmCollegeId ? "Select your college." : null
+  const programError =
+    campusLocked && (!iobmCollegeId || !iobmProgramsForCollege(iobmCollegeId).includes(degree.trim()))
+      ? "Select a program for your college."
+      : null
+  const degreeError = degree.trim().length <= 1 ? "Degree and field of study are required." : null
+  const graduationYearError = !graduationYear ? "Graduation year is required." : null
+  const skillsError = skills.length < 3 ? "Add at least 3 skills." : null
+  const categoriesError = preferredCategories.length < 1 ? "Select at least one job category." : null
+  const linkedinError = !isLinkedInUrl(linkedinUrl)
+    ? linkedinUrl.trim()
+      ? "Enter a valid LinkedIn URL."
+      : "LinkedIn URL is required."
+    : null
+  const githubError = githubUrl.trim() && !isValidHttpUrl(githubUrl) ? "Enter a valid URL." : null
+  const portfolioError =
+    portfolioUrl.trim() && !isValidHttpUrl(portfolioUrl) ? "Enter a valid URL." : null
 
   const stepChecklist = (() => {
     if (role === "student") {
@@ -1429,6 +1626,7 @@ export default function OnboardingPage() {
 
   const canProceed = () => {
     setStepError(null)
+    setAttemptedStep(step)
     if (role === "student") {
       if (step === 0) {
         const contactError = contactIssues({ phone, personalEmail })
@@ -1521,6 +1719,9 @@ export default function OnboardingPage() {
       let avatarUrl: string | undefined
       if (avatarFile) { setUploading(true); avatarUrl = await uploadFile(avatarFile, "avatars", `${user.id}/avatar`); setUploading(false) }
 
+      let coverUrl: string | undefined
+      if (coverFile) { setUploading(true); coverUrl = await uploadFile(coverFile, "avatars", `${user.id}/cover`); setUploading(false) }
+
       let profileVideoUrl: string | undefined
       if (profileVideoFile) {
         setUploading(true)
@@ -1529,19 +1730,32 @@ export default function OnboardingPage() {
         setUploading(false)
       }
 
-      const profileUpdate: Record<string, unknown> = { bio }
-      if (avatarUrl) profileUpdate.avatar_url = avatarUrl
-      if (profileVideoUrl) profileUpdate.profile_video_url = profileVideoUrl
-      const { data: existingProfile } = await supabase.from("profiles").select("id").eq("id", user.id).maybeSingle()
-      if (existingProfile) {
-        await supabase.from("profiles").update(profileUpdate).eq("id", user.id)
-      } else {
-        await supabase.from("profiles").insert({
-          id: user.id, role: role ?? "student",
-          full_name: user.user_metadata?.full_name ?? user.user_metadata?.name ?? user.email,
-          ...profileUpdate,
-        })
-      }
+      const profileUpdate = onboardingProfileUpdate({ bio, avatarUrl, coverUrl, profileVideoUrl })
+      const { data: existingProfile, error: profileLookupError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .maybeSingle()
+      if (profileLookupError) throw profileLookupError
+
+      const profileSave = existingProfile
+        ? await supabase
+          .from("profiles")
+          .update(profileUpdate)
+          .eq("id", user.id)
+          .select("id")
+          .maybeSingle()
+        : await supabase
+          .from("profiles")
+          .insert({
+            id: user.id, role: role ?? "student",
+            full_name: user.user_metadata?.full_name ?? user.user_metadata?.name ?? user.email,
+            ...profileUpdate,
+          })
+          .select("id")
+          .maybeSingle()
+      if (profileSave.error) throw profileSave.error
+      if (!profileSave.data) throw new Error("Profile changes were not saved. Please try again.")
 
       if (role === "student") {
         let resumeUrl: string | undefined
@@ -1625,6 +1839,11 @@ export default function OnboardingPage() {
           }
         }
         await saveStudentContact(supabase, user.id, { phone, personalEmail })
+        try {
+          window.sessionStorage.removeItem(`${STUDENT_DRAFT_PREFIX}${user.id}`)
+        } catch (error) {
+          console.error("Could not clear the completed student onboarding draft.", error)
+        }
         window.location.href = "/dashboard"
       } else if (role === "recruiter") {
         const recruiterData: Record<string, unknown> = {
@@ -1675,10 +1894,12 @@ export default function OnboardingPage() {
             ? "/partnerships"
             : "/company"
       }
-    } catch {
-      setStepError("Something went wrong saving your profile. Please try again.")
+    } catch (error) {
+      console.error("Onboarding save failed:", error)
+      setStepError(error instanceof Error ? error.message : "Something went wrong saving your profile. Please try again.")
     } finally {
       setLoading(false)
+      setUploading(false)
     }
   }
 
@@ -1710,10 +1931,17 @@ export default function OnboardingPage() {
 
       {/* ── Top bar ── */}
       <header className="relative z-10 flex items-center justify-between gap-4 border-b border-border bg-card/90 px-4 py-3.5 backdrop-blur-md sm:px-6">
-        <div className="min-w-0">
+        <Link
+          href="/"
+          aria-label="swypejobs home"
+          className="min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={(event) => {
+            if (!window.confirm("Leave setup? Your progress is saved")) event.preventDefault()
+          }}
+        >
           <span className="font-heading text-base font-semibold tracking-tight text-foreground">swypejobs</span>
           <p className="truncate font-data text-[10px] uppercase tracking-wide text-muted-foreground">Set up your account</p>
-        </div>
+        </Link>
 
         <Badge variant="outline" className="flex shrink-0 items-center gap-2 rounded-full border-primary/15 bg-primary/5 px-3 py-1.5">
           <span className="font-data text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Progress</span>
@@ -1791,7 +2019,7 @@ export default function OnboardingPage() {
                     <Label className={labelClass}>Profile photo</Label>
                     <label className="group relative mt-1.5 flex cursor-pointer flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-border bg-muted/30 p-5 transition-colors hover:border-primary/30 hover:bg-muted/50 sm:flex-row sm:items-center sm:gap-5">
                       <div className="relative shrink-0">
-                        <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border-2 border-border bg-background shadow-sm">
+                        <div className="flex size-24 aspect-square shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-border bg-background shadow-sm">
                           {avatarPreview ? (
                             <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
                           ) : (
@@ -1823,6 +2051,34 @@ export default function OnboardingPage() {
                       </div>
                     </label>
                   </div>
+                  <div className="space-y-1.5">
+                    <Label className={labelClass} htmlFor="student-cover">Cover photo (optional)</Label>
+                    <label
+                      htmlFor="student-cover"
+                      className="relative block aspect-[3/1] cursor-pointer overflow-hidden rounded-xl border border-dashed border-border bg-muted/30 transition-colors hover:border-primary/40"
+                    >
+                      {coverPreview ? (
+                        <img src={coverPreview} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="flex h-full items-center justify-center font-body text-xs text-muted-foreground">
+                          Add a cover photo
+                        </span>
+                      )}
+                      <input
+                        id="student-cover"
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) {
+                            setCoverFile(file)
+                            setCoverPreview(URL.createObjectURL(file))
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                   <div>
                     <Label className={labelClass}>Short Bio</Label>
                     <Textarea
@@ -1840,30 +2096,46 @@ export default function OnboardingPage() {
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <Label className={labelClass}>Phone number</Label>
+                      <Label className={labelClass} htmlFor="student-phone">Phone number <RequiredMark /></Label>
                       <Input
+                        id="student-phone"
                         className={inputFieldClass}
                         type="tel"
                         inputMode="tel"
                         autoComplete="tel"
                         placeholder="+92 300 1234567"
                         value={phone}
+                        aria-required="true"
+                        aria-invalid={showFieldError("phone") && Boolean(phoneError)}
+                        aria-describedby={showFieldError("phone") && phoneError ? "student-phone-error student-phone-help" : "student-phone-help"}
+                        onBlur={() => markFieldTouched("phone")}
                         onChange={(e) => setPhone(e.target.value)}
                       />
-                      <HelpText>How employers reach you for shortlisting. Required even for university students.</HelpText>
+                      {showFieldError("phone") && phoneError ? (
+                        <p id="student-phone-error" role="alert" className="mt-1 text-xs text-destructive">{phoneError}</p>
+                      ) : null}
+                      <HelpText id="student-phone-help">How employers reach you for shortlisting. Required even for university students.</HelpText>
                     </div>
                     <div>
-                      <Label className={labelClass}>Personal email</Label>
+                      <Label className={labelClass} htmlFor="student-personal-email">Personal email <RequiredMark /></Label>
                       <Input
+                        id="student-personal-email"
                         className={inputFieldClass}
                         type="email"
                         inputMode="email"
                         autoComplete="email"
                         placeholder="you@gmail.com"
                         value={personalEmail}
+                        aria-required="true"
+                        aria-invalid={showFieldError("personalEmail") && Boolean(personalEmailError)}
+                        aria-describedby={showFieldError("personalEmail") && personalEmailError ? "student-email-error student-email-help" : "student-email-help"}
+                        onBlur={() => markFieldTouched("personalEmail")}
                         onChange={(e) => setPersonalEmail(e.target.value)}
                       />
-                      <HelpText>Where recruiters reach you after graduation — not your university inbox.</HelpText>
+                      {showFieldError("personalEmail") && personalEmailError ? (
+                        <p id="student-email-error" role="alert" className="mt-1 text-xs text-destructive">{personalEmailError}</p>
+                      ) : null}
+                      <HelpText id="student-email-help">Where recruiters reach you after graduation — not your university inbox.</HelpText>
                     </div>
                   </div>
                 </div>
@@ -1873,7 +2145,9 @@ export default function OnboardingPage() {
               {role === "student" && step === 1 && (
                 <div className="space-y-4">
                   <div>
-                    <Label className={labelClass}>University / Institution</Label>
+                    <Label className={labelClass} htmlFor="student-university">
+                      University / Institution <RequiredMark />
+                    </Label>
                     {campusLocked ? (
                       <>
                         <p className="mt-1.5 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
@@ -1883,7 +2157,18 @@ export default function OnboardingPage() {
                       </>
                     ) : (
                       <>
-                        <UniversityPicker value={university} onChange={setUniversity} />
+                        <UniversityPicker
+                          id="student-university"
+                          ariaRequired
+                          ariaInvalid={showFieldError("university") && Boolean(universityError)}
+                          ariaDescribedBy={showFieldError("university") && universityError ? "student-university-error" : undefined}
+                          value={university}
+                          onChange={setUniversity}
+                          onBlur={() => markFieldTouched("university")}
+                        />
+                        {showFieldError("university") && universityError ? (
+                          <p id="student-university-error" role="alert" className="mt-1 text-xs text-destructive">{universityError}</p>
+                        ) : null}
                         <HelpText>All HEC-recognized universities in Pakistan. Type to search, or pick Other to enter your own.</HelpText>
                       </>
                     )}
@@ -1891,7 +2176,9 @@ export default function OnboardingPage() {
                   {campusLocked ? (
                     <>
                       <div>
-                        <Label className={labelClass} htmlFor="campus-student-id">Student ID</Label>
+                        <Label className={labelClass} htmlFor="campus-student-id">
+                          Student ID <RequiredMark />
+                        </Label>
                         <Input
                           id="campus-student-id"
                           className={inputFieldClass}
@@ -1899,28 +2186,44 @@ export default function OnboardingPage() {
                           autoComplete="off"
                           placeholder={IOBM_STUDENT_ID_PLACEHOLDER}
                           value={campusStudentId}
+                          aria-required="true"
+                          aria-invalid={showFieldError("studentId") && Boolean(studentIdError)}
+                          aria-describedby={showFieldError("studentId") && studentIdError ? "student-id-error campus-student-id-help" : "campus-student-id-help"}
+                          onBlur={() => markFieldTouched("studentId")}
                           onChange={(e) => {
                             const digits = e.target.value.replace(/\D/g, "").slice(0, 10)
                             setCampusStudentId(
                               digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits
                             )
                           }}
-                          aria-describedby="campus-student-id-help"
                         />
+                        {showFieldError("studentId") && studentIdError ? (
+                          <p id="student-id-error" role="alert" className="mt-1 text-xs text-destructive">{studentIdError}</p>
+                        ) : null}
                         <HelpText id="campus-student-id-help">{IOBM_STUDENT_ID_HELP}</HelpText>
                       </div>
                       <div>
-                        <Label className={labelClass}>College</Label>
+                        <Label className={labelClass} htmlFor="iobm-college">
+                          College <RequiredMark />
+                        </Label>
                         <Select
                           value={iobmCollegeId || undefined}
                           onValueChange={(v) => {
                             const next = v as IobmCollegeId
                             setIobmCollegeId(next)
+                            markFieldTouched("college")
                             const programs = iobmProgramsForCollege(next)
                             if (!programs.includes(degree)) setDegree("")
                           }}
                         >
-                          <SelectTrigger className={cn(inputFieldClass, "w-full justify-between pr-3")}>
+                          <SelectTrigger
+                            id="iobm-college"
+                            aria-required="true"
+                            aria-invalid={showFieldError("college") && Boolean(collegeError)}
+                            aria-describedby={showFieldError("college") && collegeError ? "college-error" : undefined}
+                            onBlur={() => markFieldTouched("college")}
+                            className={cn(inputFieldClass, "w-full justify-between pr-3")}
+                          >
                             <SelectValue placeholder="Select college…" />
                           </SelectTrigger>
                           <SelectContent>
@@ -1931,16 +2234,31 @@ export default function OnboardingPage() {
                             ))}
                           </SelectContent>
                         </Select>
+                        {showFieldError("college") && collegeError ? (
+                          <p id="college-error" role="alert" className="mt-1 text-xs text-destructive">{collegeError}</p>
+                        ) : null}
                         <HelpText>Choose your IoBM college first — programmes update to match.</HelpText>
                       </div>
                       <div>
-                        <Label className={labelClass}>Program</Label>
+                        <Label className={labelClass} htmlFor="iobm-program">
+                          Program <RequiredMark />
+                        </Label>
                         <Select
                           value={degree || undefined}
-                          onValueChange={setDegree}
+                          onValueChange={(value) => {
+                            setDegree(value)
+                            markFieldTouched("program")
+                          }}
                           disabled={!iobmCollegeId}
                         >
-                          <SelectTrigger className={cn(inputFieldClass, "w-full justify-between pr-3")}>
+                          <SelectTrigger
+                            id="iobm-program"
+                            aria-required="true"
+                            aria-invalid={showFieldError("program") && Boolean(programError)}
+                            aria-describedby={showFieldError("program") && programError ? "program-error" : undefined}
+                            onBlur={() => markFieldTouched("program")}
+                            className={cn(inputFieldClass, "w-full justify-between pr-3")}
+                          >
                             <SelectValue placeholder={iobmCollegeId ? "Select program…" : "Select a college first…"} />
                           </SelectTrigger>
                           <SelectContent>
@@ -1951,25 +2269,53 @@ export default function OnboardingPage() {
                             ))}
                           </SelectContent>
                         </Select>
+                        {showFieldError("program") && programError ? (
+                          <p id="program-error" role="alert" className="mt-1 text-xs text-destructive">{programError}</p>
+                        ) : null}
                         <HelpText>Shown for your selected college only.</HelpText>
                       </div>
                     </>
                   ) : (
                     <div>
-                      <Label className={labelClass}>Degree & Field of Study</Label>
+                      <Label className={labelClass} htmlFor="student-degree">
+                        Degree & Field of Study <RequiredMark />
+                      </Label>
                       <Input
+                        id="student-degree"
                         className={inputFieldClass}
                         placeholder="e.g. B.Sc. Computer Science"
                         value={degree}
+                        aria-required="true"
+                        aria-invalid={showFieldError("degree") && Boolean(degreeError)}
+                        aria-describedby={showFieldError("degree") && degreeError ? "degree-error" : undefined}
+                        onBlur={() => markFieldTouched("degree")}
                         onChange={(e) => setDegree(e.target.value)}
                       />
+                      {showFieldError("degree") && degreeError ? (
+                        <p id="degree-error" role="alert" className="mt-1 text-xs text-destructive">{degreeError}</p>
+                      ) : null}
                       <HelpText>Include both the level (B.Sc. / M.Sc. / PhD) and the field</HelpText>
                     </div>
                   )}
                   <div>
-                    <Label className={labelClass}>Expected Graduation Year</Label>
-                    <Select value={graduationYear || undefined} onValueChange={setGraduationYear}>
-                      <SelectTrigger className={cn(inputFieldClass, "w-full justify-between pr-3")}>
+                    <Label className={labelClass} htmlFor="student-graduation-year">
+                      Expected Graduation Year <RequiredMark />
+                    </Label>
+                    <Select
+                      value={graduationYear || undefined}
+                      onValueChange={(value) => {
+                        setGraduationYear(value)
+                        markFieldTouched("graduationYear")
+                      }}
+                    >
+                      <SelectTrigger
+                        id="student-graduation-year"
+                        aria-required="true"
+                        aria-invalid={showFieldError("graduationYear") && Boolean(graduationYearError)}
+                        aria-describedby={showFieldError("graduationYear") && graduationYearError ? "graduation-year-error" : undefined}
+                        onBlur={() => markFieldTouched("graduationYear")}
+                        className={cn(inputFieldClass, "w-full justify-between pr-3")}
+                      >
                         <SelectValue placeholder="Select year…" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1980,6 +2326,9 @@ export default function OnboardingPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    {showFieldError("graduationYear") && graduationYearError ? (
+                      <p id="graduation-year-error" role="alert" className="mt-1 text-xs text-destructive">{graduationYearError}</p>
+                    ) : null}
                   </div>
                   <div>
                     <Label className={labelClass}>CGPA (optional)</Label>
@@ -2096,14 +2445,21 @@ export default function OnboardingPage() {
                 <div className="space-y-5">
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <Label className={cn(labelClass, "mb-0")}>Skills</Label>
+                      <Label className={cn(labelClass, "mb-0")} htmlFor="student-skills">
+                        Skills <RequiredMark />
+                      </Label>
                       <span className="font-data text-[10px] text-muted-foreground">{skills.length}/20</span>
                     </div>
                     <div className="flex gap-2">
                       <Input
+                        id="student-skills"
                         className={inputFieldClass}
                         placeholder="Type a skill and press Enter"
                         value={skillInput}
+                        aria-required="true"
+                        aria-invalid={showFieldError("skills") && Boolean(skillsError)}
+                        aria-describedby={showFieldError("skills") && skillsError ? "student-skills-error" : undefined}
+                        onBlur={() => markFieldTouched("skills")}
                         onChange={(e) => setSkillInput(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
@@ -2124,6 +2480,9 @@ export default function OnboardingPage() {
                         <Plus className="h-4 w-4" />
                       </Button>
                     </div>
+                    {showFieldError("skills") && skillsError ? (
+                      <p id="student-skills-error" role="alert" className="mt-1 text-xs text-destructive">{skillsError}</p>
+                    ) : null}
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {SKILL_SUGGESTIONS.filter((s) => !skills.includes(s))
                         .slice(0, 8)
@@ -2167,8 +2526,17 @@ export default function OnboardingPage() {
                   </div>
 
                   <div>
-                    <Label className={labelClass}>Preferred Job Categories</Label>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <p id="student-categories-label" className={labelClass}>
+                      Preferred Job Categories <RequiredMark />
+                    </p>
+                    <div
+                      className="mt-1.5 flex flex-wrap gap-1.5"
+                      role="group"
+                      aria-labelledby="student-categories-label"
+                      aria-required="true"
+                      aria-invalid={showFieldError("categories") && Boolean(categoriesError)}
+                      aria-describedby={showFieldError("categories") && categoriesError ? "student-categories-error" : undefined}
+                    >
                       {JOB_CATEGORIES.map((c) => (
                         <Button
                           key={c}
@@ -2176,16 +2544,20 @@ export default function OnboardingPage() {
                           variant={preferredCategories.includes(c) ? "secondary" : "outline"}
                           size="sm"
                           className="h-auto rounded-full px-2.5 py-1 text-xs font-normal"
-                          onClick={() =>
+                          onClick={() => {
+                            markFieldTouched("categories")
                             setPreferredCategories((prev) =>
                               prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]
                             )
-                          }
+                          }}
                         >
                           {c}
                         </Button>
                       ))}
                     </div>
+                    {showFieldError("categories") && categoriesError ? (
+                      <p id="student-categories-error" role="alert" className="mt-1 text-xs text-destructive">{categoriesError}</p>
+                    ) : null}
                     <HelpText>You can change these later under Profile → Edit details.</HelpText>
                   </div>
                 </div>
@@ -2195,26 +2567,38 @@ export default function OnboardingPage() {
               {role === "student" && step === 4 && (
                 <div className="space-y-4">
                   {[
-                    { label: "LinkedIn URL", value: linkedinUrl, setter: setLinkedinUrl, placeholder: "https://linkedin.com/in/your-name", required: true },
-                    { label: "GitHub URL", value: githubUrl, setter: setGithubUrl, placeholder: "https://github.com/your-username", required: false },
-                    { label: "Portfolio / Website", value: portfolioUrl, setter: setPortfolioUrl, placeholder: "https://yourportfolio.com", required: false },
-                  ].map(({ label: fieldLabel, value, setter, placeholder, required }) => (
-                    <div key={fieldLabel}>
-                      <Label className={labelClass}>
-                        {fieldLabel}
-                        {required ? <span className="font-normal text-muted-foreground"> (required)</span> : null}
-                      </Label>
-                      <div className="relative mt-1.5">
-                        <Input
-                          className={cn(inputFieldClass, "pl-10")}
-                          placeholder={placeholder}
-                          value={value}
-                          onChange={(e) => setter(e.target.value)}
-                        />
-                        <ExternalLink className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    { label: "LinkedIn URL", value: linkedinUrl, setter: setLinkedinUrl, placeholder: "https://linkedin.com/in/your-name", required: true, field: "linkedin", error: linkedinError },
+                    { label: "GitHub URL", value: githubUrl, setter: setGithubUrl, placeholder: "https://github.com/your-username", required: false, field: "github", error: githubError },
+                    { label: "Portfolio / Website", value: portfolioUrl, setter: setPortfolioUrl, placeholder: "https://yourportfolio.com", required: false, field: "portfolio", error: portfolioError },
+                  ].map(({ label: fieldLabel, value, setter, placeholder, required, field, error }) => {
+                    const inputId = `student-${fieldLabel.toLowerCase().replace(/[^a-z]+/g, "-")}`
+                    const showError = showFieldError(field) && Boolean(error)
+                    return (
+                      <div key={fieldLabel}>
+                        <Label className={labelClass} htmlFor={inputId}>
+                          {fieldLabel}
+                          {required ? <RequiredMark /> : null}
+                        </Label>
+                        <div className="relative mt-1.5">
+                          <Input
+                            id={inputId}
+                            className={cn(inputFieldClass, "pl-10")}
+                            placeholder={placeholder}
+                            value={value}
+                            aria-required={required ? "true" : undefined}
+                            aria-invalid={showError}
+                            aria-describedby={showError ? `${inputId}-error` : undefined}
+                            onBlur={() => markFieldTouched(field)}
+                            onChange={(e) => setter(e.target.value)}
+                          />
+                          <ExternalLink className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        </div>
+                        {showError && error ? (
+                          <p id={`${inputId}-error`} role="alert" className="mt-1 text-xs text-destructive">{error}</p>
+                        ) : null}
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                   <div>
                     <Label className={labelClass}>Resume / CV (PDF)</Label>
                     <label

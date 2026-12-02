@@ -33,6 +33,7 @@ import { openDeadlineFilter } from "@/lib/jobs/deadline"
 import { jobMatchesKeyword, jobMeetsMinSalary } from "@/lib/jobs/search"
 import { JOB_CATEGORIES } from "@/lib/company-options"
 import { excludeInFilter, isUniqueViolation } from "@/lib/swipe/errors"
+import { getSwipedJobIds } from "@/lib/swipe/swiped-job-ids"
 import { X, Check, RotateCcw, Bookmark, RefreshCw } from "lucide-react"
 import type { Job, SwipeDirection } from "@/types"
 import { Button } from "@/components/ui/button"
@@ -52,10 +53,43 @@ import {
   type DiscoverFeedMode,
 } from "@/lib/jobs/curation"
 
-type JobSwipeRow = { job_id: string; direction: string }
 type LastSwipe = { job: Job; direction: SwipeDirection }
 
 const DECK_PAGE = 80
+
+function swipeMemoryKey(userId: string) {
+  return `swype-seen-job-ids:${userId}`
+}
+
+function readSwipeMemory(userId: string): string[] {
+  try {
+    const raw = window.localStorage.getItem(swipeMemoryKey(userId))
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : []
+  } catch {
+    return []
+  }
+}
+
+function rememberSwipe(userId: string, jobId: string) {
+  try {
+    const ids = [...new Set([...readSwipeMemory(userId), jobId])].slice(-1000)
+    window.localStorage.setItem(swipeMemoryKey(userId), JSON.stringify(ids))
+  } catch {
+    /* ignore storage restrictions */
+  }
+}
+
+function forgetSwipe(userId: string, jobId: string) {
+  try {
+    window.localStorage.setItem(
+      swipeMemoryKey(userId),
+      JSON.stringify(readSwipeMemory(userId).filter((id) => id !== jobId)),
+    )
+  } catch {
+    /* ignore storage restrictions */
+  }
+}
 
 function conversationHref(match: { id: string; conversations?: { id: string }[] | { id: string } | null }) {
   const conv = Array.isArray(match.conversations) ? match.conversations[0] : match.conversations
@@ -235,47 +269,80 @@ export function StudentDiscoverView({
       }
 
       const supabase = createClient()
-      const [{ data: swipeRows }, blocked, { data: weightRow }] = await Promise.all([
-        supabase.from("job_swipes").select("job_id, direction").eq("student_id", userId).limit(500),
-        getBlockedPeerIds(supabase, userId),
-        mode === "replace"
-          ? supabase.from("ranking_weights").select("skills, location, recency, employer_tier").eq("id", 1).maybeSingle()
-          : Promise.resolve({ data: null }),
-      ])
-      const activeWeights =
-        mode === "replace" && weightRow ? normalizeRankingWeights(weightRow) : rankingWeights
-      if (mode === "replace" && weightRow) setRankingWeights(activeWeights)
-      const swipedJobIds = ((swipeRows || []) as JobSwipeRow[]).map((s) => s.job_id)
-      const loadedIds = mode === "append" ? jobsRef.current.map((j) => j.id) : []
-      const exclude = excludeInFilter([...new Set([...swipedJobIds, ...loadedIds])])
-
-      let query = supabase
-        .from("jobs")
-        .select("*, recruiter_profiles(id, company_name, industry, logo_url, website_url, description, is_approved, employee_count)")
-        .eq("is_active", true)
-        .or(openDeadlineFilter())
-
-      if (exclude) query = query.not("id", "in", exclude)
-
-      let { data, error } = await query.order("created_at", { ascending: false }).limit(DECK_PAGE)
-      if (error && /application_deadline/i.test(error.message)) {
-        // Migration not applied yet: fall back to the pre-deadline query.
-        let fallback = supabase
-          .from("jobs")
-          .select("*, recruiter_profiles(id, company_name, industry, logo_url, website_url, description, is_approved, employee_count)")
-          .eq("is_active", true)
-        if (exclude) fallback = fallback.not("id", "in", exclude)
-        ;({ data, error } = await fallback.order("created_at", { ascending: false }).limit(DECK_PAGE))
-      }
-      if (error) {
-        toast({ variant: "destructive", title: "Couldn’t load roles", description: error.message })
+      let swipedJobIds: string[]
+      let blocked: Set<string>
+      let activeWeights = rankingWeights
+      try {
+        const [persistedSwipeIds, blockedIds, weightRes] = await Promise.all([
+          getSwipedJobIds(supabase, userId),
+          getBlockedPeerIds(supabase, userId),
+          mode === "replace"
+            ? supabase.from("ranking_weights").select("skills, location, recency, employer_tier").eq("id", 1).maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
+        ])
+        if (weightRes.error) throw new Error(weightRes.error.message)
+        swipedJobIds = [...new Set([...persistedSwipeIds, ...readSwipeMemory(userId)])]
+        blocked = blockedIds
+        activeWeights = mode === "replace" && weightRes.data ? normalizeRankingWeights(weightRes.data) : rankingWeights
+        if (mode === "replace" && weightRes.data) setRankingWeights(activeWeights)
+      } catch (error) {
+        toast({
+          variant: "destructive",
+          title: "Couldn’t refresh roles",
+          description: error instanceof Error ? error.message : "Try again.",
+        })
         setLoading(false)
         setLoadingMore(false)
         loadingMoreRef.current = false
         return
       }
 
-      let fetched = (data || []) as Job[]
+      const loadedIds = mode === "append" ? jobsRef.current.map((j) => j.id) : []
+      const excludedIds = new Set([...swipedJobIds, ...loadedIds])
+      const serverExclude = excludeInFilter([...excludedIds].slice(0, 100))
+      let fetched: Job[] = []
+      let offset = 0
+      let reachedEnd = false
+      while (fetched.length < DECK_PAGE) {
+        let query = supabase
+          .from("jobs")
+          .select("*, recruiter_profiles(id, company_name, industry, logo_url, website_url, description, is_approved, employee_count)")
+          .eq("is_active", true)
+          .or(openDeadlineFilter())
+        if (serverExclude) query = query.not("id", "in", serverExclude)
+
+        let result = await query
+          .order("created_at", { ascending: false })
+          .range(offset, offset + DECK_PAGE - 1)
+        if (result.error && /application_deadline/i.test(result.error.message)) {
+          // Migration not applied yet: fall back to the pre-deadline query.
+          let fallback = supabase
+            .from("jobs")
+            .select("*, recruiter_profiles(id, company_name, industry, logo_url, website_url, description, is_approved, employee_count)")
+            .eq("is_active", true)
+          if (serverExclude) fallback = fallback.not("id", "in", serverExclude)
+          result = await fallback
+            .order("created_at", { ascending: false })
+            .range(offset, offset + DECK_PAGE - 1)
+        }
+        if (result.error) {
+          toast({ variant: "destructive", title: "Couldn’t load roles", description: result.error.message })
+          setLoading(false)
+          setLoadingMore(false)
+          loadingMoreRef.current = false
+          return
+        }
+
+        const page = (result.data || []) as Job[]
+        const fetchedIds = new Set(fetched.map((job) => job.id))
+        fetched.push(...page.filter((job) => !excludedIds.has(job.id) && !fetchedIds.has(job.id)))
+        if (page.length < DECK_PAGE) {
+          reachedEnd = true
+          break
+        }
+        offset += page.length
+      }
+
       const curated = new Map<string, string>()
       const reviews = new Map<string, string>()
 
@@ -303,7 +370,7 @@ export function StudentDiscoverView({
           if (row.job_id && row.university) reviews.set(reviewKey(row.job_id, row.university), row.status)
         }
 
-        const extraIds = [...curated.keys()].filter((id) => !fetched.some((job) => job.id === id))
+        const extraIds = [...curated.keys()].filter((id) => !excludedIds.has(id) && !fetched.some((job) => job.id === id))
         const campusJobs = await supabase
           .from("jobs")
           .select("*, recruiter_profiles(id, company_name, industry, logo_url, website_url, description, is_approved, employee_count)")
@@ -317,7 +384,8 @@ export function StudentDiscoverView({
               .in("id", extraIds)
               .eq("is_active", true)
           : { data: [] as Job[], error: null }
-        const extras = [...(campusJobs.error ? [] : campusJobs.data || []), ...(missing.error ? [] : missing.data || [])] as Job[]
+        const extras = [...(campusJobs.error ? [] : campusJobs.data || []), ...(missing.error ? [] : missing.data || [])]
+          .filter((job) => !excludedIds.has(job.id)) as Job[]
         if (extras.length) {
           const seen = new Set(fetched.map((job) => job.id))
           fetched = [...extras.filter((job) => !seen.has(job.id)), ...fetched]
@@ -353,8 +421,8 @@ export function StudentDiscoverView({
         rows = rows.map((job) => ({ ...job, application_count: counts.get(job.id) ?? 0 }))
       }
 
-      setHasMore(fetched.length >= DECK_PAGE && rows.length > 0)
-      hasMoreRef.current = fetched.length >= DECK_PAGE && rows.length > 0
+      setHasMore(!reachedEnd && fetched.length >= DECK_PAGE && rows.length > 0)
+      hasMoreRef.current = !reachedEnd && fetched.length >= DECK_PAGE && rows.length > 0
 
       if (mode === "append") {
         setAllJobs((prev) => {
@@ -364,7 +432,6 @@ export function StudentDiscoverView({
       } else {
         setAllJobs(rows)
         setCurrentIndex(0)
-        setLastSwipe(null)
         setSessionApplied(0)
         setSessionSaved(0)
         setSessionPassed(0)
@@ -459,6 +526,7 @@ export function StudentDiscoverView({
         return
       }
 
+      rememberSwipe(userId, job.id)
       setAllJobs((prev) => prev.filter((row) => row.id !== job.id))
       setLastSwipe({ job, direction })
 
@@ -519,6 +587,7 @@ export function StudentDiscoverView({
       setSwiping(false)
       return
     }
+    forgetSwipe(userId, lastSwipe.job.id)
     if (lastSwipe.direction === "right") setSessionApplied((n) => Math.max(0, n - 1))
     if (lastSwipe.direction === "saved") setSessionSaved((n) => Math.max(0, n - 1))
     if (lastSwipe.direction === "left") setSessionPassed((n) => Math.max(0, n - 1))
@@ -582,7 +651,7 @@ export function StudentDiscoverView({
       pin: true,
       value: jobTypes,
       onChange: setJobTypes,
-      emptyLabel: "Any type",
+      emptyLabel: "All types",
       options: [
         { value: "internship", label: "Internship" },
         { value: "full_time", label: "Full-time" },
@@ -777,7 +846,7 @@ export function StudentDiscoverView({
             {allJobs.length === 0
               ? hasMore
                 ? "Loading more listings…"
-                : "Verified teams haven’t posted anything you haven’t already seen. Refresh in a bit."
+                : "You’re caught up on currently available listings. Applied, saved, and passed roles stay hidden; check back for new posts."
               : feedMode === FEED_CURATED && !allJobs.some((j) => j.cdc_curated)
                 ? "Your career office hasn’t added roles to a curated collection yet. Switch the feed to All jobs."
                 : "Widen type, category, or city to see more of this stack."}

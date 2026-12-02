@@ -7,57 +7,39 @@ import { InternshipRecordForm } from "@/components/portal/InternshipRecordForm"
 import { Button } from "@/components/ui/button"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
-import { jobVisibleOnCampus } from "@/lib/jobs/curation"
+import { jobVisibleOnCampus, reviewKey } from "@/lib/jobs/curation"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { withTimeout } from "@/lib/async"
 
 export default async function InternshipsPage() {
-  const { supabase, user } = await getRequestUser()
+  let requestUser: Awaited<ReturnType<typeof getRequestUser>>
+  try {
+    requestUser = await withTimeout(
+      getRequestUser(),
+      15_000,
+      "Sign-in verification timed out. Please try again."
+    )
+  } catch (error) {
+    return <InternshipsError message={error instanceof Error ? error.message : "Could not verify your session."} />
+  }
+
+  const { supabase, user } = requestUser
   if (!user) redirect("/login?next=/internships")
 
-  const { university } = await readStudentCampusMembership(supabase, user)
-  const internshipFields =
-    "id, title, location, is_remote, application_deadline, distribution_scope, target_universities, recruiter_id, recruiter_profiles(company_name, is_approved)"
-  const [withDeadline, reviewsRes, recordsRes] = await Promise.all([
-    supabase
-      .from("jobs")
-      .select(internshipFields)
-      .eq("is_active", true)
-      .eq("job_type", "internship")
-      .order("created_at", { ascending: false })
-      .limit(40),
-    university
-      ? supabase.from("campus_job_reviews").select("job_id, university, status").eq("university", university).limit(200)
-      : supabase.from("campus_job_reviews").select("job_id, university, status").limit(200),
-    supabase
-      .from("experiential_records")
-      .select("id, employer_name, role_title, start_date, end_date, status, kind")
-      .eq("student_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(40),
-  ])
-  const listed = withDeadline.error
-    ? await supabase
-        .from("jobs")
-        .select("id, title, location, is_remote, distribution_scope, target_universities, recruiter_id, recruiter_profiles(company_name, is_approved)")
-        .eq("is_active", true)
-        .eq("job_type", "internship")
-        .order("created_at", { ascending: false })
-        .limit(40)
-    : withDeadline
-  const jobs = listed.data
-  const reviewMap = new Map(
-    (reviewsRes.data || [])
-      .filter((row) => row.job_id && row.university)
-      .map((row) => [`${row.job_id}:${String(row.university).trim().toLowerCase()}`, row.status as string])
-  )
+  const controller = new AbortController()
+  let pageData: Awaited<ReturnType<typeof loadInternshipData>>
+  try {
+    pageData = await withTimeout(
+      loadInternshipData(supabase, user, controller.signal),
+      15_000,
+      "Loading internships timed out. Please try again.",
+      () => controller.abort()
+    )
+  } catch (error) {
+    return <InternshipsError message={error instanceof Error ? error.message : "Could not load internships."} />
+  }
 
-  const openInternships = (jobs || []).filter((job) => {
-    const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
-    if (company && "is_approved" in company && company.is_approved === false) return false
-    return jobVisibleOnCampus(job, university, reviewMap)
-  })
-
-  const { data: records, error } = recordsRes
+  const { university, openInternships, records, recordsError } = pageData
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
@@ -109,11 +91,11 @@ export default async function InternshipsPage() {
 
       <section className="space-y-3">
         <h2 className="font-heading text-lg font-semibold">Your experience records</h2>
-        {error ? (
+        {recordsError ? (
           <DashboardEmptyState
             icon={GraduationCap}
             title="Records aren’t available yet"
-            description="You can still apply to internships. Logging verified experience will unlock once your campus workspace is ready."
+            description={`You can still apply to internships. Record details could not load: ${recordsError}`}
           />
         ) : records?.length ? (
           <ul className="space-y-2">
@@ -134,8 +116,74 @@ export default async function InternshipsPage() {
         ) : (
           <p className="text-sm text-muted-foreground">No experience logged yet. Add one below after you start a role.</p>
         )}
-        {!error ? <InternshipRecordForm /> : null}
+        {!recordsError ? <InternshipRecordForm /> : null}
       </section>
+    </div>
+  )
+}
+
+async function loadInternshipData(
+  supabase: Awaited<ReturnType<typeof getRequestUser>>["supabase"],
+  user: NonNullable<Awaited<ReturnType<typeof getRequestUser>>["user"]>,
+  signal: AbortSignal
+) {
+  const { university } = await readStudentCampusMembership(supabase, user, signal)
+  const internshipFields =
+    "id, title, location, is_remote, distribution_scope, target_universities, recruiter_profiles(company_name, is_approved)"
+  let reviewsQuery = university
+    ? supabase.from("campus_job_reviews").select("job_id, university, status").eq("university", university).limit(200)
+    : null
+  if (reviewsQuery) reviewsQuery = reviewsQuery.abortSignal(signal)
+
+  const [jobsRes, reviewsRes, recordsRes] = await Promise.all([
+    supabase
+      .from("jobs")
+      .select(internshipFields)
+      .eq("is_active", true)
+      .eq("job_type", "internship")
+      .order("created_at", { ascending: false })
+      .limit(40)
+      .abortSignal(signal),
+    reviewsQuery ?? Promise.resolve({ data: [], error: null }),
+    supabase
+      .from("experiential_records")
+      .select("id, employer_name, role_title, start_date, end_date, status, kind")
+      .eq("student_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(40)
+      .abortSignal(signal),
+  ])
+  if (jobsRes.error) throw new Error(`Could not load internship listings: ${jobsRes.error.message}`)
+  if (reviewsRes.error) throw new Error(`Could not load campus review status: ${reviewsRes.error.message}`)
+
+  const reviewMap = new Map(
+    (reviewsRes.data || [])
+      .filter((row) => row.job_id && row.university)
+      .map((row) => [reviewKey(row.job_id, String(row.university)), row.status as string])
+  )
+
+  const openInternships = (jobsRes.data || []).filter((job) => {
+    const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
+    if (company && "is_approved" in company && company.is_approved === false) return false
+    return jobVisibleOnCampus(job, university, reviewMap)
+  })
+
+  return {
+    university,
+    openInternships,
+    records: recordsRes.data,
+    recordsError: recordsRes.error?.message ?? null,
+  }
+}
+
+function InternshipsError({ message }: { message: string }) {
+  return (
+    <div role="alert" className="mx-auto max-w-4xl rounded-2xl border border-destructive/30 bg-destructive/5 p-6">
+      <h1 className="font-heading text-lg font-semibold">Internships couldn’t load</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{message}</p>
+      <Button asChild className="mt-4">
+        <a href="/internships">Try again</a>
+      </Button>
     </div>
   )
 }

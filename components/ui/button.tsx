@@ -17,6 +17,8 @@ const buttonVariants = cva(
           "border-2 border-primary bg-transparent text-primary shadow-none hover:bg-secondary hover:text-primary",
         secondary:
           "bg-secondary text-secondary-foreground shadow-none hover:bg-secondary/90",
+        action:
+          "border-2 border-primary bg-transparent text-primary shadow-none transition-all hover:bg-secondary hover:text-primary active:bg-secondary/80 active:scale-[0.98]",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         gradient:

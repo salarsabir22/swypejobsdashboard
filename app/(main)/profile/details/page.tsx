@@ -1,25 +1,33 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
-import { getRequestUser } from "@/lib/nav/app-shell-user"
+import { getRequestUser, loadAppShellUser } from "@/lib/nav/app-shell-user"
 import { ProfileDetailsEditor, type ProfileDetails } from "@/components/profile/ProfileDetailsEditor"
 import { mergeContact } from "@/lib/profile/contact"
+import { parseCareerHistory } from "@/lib/profile/career"
+import { studentCompleteness } from "@/lib/profile/completeness"
+import { ProfileHero } from "@/components/profile/ProfileHero"
+import { signedStorageUrl } from "@/lib/storage/signed-url"
 import { Button } from "@/components/ui/button"
 
-/** Edit what onboarding captured: bio, CGPA, skills, links. Separate from the first-run wizard. */
+/** A prefilled profile editor, separate from the first-run onboarding wizard. */
 export default async function ProfileDetailsPage() {
-  const { supabase, user } = await getRequestUser()
+  const [{ supabase, user }, appShellUser] = await Promise.all([getRequestUser(), loadAppShellUser()])
   if (!user) redirect("/login?next=/profile/details")
 
   const [{ data: profile }, studentRes] = await Promise.all([
-    supabase.from("profiles").select("role, bio").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("role, full_name, avatar_url, cover_url, profile_video_url, bio")
+      .eq("id", user.id)
+      .maybeSingle(),
     supabase
       .from("student_profiles")
-      .select("university, degree, graduation_year, cgpa, skills, preferred_job_categories, linkedin_url, github_url, portfolio_url")
+      .select("university, degree, graduation_year, cgpa, skills, preferred_job_categories, linkedin_url, github_url, portfolio_url, resume_url, work_history, projects, certifications")
       .eq("id", user.id)
       .maybeSingle(),
   ])
-  if (profile?.role !== "student") redirect("/profile")
+  if ((profile?.role || appShellUser.role) !== "student") redirect("/profile")
 
   const row = studentRes.error ? null : studentRes.data
   const cgpa = row?.cgpa === null || row?.cgpa === undefined ? "" : Number(row.cgpa).toFixed(2)
@@ -28,6 +36,25 @@ export default async function ProfileDetailsPage() {
     contactRes.error ? null : (contactRes.data as { phone?: unknown; personal_email?: unknown } | null),
     user.user_metadata as Record<string, unknown> | null
   )
+  const career = parseCareerHistory(row)
+  const completeness = studentCompleteness({
+    avatar: profile?.avatar_url,
+    bio: profile?.bio,
+    university: row?.university,
+    skills: row?.skills,
+    resume: row?.resume_url,
+    video: profile?.profile_video_url,
+    linkedin: row?.linkedin_url,
+    experience: career.work.length > 0,
+    projects: career.projects.length > 0,
+  })
+  const firstIncomplete = completeness.items.find((item) => !item.done)
+  const avatarUrl = profile?.avatar_url
+    ? (await signedStorageUrl(supabase, "avatars", profile.avatar_url)) || profile.avatar_url
+    : null
+  const coverUrl = profile?.cover_url
+    ? (await signedStorageUrl(supabase, "avatars", profile.cover_url)) || profile.cover_url
+    : null
 
   const initial: ProfileDetails = {
     bio: profile?.bio || "",
@@ -46,6 +73,15 @@ export default async function ProfileDetailsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
+      <ProfileHero
+        userId={user.id}
+        name={profile?.full_name || String(user.user_metadata?.full_name || user.user_metadata?.name || "Your profile")}
+        headline={[row?.degree, row?.university].filter(Boolean).join(" · ") || "Student"}
+        subline={<p className="font-body text-xs text-muted-foreground">{user.email}</p>}
+        avatarUrl={avatarUrl}
+        coverUrl={coverUrl}
+        editable
+      />
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-full" asChild>
           <Link href="/profile" aria-label="Back to profile">
@@ -55,11 +91,34 @@ export default async function ProfileDetailsPage() {
         <div className="min-w-0">
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-[2.25rem]">Edit details</h1>
           <p className="font-body text-sm text-muted-foreground">
-            Bio, phone, personal email, CGPA, skills, and links. Changes show on your profile and in Discover immediately.
+            Edit your profile directly. Your existing details and photos are prefilled; onboarding progress is unchanged.
           </p>
         </div>
       </div>
-      <ProfileDetailsEditor userId={user.id} initial={initial} />
+      <nav aria-label="Profile sections" className="flex flex-wrap gap-2">
+        {[
+          ["About", "#about"],
+          ["Contact", "#contact"],
+          ["Education", "#education"],
+          ["Skills", "#skills"],
+          ["Links", "#links"],
+          ["More education", "/profile/education"],
+          ["Experience", "/profile/experience"],
+          ["Resume", "/resume"],
+          ["Intro video", "/profile#profile-video"],
+        ].map(([label, href]) => (
+          <Link key={label} href={href} className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted">
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <ProfileDetailsEditor
+        userId={user.id}
+        initial={initial}
+        completionPercent={completeness.percent}
+        completionHref={firstIncomplete?.href || "#about"}
+        nextIncompleteLabel={firstIncomplete?.label}
+      />
     </div>
   )
 }

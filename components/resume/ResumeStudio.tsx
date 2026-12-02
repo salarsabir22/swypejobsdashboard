@@ -28,8 +28,14 @@ import {
   tailorResume,
   type ResumeTargetJob,
 } from "@/lib/resume/insights"
-import { mergeResumeWithProfile, resumeFromProfile, type ResumeProfileSeed } from "@/lib/resume/from-profile"
-import { downloadPdfBytes, renderCoverLetterPdf, renderResumePdf, slugName } from "@/lib/resume/pdf"
+import {
+  mergeResumeWithProfile,
+  resumeContactBasics,
+  resumeFromProfile,
+  sameResumeContent,
+  type ResumeProfileSeed,
+} from "@/lib/resume/from-profile"
+import { downloadPdfBytes, renderCoverLetterPdf, renderResumePdf, resumePdfFilename, slugName } from "@/lib/resume/pdf"
 import { downloadCoverLetterWord, downloadResumeWord } from "@/lib/resume/word"
 import { saveResumeDocuments, uploadResumePdf } from "@/lib/resume/persist"
 import {
@@ -110,6 +116,13 @@ function relativeTime(iso: string) {
   }
 }
 
+function hydrateDocument(doc: ResumeRecord, seed: ResumeProfileSeed): ResumeRecord {
+  const isLegacyProfileDraft = !doc.source && doc.title === "General"
+  return doc.source === "profile" || isLegacyProfileDraft
+    ? { ...doc, resume: mergeResumeWithProfile(doc.resume, seed) }
+    : doc
+}
+
 export function ResumeStudio({
   userId,
   seed,
@@ -136,19 +149,21 @@ export function ResumeStudio({
   const [tab, setTab] = useState(initialTab)
   const [documents, setDocuments] = useState<ResumeRecord[]>(() => {
     if (initialDocuments.length) {
-      return initialDocuments.map((doc) => ({ ...doc, resume: mergeResumeWithProfile(doc.resume, seed) }))
+      return initialDocuments.map((doc) => hydrateDocument(doc, seed))
     }
     try {
       const cached = typeof window !== "undefined" ? window.localStorage.getItem(cacheKey) : null
       if (cached) {
         const parsed = JSON.parse(cached) as { documents?: unknown; resume?: unknown }
         const fromLibrary = parseResumeLibrary(parsed.documents ?? parsed.resume)
-        if (fromLibrary.length) return fromLibrary.map((doc) => ({ ...doc, resume: mergeResumeWithProfile(doc.resume, seed) }))
+        if (fromLibrary.length) {
+          return fromLibrary.map((doc) => hydrateDocument(doc, seed))
+        }
       }
     } catch {
       /* ignore */
     }
-    return [newResumeRecord(mergeResumeWithProfile(resumeFromProfile(seed), seed), { title: "General" })]
+    return [newResumeRecord(mergeResumeWithProfile(resumeFromProfile(seed), seed), { title: "General", source: "profile" })]
   })
   const [activeResumeId, setActiveResumeId] = useState(documents[0]?.id || "")
   const [letters, setLetters] = useState<CoverLetter[]>(() => {
@@ -266,7 +281,7 @@ export function ResumeStudio({
     setBusy("pdf")
     try {
       const bytes = await renderResumePdf(resume)
-      downloadPdfBytes(bytes, `${slugName(record.title || resume.basics.name || "resume")}-resume.pdf`)
+      downloadPdfBytes(bytes, resumePdfFilename(resume.basics.name))
     } finally {
       setBusy(null)
     }
@@ -321,14 +336,27 @@ export function ResumeStudio({
   }
 
   const addResume = (fromProfile: boolean) => {
+    const newResume = fromProfile ? resumeFromProfile(seed) : resumeContactBasics(seed)
+    if (fromProfile) {
+      const existing = documents.find((doc) => sameResumeContent(doc.resume, newResume))
+      if (existing) {
+        setActiveResumeId(existing.id)
+        setTab("resume")
+        toast({
+          title: "Profile version already exists",
+          description: `Opened “${existing.title}” instead of creating a duplicate.`,
+        })
+        return
+      }
+    }
     if (documents.length >= MAX_DOCS) {
       toast({ variant: "destructive", title: `You can keep up to ${MAX_DOCS} resumes` })
       return
     }
-    const next = newResumeRecord(
-      fromProfile ? mergeResumeWithProfile(resumeFromProfile(seed), seed) : emptyResume(),
-      { title: fromProfile ? "From profile" : "Untitled" }
-    )
+    const next = newResumeRecord(newResume, {
+      title: fromProfile ? "From profile" : "Untitled",
+      source: fromProfile ? "profile" : "blank",
+    })
     setDocuments((prev) => [next, ...prev])
     setActiveResumeId(next.id)
     setTab("resume")
@@ -343,6 +371,7 @@ export function ResumeStudio({
     const copy = newResumeRecord(structuredClone(record.resume), {
       title: `${record.title} copy`,
       isProfile: false,
+      source: record.source,
     })
     setDocuments((prev) => [copy, ...prev])
     setActiveResumeId(copy.id)
@@ -564,7 +593,11 @@ export function ResumeStudio({
               </div>
               <Button type="button" variant="ghost" size="sm" className="w-full justify-start rounded-xl" onClick={() => addResume(true)}>
                 <Plus className="h-4 w-4" />
-                New resume
+                New from profile
+              </Button>
+              <Button type="button" variant="ghost" size="sm" className="w-full justify-start rounded-xl" onClick={() => addResume(false)}>
+                <Plus className="h-4 w-4" />
+                Blank resume
               </Button>
             </aside>
 
@@ -670,7 +703,7 @@ export function ResumeStudio({
                                   role: job?.title || prefillRole,
                                   company: job?.company || prefillCompany,
                                 }),
-                                { title: job ? `${job.company || job.title}` : "Tailored" }
+                                { title: job ? `${job.company || job.title}` : "Tailored", source: record.source }
                               )
                               setDocuments((prev) => [copy, ...prev])
                               setActiveResumeId(copy.id)
@@ -728,22 +761,22 @@ export function ResumeStudio({
                         <Input value={resume.basics.url || ""} onChange={(e) => patchBasics({ url: e.target.value })} />
                       </Field>
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Field label="LinkedIn">
-                        <Input
-                          value={profileUrl(resume, "LinkedIn")}
-                          onChange={(e) => setResume((prev) => withProfile(prev, "LinkedIn", e.target.value))}
-                          placeholder="https://linkedin.com/in/…"
-                        />
-                      </Field>
-                      <Field label="GitHub">
-                        <Input
-                          value={profileUrl(resume, "GitHub")}
-                          onChange={(e) => setResume((prev) => withProfile(prev, "GitHub", e.target.value))}
-                          placeholder="https://github.com/…"
-                        />
-                      </Field>
-                    </div>
+                    <Field label="LinkedIn">
+                      <Input
+                        className="w-full"
+                        value={profileUrl(resume, "LinkedIn")}
+                        onChange={(e) => setResume((prev) => withProfile(prev, "LinkedIn", e.target.value))}
+                        placeholder="https://linkedin.com/in/…"
+                      />
+                    </Field>
+                    <Field label="GitHub">
+                      <Input
+                        className="w-full"
+                        value={profileUrl(resume, "GitHub")}
+                        onChange={(e) => setResume((prev) => withProfile(prev, "GitHub", e.target.value))}
+                        placeholder="https://github.com/…"
+                      />
+                    </Field>
                     <div data-resume-section="summary">
                       <Field label="Summary">
                         <RichTextEditor
@@ -1146,7 +1179,12 @@ export function ResumeStudio({
                   />
                 </div>
                 <div className="min-w-0 xl:sticky xl:top-24">
-                  <ResumePreview resume={resume} onEditSection={focusSection} />
+                  <ResumePreview
+                    resume={resume}
+                    onEditSection={focusSection}
+                    onPatchBasics={patchBasics}
+                    onChangeProfile={(network, url) => setResume((prev) => withProfile(prev, network, url))}
+                  />
                 </div>
               </>
             ) : (

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react"
 import { redirect } from "next/navigation"
-import { getRequestUser } from "@/lib/nav/app-shell-user"
+import { getRequestUser, loadAppShellUser } from "@/lib/nav/app-shell-user"
 import {
   GraduationCap,
   Calendar,
@@ -38,16 +38,17 @@ import { MatchPreferencesCard } from "@/components/profile/MatchPreferencesCard"
 import type { UserRole } from "@/types"
 
 export default async function ProfilePage() {
-  const { supabase, user } = await getRequestUser()
+  const [{ supabase, user }, appShellUser] = await Promise.all([getRequestUser(), loadAppShellUser()])
   if (!user) redirect("/login")
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, role, full_name, avatar_url, cover_url, bio, profile_video_url, email_notifications, created_at")
     .eq("id", user.id)
-    .single()
-  const isStudent = profile?.role === "student"
-  const isRecruiter = profile?.role === "recruiter"
+    .maybeSingle()
+  const role = profile?.role || appShellUser.role
+  const isStudent = role === "student"
+  const isRecruiter = role === "recruiter"
 
   const [
     studentRes,
@@ -128,6 +129,14 @@ export default async function ProfilePage() {
   const savedRows = savedRes.data || []
   const rp = recruiterProfile as any
   const sp = studentProfile as any
+  const avatarBucket = isRecruiter && rp?.logo_url ? "logos" : "avatars"
+  const avatarSource = isRecruiter ? rp?.logo_url || profile?.avatar_url : profile?.avatar_url
+  const avatarDisplayUrl = avatarSource
+    ? (await signedStorageUrl(supabase, avatarBucket, avatarSource)) || avatarSource
+    : null
+  const coverDisplayUrl = profile?.cover_url
+    ? (await signedStorageUrl(supabase, "avatars", profile.cover_url)) || profile.cover_url
+    : null
   const resumeHref = sp?.resume_url
     ? await signedStorageUrl(supabase, "resumes", sp.resume_url)
     : null
@@ -177,8 +186,8 @@ export default async function ProfilePage() {
         name={displayName}
         headline={headline}
         subline={<p className="font-body text-xs text-muted-foreground">{user.email}</p>}
-        avatarUrl={isRecruiter ? rp?.logo_url || profile?.avatar_url : profile?.avatar_url}
-        coverUrl={profile?.cover_url}
+        avatarUrl={avatarDisplayUrl}
+        coverUrl={coverDisplayUrl}
         editable
         photoKind={isRecruiter ? "logo" : "avatar"}
         actions={
@@ -351,7 +360,9 @@ export default async function ProfilePage() {
             </Card>
           ) : null}
 
-          <ProfileVideoBlock userId={user.id} initialVideoUrl={(profile as any)?.profile_video_url ?? null} />
+          <div id="profile-video">
+            <ProfileVideoBlock userId={user.id} initialVideoUrl={(profile as any)?.profile_video_url ?? null} />
+          </div>
 
           <ProfilePosts
             profileUserId={user.id}

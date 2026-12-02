@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { Check, ChevronDown, ChevronUp, SlidersHorizontal, X } from "lucide-react"
+import { Check, ChevronDown, ChevronUp, Minus, SlidersHorizontal, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Command, CommandInput } from "@/components/ui/command"
@@ -63,7 +63,11 @@ export type DiscoverFilterField =
 function isActive(field: DiscoverFilterField) {
   if (field.chip === false) return false
   if (field.kind === "select") return field.value !== (field.emptyValue ?? "all")
-  if (field.kind === "multi") return field.value.length > 0
+  if (field.kind === "multi") {
+    const options = field.options.filter((option) => option.value !== "all")
+    const selectedCount = options.filter((option) => field.value.includes(option.value)).length
+    return selectedCount > 0 && selectedCount < options.length
+  }
   return field.value.trim().length > 0
 }
 
@@ -135,7 +139,7 @@ function useTypewriter(phrases: string[], enabled: boolean) {
   return { text, caret: true }
 }
 
-function MultiSelectControl({
+export function MultiSelectControl({
   field,
   id,
   compact,
@@ -144,12 +148,17 @@ function MultiSelectControl({
   id?: string
   compact?: boolean
 }) {
-  const active = field.value.length > 0
+  const options = field.options.filter((option) => option.value !== "all")
+  const selectedCount = options.filter((option) => field.value.includes(option.value)).length
+  const allSelected = selectedCount === 0 || selectedCount === options.length
+  const partiallySelected = selectedCount > 0 && selectedCount < options.length
+  const active = !allSelected
   const summary = active
     ? field.value
+        .filter((value) => value !== "all")
         .map((value) => field.options.find((item) => item.value === value)?.label || value)
         .join(", ")
-    : field.emptyLabel || `Any ${field.label.toLowerCase()}`
+    : field.emptyLabel || `All ${field.label.toLowerCase()}`
 
   return (
     <Popover>
@@ -174,18 +183,39 @@ function MultiSelectControl({
           Select one or more
         </p>
         <div className="max-h-64 space-y-0.5 overflow-y-auto">
-          {field.options.map((option) => {
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={partiallySelected ? "mixed" : allSelected}
+            className={cn(
+              "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              allSelected && "bg-primary/5 text-primary"
+            )}
+            onClick={() => field.onChange([])}
+          >
+            <span
+              className={cn(
+                "inline-flex size-4 shrink-0 items-center justify-center rounded border",
+                allSelected || partiallySelected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
+              )}
+            >
+              {partiallySelected ? <Minus className="size-3" strokeWidth={2.5} /> : allSelected ? <Check className="size-3" strokeWidth={2.5} /> : null}
+            </span>
+            All
+          </button>
+          {options.map((option) => {
             const checked = field.value.includes(option.value)
             return (
               <button
                 key={option.value}
                 type="button"
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-secondary",
+                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   checked && "bg-primary/5 text-primary"
                 )}
                 onClick={() => field.onChange(toggleMultiValue(field.value, option.value))}
-                aria-pressed={checked}
+                role="checkbox"
+                aria-checked={checked}
               >
                 <span
                   className={cn(

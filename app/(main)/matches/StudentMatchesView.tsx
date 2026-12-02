@@ -1,13 +1,18 @@
-import { createClient } from "@/lib/supabase/server"
+"use client"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+import { createClient } from "@/lib/supabase/client"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { applicationStatus } from "@/lib/match/fit"
+import { withTimeout } from "@/lib/async"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { StudentApplicationList } from "./StudentApplicationList"
 import { PassedJobsList } from "@/components/matches/PassedJobsList"
 import { jobHasMandatoryQuestions } from "@/lib/jobs/screening"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type JobJoin = {
   id?: string
@@ -35,60 +40,166 @@ type ApplicationRow = {
   jobs?: JobJoin | null
 }
 
+type StudentMatchesData = {
+  matches: MatchListItem[]
+  applications: ApplicationRow[]
+  passed: ApplicationRow[]
+  profileViews: { viewer_id: string; created_at: string }[]
+  appliedCount: number
+  savedCount: number
+}
+
 function conversationId(match: MatchListItem | undefined) {
   if (!match) return null
   const c = match.conversations
   return Array.isArray(c) ? c[0]?.id ?? null : c?.id ?? null
 }
 
-export async function StudentMatchesView({ userId }: { userId: string }) {
-  const supabase = await createClient()
+export function StudentMatchesView({ userId }: { userId: string }) {
+  const [data, setData] = useState<StudentMatchesData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const activeRequest = useRef<AbortController | null>(null)
 
-  const [matchesRes, appliedRes, savedRes, swipeRes, passedRes, viewsRes] = await Promise.all([
-    supabase
-      .from("matches")
-      .select("*, jobs(id, title, job_type, recruiter_id, recruiter_profiles(company_name, logo_url)), conversations(id)")
-      .eq("student_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(100),
-    supabase
-      .from("job_swipes")
-      .select("id", { count: "exact", head: true })
-      .eq("student_id", userId)
-      .eq("direction", "right"),
-    supabase
-      .from("job_swipes")
-      .select("id", { count: "exact", head: true })
-      .eq("student_id", userId)
-      .eq("direction", "saved"),
-    supabase
-      .from("job_swipes")
-      .select("id, job_id, created_at, jobs(id, title, job_type, recruiter_id, recruiter_profiles(company_name, logo_url))")
-      .eq("student_id", userId)
-      .eq("direction", "right")
-      .order("created_at", { ascending: false })
-      .limit(100),
-    supabase
-      .from("job_swipes")
-      .select(
-        "id, job_id, created_at, jobs(id, title, job_type, screening_questions, recruiter_id, recruiter_profiles(company_name, logo_url))"
+  const loadApplications = useCallback(async () => {
+    activeRequest.current?.abort()
+    const controller = new AbortController()
+    activeRequest.current = controller
+    setLoading(true)
+    setError(null)
+
+    try {
+      const supabase = createClient()
+      const requests = Promise.all([
+        supabase
+          .from("matches")
+          .select("id, job_id, created_at, pipeline_status, is_archived, jobs(id, title, job_type, recruiter_id, recruiter_profiles(company_name, logo_url)), conversations(id)")
+          .eq("student_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(100)
+          .abortSignal(controller.signal),
+        supabase
+          .from("job_swipes")
+          .select("id", { count: "exact", head: true })
+          .eq("student_id", userId)
+          .eq("direction", "right")
+          .abortSignal(controller.signal),
+        supabase
+          .from("job_swipes")
+          .select("id", { count: "exact", head: true })
+          .eq("student_id", userId)
+          .eq("direction", "saved")
+          .abortSignal(controller.signal),
+        supabase
+          .from("job_swipes")
+          .select("id, job_id, created_at, jobs(id, title, job_type, recruiter_id, recruiter_profiles(company_name, logo_url))")
+          .eq("student_id", userId)
+          .eq("direction", "right")
+          .order("created_at", { ascending: false })
+          .limit(100)
+          .abortSignal(controller.signal),
+        supabase
+          .from("job_swipes")
+          .select(
+            "id, job_id, created_at, jobs(id, title, job_type, screening_questions, recruiter_id, recruiter_profiles(company_name, logo_url))"
+          )
+          .eq("student_id", userId)
+          .eq("direction", "left")
+          .order("created_at", { ascending: false })
+          .limit(60)
+          .abortSignal(controller.signal),
+        supabase
+          .from("profile_views")
+          .select("viewer_id, created_at")
+          .eq("student_id", userId)
+          .limit(200)
+          .abortSignal(controller.signal),
+      ])
+      const [matchesRes, appliedRes, savedRes, swipeRes, passedRes, viewsRes] = await withTimeout(
+        requests,
+        15_000,
+        "Loading applications timed out. Please retry.",
+        () => controller.abort()
       )
-      .eq("student_id", userId)
-      .eq("direction", "left")
-      .order("created_at", { ascending: false })
-      .limit(60),
-    supabase.from("profile_views").select("viewer_id, created_at").eq("student_id", userId).limit(200),
-  ])
+      const failure = [matchesRes, appliedRes, savedRes, swipeRes, passedRes, viewsRes].find((result) => result.error)
+      if (failure?.error) throw new Error(failure.error.message)
 
-  const matches = (matchesRes.data || []) as MatchListItem[]
-  const applications = (swipeRes.data || []) as ApplicationRow[]
-  const passed = (passedRes.data || []) as ApplicationRow[]
-  const appliedCount = appliedRes.count || applications.length
-  const savedCount = savedRes.count || 0
+      const matches = (matchesRes.data || []) as MatchListItem[]
+      const applications = (swipeRes.data || []) as ApplicationRow[]
+      const passed = (passedRes.data || []) as ApplicationRow[]
+      setData({
+        matches,
+        applications,
+        passed,
+        profileViews: (viewsRes.data || []) as StudentMatchesData["profileViews"],
+        appliedCount: appliedRes.count ?? applications.length,
+        savedCount: savedRes.count ?? 0,
+      })
+    } catch (requestError) {
+      if (activeRequest.current !== controller) return
+      setError(requestError instanceof Error ? requestError.message : "Could not load applications.")
+    } finally {
+      if (activeRequest.current === controller) {
+        activeRequest.current = null
+        setLoading(false)
+      }
+    }
+  }, [userId])
+
+  useEffect(() => {
+    void loadApplications()
+    return () => {
+      activeRequest.current?.abort()
+      activeRequest.current = null
+    }
+  }, [loadApplications])
+
+  if (loading && !data) {
+    return (
+      <div aria-busy="true" className="space-y-6">
+        <DashboardPageHeader eyebrow="Hiring" title="Applications" description="Loading your applications…" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-24 rounded-2xl" />)}
+        </div>
+        <Skeleton className="h-48 rounded-2xl" />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <DashboardPageHeader eyebrow="Hiring" title="Applications" description="Your applications could not be loaded." />
+        <Card role="alert">
+          <CardContent className="flex flex-col items-start gap-4 p-6">
+            <p className="text-sm text-muted-foreground">{error}</p>
+            <Button type="button" onClick={() => void loadApplications()} loading={loading} loadingText="Retrying…">
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  if (!data) {
+    return (
+      <Card role="alert">
+        <CardContent className="flex flex-col items-start gap-4 p-6">
+          <p className="text-sm text-muted-foreground">Applications are not available yet. Try again.</p>
+          <Button type="button" onClick={() => void loadApplications()} loading={loading} loadingText="Retrying…">
+            Retry
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const { matches, applications, passed, appliedCount, savedCount } = data
   const matchRate = appliedCount > 0 ? Math.round((matches.length / appliedCount) * 100) : 0
   const withChat = matches.filter((m) => conversationId(m)).length
   const viewedAtByRecruiter = new Map<string, string>()
-  for (const row of viewsRes.data || []) {
+  for (const row of data.profileViews) {
     const viewerId = row.viewer_id as string
     const at = row.created_at as string
     if (!viewedAtByRecruiter.has(viewerId)) viewedAtByRecruiter.set(viewerId, at)

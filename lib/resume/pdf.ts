@@ -1,14 +1,14 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib"
+import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib"
 import { htmlToPlain } from "@/lib/resume/html"
 import type { CoverLetter, JsonResume } from "@/lib/resume/schema"
 
 const PAGE_W = 612
 const PAGE_H = 792
 const MARGIN = 54
-const INK = rgb(0.08, 0.06, 0.18)
-const MUTED = rgb(0.33, 0.31, 0.42)
-const LINE = rgb(0.35, 0.28, 1)
-const RULE = rgb(0.85, 0.83, 0.93)
+const INK = rgb(0.08, 0.08, 0.08)
+const MUTED = rgb(0.32, 0.32, 0.32)
+const LINE = rgb(0.12, 0.12, 0.12)
+const RULE = rgb(0.78, 0.78, 0.78)
 
 function latin(value: string) {
   return value.replace(/[^\x09\x0a\x0d\x20-\x7e]/g, " ").replace(/\s+/g, " ").trim()
@@ -24,7 +24,21 @@ function wrap(font: PDFFont, text: string, size: number, maxWidth: number) {
       current = next
     } else {
       if (current) lines.push(current)
-      current = word
+      if (font.widthOfTextAtSize(word, size) <= maxWidth) {
+        current = word
+        continue
+      }
+      current = ""
+      let segment = ""
+      for (const character of word) {
+        if (segment && font.widthOfTextAtSize(`${segment}${character}`, size) > maxWidth) {
+          lines.push(segment)
+          segment = character
+        } else {
+          segment += character
+        }
+      }
+      current = segment
     }
   }
   if (current) lines.push(current)
@@ -76,7 +90,7 @@ class Writer {
   heading(label: string) {
     this.ensure(36)
     this.gap(10)
-    this.page.drawText(latin(label), {
+    this.page.drawText(latin(label).toUpperCase(), {
       x: MARGIN,
       y: this.y - 10,
       size: 9,
@@ -92,6 +106,52 @@ class Writer {
     })
     this.gap(10)
   }
+
+  links(entries: { label: string; url: string }[], size = 9) {
+    if (!entries.length) return
+    const maxX = PAGE_W - MARGIN
+    const separator = "  |  "
+    const separatorWidth = this.font.widthOfTextAtSize(separator, size)
+    let x = MARGIN
+    this.ensure(size + 6)
+    let y = this.y - size
+    for (const entry of entries) {
+      const label = latin(entry.label)
+      const width = this.font.widthOfTextAtSize(label, size)
+      if (x > MARGIN && x + separatorWidth + width > maxX) {
+        this.y -= size + 4
+        this.ensure(size + 6)
+        x = MARGIN
+        y = this.y - size
+      }
+      if (x > MARGIN) {
+        this.page.drawText(separator, { x, y, size, font: this.font, color: MUTED })
+        x += separatorWidth
+      }
+      this.page.drawText(label, { x, y, size, font: this.font, color: INK })
+      const annotation = this.doc.context.obj({
+        Type: "Annot",
+        Subtype: "Link",
+        Rect: [x, y - 2, x + width, y + size + 2],
+        Border: [0, 0, 0],
+        A: { Type: "Action", S: "URI", URI: PDFString.of(entry.url) },
+      })
+      this.page.node.addAnnot(this.doc.context.register(annotation))
+      x += width
+    }
+    this.y -= size + 4
+  }
+}
+
+function httpUrl(value: string) {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`)
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null
+  } catch {
+    return null
+  }
 }
 
 export async function renderResumePdf(resume: JsonResume) {
@@ -102,18 +162,24 @@ export async function renderResumePdf(resume: JsonResume) {
   const w = new Writer(pdf, page, font, bold)
   const b = resume.basics
 
-  w.text(b.name || "Your name", { size: 22, font: bold })
-  if (b.label) w.text(b.label, { size: 11, color: MUTED })
+  if (b.name.trim()) w.text(b.name, { size: 20, font: bold })
+  if (b.label?.trim()) w.text(b.label, { size: 10, color: MUTED })
   const meta = [
     b.email,
     b.phone,
     [b.location?.city, b.location?.region].filter(Boolean).join(", "),
-    b.url,
-    ...(b.profiles || []).map((p) => p.url),
   ]
     .filter(Boolean)
-    .join("  ·  ")
+    .join(" | ")
   if (meta) w.text(meta, { size: 9, color: MUTED })
+  const links = [
+    b.url && httpUrl(b.url) ? { label: "Website", url: httpUrl(b.url)! } : null,
+    ...(b.profiles || []).map((profile) => {
+      const url = httpUrl(profile.url)
+      return url ? { label: profile.network || "Profile", url } : null
+    }),
+  ].filter((link): link is { label: string; url: string } => link !== null)
+  w.links(links)
   w.gap(6)
 
   if (htmlToPlain(b.summary || "")) {
@@ -121,9 +187,10 @@ export async function renderResumePdf(resume: JsonResume) {
     w.text(htmlToPlain(b.summary || ""), { size: 10 })
   }
 
-  if (resume.education.some((e) => e.institution || e.studyType || e.area)) {
+  const education = resume.education.filter((e) => e.institution || e.studyType || e.area || e.score || e.endDate)
+  if (education.length) {
     w.heading("Education")
-    for (const edu of resume.education) {
+    for (const edu of education) {
       const title = [edu.institution, edu.endDate].filter(Boolean).join("  ·  ")
       if (title) w.text(title, { size: 11, font: bold })
       const detail = [edu.studyType, edu.area, edu.score].filter(Boolean).join(" · ")
@@ -132,9 +199,10 @@ export async function renderResumePdf(resume: JsonResume) {
     }
   }
 
-  if (resume.work.some((job) => job.name || job.position)) {
+  const work = resume.work.filter((job) => job.name || job.position || job.summary || job.highlights?.some((h) => htmlToPlain(h)))
+  if (work.length) {
     w.heading("Experience")
-    for (const job of resume.work) {
+    for (const job of work) {
       const title = [job.position, job.name].filter(Boolean).join(" · ")
       if (title) w.text(title, { size: 11, font: bold })
       const dates = [job.startDate, job.endDate || "Present"].filter(Boolean).join(" – ")
@@ -142,20 +210,23 @@ export async function renderResumePdf(resume: JsonResume) {
       if (htmlToPlain(job.summary || "")) w.text(htmlToPlain(job.summary || ""), { size: 10 })
       for (const h of job.highlights || []) {
         const line = htmlToPlain(h)
-        if (line) w.text(`• ${line}`, { size: 10 })
+        if (line) w.text(`- ${line}`, { size: 10 })
       }
       w.gap(8)
     }
   }
 
-  if (resume.projects.some((p) => p.name)) {
+  const projects = resume.projects.filter((project) => project.name || project.url || project.description || project.highlights?.length)
+  if (projects.length) {
     w.heading("Projects")
-    for (const project of resume.projects) {
-      w.text(project.name, { size: 11, font: bold })
-      if (project.url) w.text(project.url, { size: 9, color: MUTED })
+    for (const project of projects) {
+      if (project.name) w.text(project.name, { size: 11, font: bold })
+      const projectUrl = project.url ? httpUrl(project.url) : null
+      if (projectUrl) w.links([{ label: "Project link", url: projectUrl }])
       if (htmlToPlain(project.description || "")) w.text(htmlToPlain(project.description || ""), { size: 10 })
       for (const h of project.highlights || []) {
-        if (h.trim()) w.text(`• ${h}`, { size: 10 })
+        const highlight = htmlToPlain(h)
+        if (highlight) w.text(`- ${highlight}`, { size: 10 })
       }
       w.gap(8)
     }
@@ -167,30 +238,31 @@ export async function renderResumePdf(resume: JsonResume) {
     w.text(skills.join("  ·  "), { size: 10 })
   }
 
-  if (resume.languages?.some((row) => row.language)) {
+  const languages = resume.languages?.filter((row) => row.language)
+  if (languages?.length) {
     w.heading("Languages")
     w.text(
-      resume.languages
-        .filter((row) => row.language)
+      languages
         .map((row) => [row.language, row.fluency].filter(Boolean).join(" — "))
         .join("  ·  "),
       { size: 10 }
     )
   }
 
-  if (resume.certificates?.some((row) => row.name)) {
+  const certificates = resume.certificates?.filter((row) => row.name || row.issuer || row.date)
+  if (certificates?.length) {
     w.heading("Certificates")
-    for (const row of resume.certificates) {
-      if (!row.name) continue
+    for (const row of certificates) {
       w.text([row.name, row.issuer, row.date].filter(Boolean).join(" · "), { size: 10 })
     }
   }
 
-  if (resume.awards?.some((row) => row.title)) {
+  const awards = resume.awards?.filter((row) => row.title || row.date || htmlToPlain(row.summary || ""))
+  if (awards?.length) {
     w.heading("Awards")
-    for (const row of resume.awards) {
-      if (!row.title) continue
-      w.text([row.title, row.date].filter(Boolean).join(" · "), { size: 11, font: bold })
+    for (const row of awards) {
+      const title = [row.title, row.date].filter(Boolean).join(" · ")
+      if (title) w.text(title, { size: 11, font: bold })
       if (htmlToPlain(row.summary || "")) w.text(htmlToPlain(row.summary || ""), { size: 10 })
     }
   }
@@ -234,4 +306,13 @@ export function slugName(value: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "document"
+}
+
+export function resumePdfFilename(fullName: string) {
+  const name = fullName
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/[. ]+$/g, "")
+  return `${name || "Resume"} - Resume.pdf`
 }

@@ -63,6 +63,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
+## Tests
+
+Run the auth unit tests with `npm run test:unit`. To run the protected-page reload E2E test, set `E2E_LOGIN_EMAIL` and `E2E_LOGIN_PASSWORD` to an account that can access the selected route, then run `npm run test:e2e`. The test defaults to `/appointments`; set `E2E_PROTECTED_PATH` to test another protected route.
+
 ## Project Structure
 
 ```

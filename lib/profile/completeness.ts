@@ -196,11 +196,11 @@ export function postAuthRedirect(opts: {
   if (role === "admin") return next || "/admin/users"
   if (role === "university") return next || "/campus"
   if (role === "recruiter") {
-    if (!opts.recruiterReady) return "/onboarding"
+    if (!opts.recruiterReady) return next || "/onboarding"
     return next || "/jobs"
   }
   if (role === "student") {
-    if (!opts.studentReady) return "/onboarding"
+    if (!opts.studentReady) return next || "/onboarding"
     if (next && next !== "/onboarding") return next
     return "/dashboard"
   }
@@ -219,13 +219,13 @@ export function studentCompleteness(opts: {
   projects?: boolean
 }): { percent: number; items: CompletenessItem[] } {
   const items: CompletenessItem[] = [
-    { id: "photo", label: "Profile photo", done: Boolean(opts.avatar), href: "/profile" },
-    { id: "bio", label: "Bio", done: Boolean(opts.bio?.trim()), href: "/profile/details" },
+    { id: "photo", label: "Profile photo", done: Boolean(opts.avatar), href: "/profile#profile-photo" },
+    { id: "bio", label: "Bio", done: Boolean(opts.bio?.trim()), href: "/profile/details#about" },
     { id: "school", label: "Education", done: Boolean(opts.university), href: "/profile/education" },
-    { id: "skills", label: "At least 3 skills", done: (opts.skills?.length ?? 0) >= 3, href: "/profile/details" },
+    { id: "skills", label: "At least 3 skills", done: (opts.skills?.length ?? 0) >= 3, href: "/profile/details#skills" },
     { id: "resume", label: "Resume", done: Boolean(opts.resume), href: "/resume" },
-    { id: "video", label: "Intro video", done: Boolean(opts.video), href: "/profile" },
-    { id: "linkedin", label: "LinkedIn", done: Boolean(opts.linkedin), href: "/profile/details" },
+    { id: "video", label: "Intro video", done: Boolean(opts.video), href: "/profile#profile-video" },
+    { id: "linkedin", label: "LinkedIn", done: Boolean(opts.linkedin), href: "/profile/details#links" },
     { id: "experience", label: "Work experience", done: Boolean(opts.experience), href: "/profile/experience" },
     { id: "projects", label: "A project", done: Boolean(opts.projects), href: "/profile/experience" },
   ]

@@ -1,5 +1,15 @@
 const NOTE_SEP = " — "
 
+export const APPOINTMENT_TOPICS = [
+  "Resume review",
+  "1:1 coaching",
+  "Career advice",
+  "Interview prep",
+  "Internship search",
+  "Career planning",
+  "Alumni advice",
+]
+
 export const APPOINTMENT_COLUMNS =
   "id, student_id, university, advisor_id, kind, starts_at, status, created_at"
 
@@ -55,4 +65,16 @@ export function toAppointmentView(row: AppointmentRecord) {
 export function appointmentWriteStatus(uiStatus: string) {
   if (uiStatus === "confirmed" || uiStatus === "requested") return "booked"
   return uiStatus
+}
+
+export function parseFutureAppointmentTime(value: unknown, now = Date.now()) {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
+  ) {
+    return null
+  }
+  const startsAt = new Date(value)
+  if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() <= now) return null
+  return startsAt
 }

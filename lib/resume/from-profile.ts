@@ -1,8 +1,18 @@
-import { emptyResume, newId, type JsonResume, type ResumeCertificate, type ResumeProject, type ResumeWork } from "@/lib/resume/schema"
+import {
+  emptyResume,
+  newId,
+  toJsonResumeFile,
+  type JsonResume,
+  type ResumeCertificate,
+  type ResumeProject,
+  type ResumeWork,
+} from "@/lib/resume/schema"
 
 export type ResumeProfileSeed = {
   fullName?: string | null
   email?: string | null
+  phone?: string | null
+  city?: string | null
   bio?: string | null
   university?: string | null
   degree?: string | null
@@ -33,13 +43,14 @@ export function resumeFromProfile(seed: ResumeProfileSeed): JsonResume {
   const doc = emptyResume()
   doc.basics.name = seed.fullName?.trim() || ""
   doc.basics.email = seed.email?.trim() || undefined
+  doc.basics.phone = seed.phone?.trim() || undefined
   doc.basics.summary = seed.bio?.trim() || undefined
   doc.basics.url = seed.portfolioUrl?.trim() || undefined
   doc.basics.label = seed.degree?.trim() || undefined
+  doc.basics.location = { city: seed.city?.trim() || undefined }
   const profiles = [
     seed.linkedinUrl?.trim() && { network: "LinkedIn", url: seed.linkedinUrl.trim() },
     seed.githubUrl?.trim() && { network: "GitHub", url: seed.githubUrl.trim() },
-    seed.portfolioUrl?.trim() && { network: "Portfolio", url: seed.portfolioUrl.trim() },
   ].filter(Boolean) as { network: string; url: string }[]
   doc.basics.profiles = profiles
   if (seed.university?.trim() || seed.degree?.trim()) {
@@ -59,10 +70,37 @@ export function resumeFromProfile(seed: ResumeProfileSeed): JsonResume {
   return doc
 }
 
+export function resumeContactBasics(seed: ResumeProfileSeed): JsonResume {
+  const doc = emptyResume()
+  doc.basics.name = seed.fullName?.trim() || ""
+  doc.basics.email = seed.email?.trim() || undefined
+  doc.basics.phone = seed.phone?.trim() || undefined
+  doc.basics.location = { city: seed.city?.trim() || undefined }
+  return doc
+}
+
+export function sameResumeContent(left: JsonResume, right: JsonResume): boolean {
+  const toContent = (resume: JsonResume) => {
+    const content = toJsonResumeFile(resume)
+    const website = content.basics.url?.trim().replace(/\/+$/, "")
+    content.basics.profiles = content.basics.profiles.filter(
+      (profile) =>
+        profile.network.toLowerCase() !== "portfolio" ||
+        profile.url.trim().replace(/\/+$/, "") !== website
+    )
+    return JSON.stringify(content)
+  }
+  return toContent(left) === toContent(right)
+}
+
 export function mergeResumeWithProfile(doc: JsonResume, seed: ResumeProfileSeed): JsonResume {
   const next = { ...doc, basics: { ...doc.basics } }
   if (!next.basics.name && seed.fullName) next.basics.name = seed.fullName
   if (!next.basics.email && seed.email) next.basics.email = seed.email
+  if (!next.basics.phone && seed.phone) next.basics.phone = seed.phone
+  if (!next.basics.location?.city && seed.city) {
+    next.basics.location = { ...next.basics.location, city: seed.city }
+  }
   if (!next.basics.summary && seed.bio) next.basics.summary = seed.bio
   if (!next.basics.url && seed.portfolioUrl) next.basics.url = seed.portfolioUrl
   if (!next.basics.label && seed.degree) next.basics.label = seed.degree

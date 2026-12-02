@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button"
 import { useToast } from "@/lib/hooks/use-toast"
 import type { ChatPeer } from "@/lib/chat/inbox"
 import { isBlockedWith } from "@/lib/moderation/blocks"
+import { insertAtSelection } from "@/lib/chat/text-insertion"
 import type { Message } from "@/types"
 import type { RealtimeChannel } from "@supabase/supabase-js"
 
@@ -89,6 +90,7 @@ export function ChatThread({
   const [attachOpen, setAttachOpen] = useState(false)
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
+  const draftInputRef = useRef<HTMLTextAreaElement>(null)
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const liveChannel = useRef<RealtimeChannel | null>(null)
   const holdStart = useRef<{ x: number; t: number } | null>(null)
@@ -454,6 +456,27 @@ export function ChatThread({
     })
   }
 
+  const insertEmoji = (emoji: string) => {
+    const input = draftInputRef.current
+    if (!input) {
+      setDraft((prev) => `${prev}${emoji}`)
+      return
+    }
+
+    const { value, cursor } = insertAtSelection(
+      input.value,
+      emoji,
+      input.selectionStart,
+      input.selectionEnd
+    )
+    setDraft(value)
+    sendTyping()
+    requestAnimationFrame(() => {
+      input.focus()
+      input.setSelectionRange(cursor, cursor)
+    })
+  }
+
   const sendMessage = async (raw?: string) => {
     if (pendingFiles.length) {
       if (sending || voice.recording || blocked) return
@@ -762,8 +785,9 @@ export function ChatThread({
               >
                 <Plus className="h-[22px] w-[22px]" strokeWidth={1.75} />
               </Button>
-              <ChatEmojiPicker onPick={(emoji) => setDraft((prev) => `${prev}${emoji}`)} />
+              <ChatEmojiPicker onPick={insertEmoji} />
               <TextareaAutosize
+                ref={draftInputRef}
                 value={draft}
                 onChange={(e) => {
                   setDraft(e.target.value)

@@ -9,6 +9,7 @@ import { inCampusRange, parseCampusRange } from "@/lib/campus/range"
 import { coalesceRelation } from "@/lib/dashboard/relations"
 import { fetchFeedPosts } from "@/lib/feed/queries"
 import { studentCompleteness } from "@/lib/profile/completeness"
+import { parseCareerHistory } from "@/lib/profile/career"
 import { formatRelativeTime, getInitials } from "@/lib/utils"
 import { one } from "@/components/feed/types"
 import { Button } from "@/components/ui/button"
@@ -99,7 +100,7 @@ export async function StudentDashboardView({
     supabase.from("profiles").select("avatar_url, bio, profile_video_url").eq("id", userId).maybeSingle(),
     supabase
       .from("student_profiles")
-      .select("university, skills, preferred_job_categories, resume_url, linkedin_url")
+      .select("university, skills, preferred_job_categories, resume_url, linkedin_url, work_history, projects, certifications")
       .eq("id", userId)
       .maybeSingle(),
     supabase.from("matches").select("created_at, pipeline_status, is_archived").eq("student_id", userId).limit(200),
@@ -134,6 +135,7 @@ export async function StudentDashboardView({
   const preferred = new Set(studentRes.data?.preferred_job_categories || [])
   const recommendedJobs = discoverJobs.filter((job) => (job.category && preferred.has(job.category)) || preferred.size === 0).slice(0, 8)
 
+  const career = parseCareerHistory(studentRes.data)
   const completeness = studentCompleteness({
     avatar: profileRes.data?.avatar_url,
     bio: profileRes.data?.bio,
@@ -142,6 +144,8 @@ export async function StudentDashboardView({
     resume: studentRes.data?.resume_url,
     video: profileRes.data?.profile_video_url,
     linkedin: studentRes.data?.linkedin_url,
+    experience: career.work.length > 0,
+    projects: career.projects.length > 0,
   })
   const interviews = matchRows.filter((row) =>
     ["interview", "offer", "hired"].includes(row.pipeline_status || "")
@@ -174,9 +178,13 @@ export async function StudentDashboardView({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex min-h-11 items-center rounded-full bg-primary/10 px-3.5 text-[13px] font-medium text-primary">
+          <Link
+            href={remaining[0]?.href || "/profile"}
+            className="inline-flex min-h-11 items-center rounded-full bg-primary/10 px-3.5 text-[13px] font-medium text-primary hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            aria-label={`Your profile is ${completeness.percent}% complete${remaining[0] ? `. Complete ${remaining[0].label} next` : ""}`}
+          >
             Your profile is {completeness.percent}% complete
-          </span>
+          </Link>
           <Button asChild variant="outline" className="rounded-full">
             <Link href="/discover">Open Discover</Link>
           </Button>

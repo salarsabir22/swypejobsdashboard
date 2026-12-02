@@ -46,7 +46,19 @@ function isValidHttpUrl(value: string) {
  * Everything a student entered during onboarding (bio, CGPA, skills, links) can be
  * edited here later — the wizard stays the first-run flow only.
  */
-export function ProfileDetailsEditor({ userId, initial }: { userId: string; initial: ProfileDetails }) {
+export function ProfileDetailsEditor({
+  userId,
+  initial,
+  completionPercent,
+  completionHref,
+  nextIncompleteLabel,
+}: {
+  userId: string
+  initial: ProfileDetails
+  completionPercent: number
+  completionHref: string
+  nextIncompleteLabel?: string
+}) {
   const router = useRouter()
   const { toast } = useToast()
   const [details, setDetails] = useState<ProfileDetails>(initial)
@@ -97,10 +109,21 @@ export function ProfileDetailsEditor({ userId, initial }: { userId: string; init
 
     setSaving(true)
     const supabase = createClient()
-    const { error: profileError } = await supabase
+    let { data: savedProfile, error: profileError } = await supabase
       .from("profiles")
       .update({ bio: details.bio.trim() || null })
       .eq("id", userId)
+      .select("id")
+      .maybeSingle()
+    if (!profileError && !savedProfile) {
+      const insertedProfile = await supabase
+        .from("profiles")
+        .insert({ id: userId, role: "student", bio: details.bio.trim() || null })
+        .select("id")
+        .maybeSingle()
+      savedProfile = insertedProfile.data
+      profileError = insertedProfile.error
+    }
 
     const payload: Record<string, unknown> = {
       university: details.university.trim() || null,
@@ -113,11 +136,27 @@ export function ProfileDetailsEditor({ userId, initial }: { userId: string; init
       github_url: details.github.trim() || null,
       portfolio_url: details.portfolio.trim() || null,
     }
-    let { error } = await supabase.from("student_profiles").update(payload).eq("id", userId)
+    let { data: savedStudent, error } = await supabase
+      .from("student_profiles")
+      .update(payload)
+      .eq("id", userId)
+      .select("id")
+      .maybeSingle()
     if (error && /cgpa|graduation_year/i.test(error.message)) {
       delete payload.cgpa
       delete payload.graduation_year
-      ;({ error } = await supabase.from("student_profiles").update(payload).eq("id", userId))
+      const retry = await supabase.from("student_profiles").update(payload).eq("id", userId).select("id").maybeSingle()
+      savedStudent = retry.data
+      error = retry.error
+    }
+    if (!error && !savedStudent) {
+      const insertedStudent = await supabase
+        .from("student_profiles")
+        .insert({ id: userId, ...payload })
+        .select("id")
+        .maybeSingle()
+      savedStudent = insertedStudent.data
+      error = insertedStudent.error
     }
     const contactError = await saveStudentContact(supabase, userId, {
       phone: details.phone,
@@ -140,6 +179,13 @@ export function ProfileDetailsEditor({ userId, initial }: { userId: string; init
 
   return (
     <div className="space-y-6">
+      <Link
+        href={completionHref}
+        className="inline-flex min-h-10 items-center rounded-full bg-primary/10 px-4 text-sm font-medium text-primary hover:bg-primary/15"
+      >
+        Your profile is {completionPercent}% complete
+        {nextIncompleteLabel ? <span className="ml-1 text-primary/75">· Add {nextIncompleteLabel}</span> : null}
+      </Link>
       <Card className="shadow-sm" id="about">
         <CardContent className="space-y-4 p-5">
           <div>
@@ -171,7 +217,7 @@ export function ProfileDetailsEditor({ userId, initial }: { userId: string; init
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label className={labelClass}>Phone number</Label>
+              <Label className={labelClass}>Phone number <span className="text-destructive" aria-hidden>*</span></Label>
               <div className="relative">
                 <Input
                   className="rounded-xl pl-10"
@@ -186,7 +232,7 @@ export function ProfileDetailsEditor({ userId, initial }: { userId: string; init
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className={labelClass}>Personal email</Label>
+              <Label className={labelClass}>Personal email <span className="text-destructive" aria-hidden>*</span></Label>
               <div className="relative">
                 <Input
                   className="rounded-xl pl-10"
