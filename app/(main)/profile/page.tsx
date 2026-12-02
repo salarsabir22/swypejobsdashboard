@@ -43,7 +43,7 @@ export default async function ProfilePage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, role, full_name, avatar_url, cover_url, bio, profile_video_url, email_notifications, created_at")
+    .select("id, role, full_name, avatar_url, cover_url, bio, profile_video_url, created_at")
     .eq("id", user.id)
     .maybeSingle()
   const role = profile?.role || appShellUser.role
@@ -299,7 +299,7 @@ export default async function ProfilePage() {
           {isStudent || isRecruiter ? (
             <EmailPreferencesCard
               userId={user.id}
-              enabled={profile?.email_notifications !== false}
+              enabled
               role={isStudent ? "student" : "recruiter"}
             />
           ) : null}
