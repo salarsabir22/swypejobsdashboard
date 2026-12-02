@@ -5,18 +5,14 @@ import { useRouter } from "next/navigation"
 import { Camera, Loader2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
-import { signedStorageUrl } from "@/lib/storage/signed-url"
+import { extractStoragePath, signedStorageUrl } from "@/lib/storage/signed-url"
+import { profileMediaPath } from "@/lib/storage/profile-media"
 import { getInitials } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 
 const MAX_MB = 8
-
-function cacheBust(url: string) {
-  const join = url.includes("?") ? "&" : "?"
-  return `${url}${join}t=${Date.now()}`
-}
 
 export function ProfileHero({
   userId,
@@ -47,6 +43,7 @@ export function ProfileHero({
   const [photo, setPhoto] = useState(avatarUrl || "")
   const [busy, setBusy] = useState<"cover" | "photo" | null>(null)
   const [viewer, setViewer] = useState<{ src: string; alt: string } | null>(null)
+  const recoveredMedia = useRef(new Set<string>())
 
   useEffect(() => setCover(coverUrl || ""), [coverUrl])
   useEffect(() => setPhoto(avatarUrl || ""), [avatarUrl])
@@ -62,71 +59,140 @@ export function ProfileHero({
     }
 
     setBusy(kind)
-    const supabase = createClient()
     const bucket = kind === "photo" && photoKind === "logo" ? "logos" : "avatars"
-    const path = kind === "cover" ? `${userId}/cover` : photoKind === "logo" ? `${userId}/logo` : `${userId}/avatar`
+    const path = profileMediaPath(userId, kind === "cover" ? "cover" : photoKind === "logo" ? "logo" : "avatar")
 
-    const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, {
-      upsert: true,
-      contentType: file.type,
-    })
-    if (uploadError) {
-      toast({ variant: "destructive", title: "Could not upload", description: uploadError.message })
-      setBusy(null)
-      return
-    }
-
-    const publicUrl = supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
-    const displayUrl = (await signedStorageUrl(supabase, bucket, publicUrl)) || publicUrl
-
-    if (kind === "cover") {
-      const { data, error } = await supabase
-        .from("profiles")
-        .update({ cover_url: publicUrl })
-        .eq("id", userId)
-        .select("id")
-        .maybeSingle()
-      if (error || !data) {
-        toast({ variant: "destructive", title: "Could not save cover", description: error?.message || "Profile not found." })
-        setBusy(null)
+    try {
+      const supabase = createClient()
+      const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, {
+        contentType: file.type,
+      })
+      if (uploadError) {
+        toast({ variant: "destructive", title: "Could not upload", description: uploadError.message })
         return
       }
-      setCover(cacheBust(displayUrl))
-      toast({ title: "Cover photo updated" })
-    } else if (photoKind === "logo") {
-      const [{ data: logoData, error: logoError }, { data: avatarData, error: avatarError }] = await Promise.all([
-        supabase.from("recruiter_profiles").update({ logo_url: publicUrl }).eq("id", userId).select("id").maybeSingle(),
-        supabase.from("profiles").update({ avatar_url: publicUrl }).eq("id", userId).select("id").maybeSingle(),
-      ])
-      if (logoError || avatarError || !logoData || !avatarData) {
+
+      const publicUrl = supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+      if (kind === "cover") {
+        const { data, error } = await supabase
+          .from("profiles")
+          .update({ cover_url: publicUrl })
+          .eq("id", userId)
+          .select("id")
+          .maybeSingle()
+        if (error || !data) {
+          toast({ variant: "destructive", title: "Could not save cover", description: error?.message || "Profile not found." })
+          return
+        }
+      } else if (photoKind === "logo") {
+        const [{ data: logoData, error: logoError }, { data: avatarData, error: avatarError }] = await Promise.all([
+          supabase.from("recruiter_profiles").update({ logo_url: publicUrl }).eq("id", userId).select("id").maybeSingle(),
+          supabase.from("profiles").update({ avatar_url: publicUrl }).eq("id", userId).select("id").maybeSingle(),
+        ])
+        if (logoError || avatarError || !logoData || !avatarData) {
+          toast({
+            variant: "destructive",
+            title: "Could not save photo",
+            description: logoError?.message || avatarError?.message || "Profile not found.",
+          })
+          return
+        }
+      } else {
+        const { data, error } = await supabase
+          .from("profiles")
+          .update({ avatar_url: publicUrl })
+          .eq("id", userId)
+          .select("id")
+          .maybeSingle()
+        if (error || !data) {
+          toast({ variant: "destructive", title: "Could not save photo", description: error?.message || "Profile not found." })
+          return
+        }
+      }
+
+      let displayUrl = publicUrl
+      let signingError: unknown = null
+      try {
+        displayUrl = (await signedStorageUrl(supabase, bucket, publicUrl)) || publicUrl
+      } catch (error) {
+        signingError = error
+      }
+
+      if (kind === "cover") {
+        setCover(displayUrl)
+        setViewer((current) => current?.alt === "Cover photo" ? { ...current, src: displayUrl } : current)
+      } else {
+        setPhoto(displayUrl)
+        setViewer((current) => current?.alt === "Profile photo" ? { ...current, src: displayUrl } : current)
+      }
+      if (signingError) {
         toast({
           variant: "destructive",
-          title: "Could not save photo",
-          description: logoError?.message || avatarError?.message || "Profile not found.",
+          title: "Image saved, but its preview could not refresh",
+          description: signingError instanceof Error ? signingError.message : "Refresh the page to view it.",
         })
-        setBusy(null)
-        return
+      } else {
+        toast({ title: kind === "cover" ? "Cover photo updated" : "Profile photo updated" })
       }
-      setPhoto(cacheBust(displayUrl))
-      toast({ title: "Profile photo updated" })
-    } else {
-      const { data, error } = await supabase
-        .from("profiles")
-        .update({ avatar_url: publicUrl })
-        .eq("id", userId)
-        .select("id")
-        .maybeSingle()
-      if (error || !data) {
-        toast({ variant: "destructive", title: "Could not save photo", description: error?.message || "Profile not found." })
-        setBusy(null)
-        return
-      }
-      setPhoto(cacheBust(displayUrl))
-      toast({ title: "Profile photo updated" })
+      router.refresh()
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Could not save image",
+        description: error instanceof Error ? error.message : "Please try again.",
+      })
+    } finally {
+      setBusy(null)
     }
+  }
 
-    setBusy(null)
-    router.refresh()
+  const refreshImageUrl = async (kind: "cover" | "photo") => {
+    const currentUrl = kind === "cover" ? cover : photo
+    const bucket = kind === "photo" && photoKind === "logo" ? "logos" : "avatars"
+    const imagePath = extractStoragePath(bucket, currentUrl)
+    const key = `${bucket}:${imagePath || currentUrl}`
+    if (!currentUrl) return
+    if (recoveredMedia.current.has(key)) {
+      toast({
+        variant: "destructive",
+        title: "Could not load image",
+        description: "Refresh the page or upload the image again.",
+      })
+      return
+    }
+    recoveredMedia.current.add(key)
+
+    try {
+      const freshUrl = await signedStorageUrl(createClient(), bucket, currentUrl)
+      if (!freshUrl || freshUrl === currentUrl) {
+        toast({
+          variant: "destructive",
+          title: "Could not load image",
+          description: "Refresh the page or upload the image again.",
+        })
+        return
+      }
+      if (kind === "cover") {
+        setCover(freshUrl)
+        setViewer((current) => current?.alt === "Cover photo" ? { ...current, src: freshUrl } : current)
+      } else {
+        setPhoto(freshUrl)
+        setViewer((current) => current?.alt === "Profile photo" ? { ...current, src: freshUrl } : current)
+      }
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Could not refresh image",
+        description: error instanceof Error ? error.message : "Refresh the page or upload the image again.",
+      })
+    }
+  }
+
+  const markImageLoaded = (kind: "cover" | "photo") => {
+    const currentUrl = kind === "cover" ? cover : photo
+    const bucket = kind === "photo" && photoKind === "logo" ? "logos" : "avatars"
+    const imagePath = extractStoragePath(bucket, currentUrl)
+    recoveredMedia.current.delete(`${bucket}:${imagePath || currentUrl}`)
   }
 
   const onFile = (kind: "cover" | "photo") => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -147,7 +213,13 @@ export function ProfileHero({
             aria-label="View cover photo"
             onClick={() => setViewer({ src: cover, alt: "Cover photo" })}
           >
-            <img src={cover} alt="" className="h-full w-full object-cover" />
+            <img
+              src={cover}
+              alt=""
+              className="h-full w-full object-cover"
+              onError={() => void refreshImageUrl("cover")}
+              onLoad={() => markImageLoaded("cover")}
+            />
           </button>
         ) : null}
         <div className="pointer-events-none absolute inset-0 bg-black/15" />
@@ -190,11 +262,22 @@ export function ProfileHero({
                 >
                   {rounded ? (
                     <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl bg-card ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
-                      <img src={photo} alt="" className="h-full w-full object-cover" />
+                      <img
+                        src={photo}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        onError={() => void refreshImageUrl("photo")}
+                        onLoad={() => markImageLoaded("photo")}
+                      />
                     </div>
                   ) : (
                     <Avatar className="h-24 w-24 ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
-                      <AvatarImage src={photo} alt="" />
+                      <AvatarImage
+                        src={photo}
+                        alt=""
+                        onError={() => void refreshImageUrl("photo")}
+                        onLoad={() => markImageLoaded("photo")}
+                      />
                       <AvatarFallback className="text-xl font-semibold">{getInitials(name)}</AvatarFallback>
                     </Avatar>
                   )}

@@ -13,6 +13,7 @@ import { CompanyPicker } from "@/components/profile/CompanyPicker"
 import { ExperienceList } from "@/components/profile/ExperienceList"
 import { parseCareerHistory, serializeCareerHistory, validateWorkHistory, type CareerHistory } from "@/lib/profile/career"
 import { onboardingProfileUpdate } from "@/lib/profile/onboarding"
+import { profileMediaPath } from "@/lib/storage/profile-media"
 import { JOB_CATEGORIES, SKILL_SUGGESTIONS } from "@/lib/profile/options"
 import {
   contactFromMetadata,
@@ -1717,10 +1718,10 @@ export default function OnboardingPage() {
 
     try {
       let avatarUrl: string | undefined
-      if (avatarFile) { setUploading(true); avatarUrl = await uploadFile(avatarFile, "avatars", `${user.id}/avatar`); setUploading(false) }
+      if (avatarFile) { setUploading(true); avatarUrl = await uploadFile(avatarFile, "avatars", profileMediaPath(user.id, "avatar")); setUploading(false) }
 
       let coverUrl: string | undefined
-      if (coverFile) { setUploading(true); coverUrl = await uploadFile(coverFile, "avatars", `${user.id}/cover`); setUploading(false) }
+      if (coverFile) { setUploading(true); coverUrl = await uploadFile(coverFile, "avatars", profileMediaPath(user.id, "cover")); setUploading(false) }
 
       let profileVideoUrl: string | undefined
       if (profileVideoFile) {
