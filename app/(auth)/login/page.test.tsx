@@ -19,6 +19,8 @@ describe("login password field", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show password" }))
     expect(password.getAttribute("type")).toBe("text")
     fireEvent.click(screen.getByRole("button", { name: "Hide password" }))
+
+    
     expect(password.getAttribute("type")).toBe("password")
   })
 })
