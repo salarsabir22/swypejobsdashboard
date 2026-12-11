@@ -11,6 +11,7 @@ import {
 } from "@/lib/campus/appointments"
 import { careerOfficeTitle, readStudentCampusMembership } from "@/lib/campus/student-campus"
 import { withTimeout } from "@/lib/async"
+import { slotStillOpen } from "@/lib/campus/advising-availability"
 
 export const runtime = "nodejs"
 
@@ -61,6 +62,7 @@ async function createAppointment(request: Request, signal: AbortSignal) {
     topic?: unknown
     note?: unknown
     starts_at?: unknown
+    from_slot?: unknown
   } | null
   const topic = typeof body?.topic === "string" ? body.topic.trim() : ""
   if (!topic || !body?.starts_at) {
@@ -83,6 +85,10 @@ async function createAppointment(request: Request, signal: AbortSignal) {
   }
 
   const admin = createAdminClient()
+  // A slot picked from the Google Calendar availability must still be free (someone may have just taken it).
+  if (body.from_slot === true && !(await slotStillOpen(admin, membership.university, startsAt.toISOString()))) {
+    return NextResponse.json({ error: "That slot was just taken. Pick another time." }, { status: 409 })
+  }
   const { error } = await admin
     .from("campus_appointments")
     .insert({

@@ -22,6 +22,8 @@ type Appointment = {
   status: string
 }
 
+type Slot = { start: string; end: string; label: string; dayLabel: string; free: number }
+
 function isFutureLocalDateTime(value: string) {
   if (!value) return false
   const timestamp = new Date(value).getTime()
@@ -40,6 +42,11 @@ export default function AppointmentsPage() {
   const [campusConnected, setCampusConnected] = useState(true)
   const [careerOffice, setCareerOffice] = useState("Your career office")
   const [loaded, setLoaded] = useState(false)
+  const [slots, setSlots] = useState<Slot[]>([])
+  const [slotsConnected, setSlotsConnected] = useState(false)
+  const [slotsLoaded, setSlotsLoaded] = useState(false)
+  const [slot, setSlot] = useState<string | null>(null)
+  const [showManual, setShowManual] = useState(false)
   const submitting = useRef(false)
   const minDateTime = (() => {
     const d = new Date(Date.now() + 5 * 60 * 1000)
@@ -67,14 +74,37 @@ export default function AppointmentsPage() {
     setLoaded(true)
   }
 
+  const loadSlots = async () => {
+    const res = await fetch("/api/appointments/availability")
+    const body = (await res.json().catch(() => null)) as { connected?: boolean; slots?: Slot[] } | null
+    setSlotsConnected(body?.connected === true)
+    setSlots(body?.slots || [])
+    setSlotsLoaded(true)
+  }
+
   useEffect(() => {
-    const timer = setTimeout(() => void load(), 0)
+    const timer = setTimeout(() => {
+      void load()
+      void loadSlots()
+    }, 0)
     return () => clearTimeout(timer)
   }, [])
 
+  const slotsByDay = (() => {
+    const map = new Map<string, Slot[]>()
+    for (const row of slots) {
+      const list = map.get(row.dayLabel) || []
+      list.push(row)
+      map.set(row.dayLabel, list)
+    }
+    return [...map.entries()]
+  })()
+  const useSlots = slotsConnected && slots.length > 0 && !showManual
+
   const book = async () => {
     setAttemptedSubmit(true)
-    if (submitting.current || !topic || !isFutureLocalDateTime(when)) {
+    const chosen = useSlots ? slot : when ? new Date(when).toISOString() : null
+    if (submitting.current || !topic || !chosen || (!useSlots && !isFutureLocalDateTime(when))) {
       return
     }
 
@@ -91,7 +121,7 @@ export default function AppointmentsPage() {
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, note: note.trim() || null, starts_at: new Date(when).toISOString() }),
+        body: JSON.stringify({ topic, note: note.trim() || null, starts_at: chosen, from_slot: useSlots }),
         signal: controller.signal,
       })
       const body = (await res.json().catch(() => null)) as { error?: string } | null
@@ -101,13 +131,19 @@ export default function AppointmentsPage() {
           title: "Couldn’t request a slot",
           description: body?.error || "Advising isn’t available on this workspace yet.",
         })
+        if (res.status === 409) {
+          setSlot(null)
+          void loadSlots()
+        }
         return
       }
 
       setRequestSent(true)
       setAttemptedSubmit(false)
       setWhen("")
+      setSlot(null)
       setNote("")
+      void loadSlots()
       toast({
         title: "Request sent",
         description: `${careerOffice} will confirm the time.`,
@@ -131,8 +167,11 @@ export default function AppointmentsPage() {
   }
 
   const topicError = attemptedSubmit && !topic ? "Choose a session type." : ""
-  const preferredTimeError =
-    attemptedSubmit && !when
+  const preferredTimeError = useSlots
+    ? attemptedSubmit && !slot
+      ? "Pick an open slot."
+      : ""
+    : attemptedSubmit && !when
       ? "Choose a preferred time."
       : attemptedSubmit && !isFutureLocalDateTime(when)
         ? "Choose a future time."
@@ -208,7 +247,7 @@ export default function AppointmentsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
+            <div className={useSlots ? "hidden" : "space-y-1.5"}>
               <Label htmlFor="appt-when">
                 Preferred time <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
@@ -226,6 +265,63 @@ export default function AppointmentsPage() {
               />
             </div>
           </div>
+          {useSlots ? (
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-medium">
+                Pick an open slot <span className="text-destructive" aria-hidden="true">*</span>
+              </legend>
+              <p className="text-[13px] text-muted-foreground">
+                Live from your career office’s Google Calendar. 30-minute sessions.
+              </p>
+              <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
+                {slotsByDay.map(([day, daySlots]) => (
+                  <div key={day} className="space-y-1.5">
+                    <p className="text-[12px] font-medium uppercase tracking-wide text-muted-foreground">{day}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {daySlots.map((row) => (
+                        <button
+                          key={row.start}
+                          type="button"
+                          aria-pressed={slot === row.start}
+                          onClick={() => {
+                            setSlot(row.start)
+                            setRequestSent(false)
+                          }}
+                          className={
+                            slot === row.start
+                              ? "rounded-full border border-foreground bg-foreground px-3 py-1.5 text-[13px] text-background"
+                              : "rounded-full border border-border px-3 py-1.5 text-[13px] hover:border-foreground"
+                          }
+                        >
+                          {row.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="text-[13px] text-muted-foreground underline-offset-4 hover:underline"
+                onClick={() => {
+                  setShowManual(true)
+                  setSlot(null)
+                }}
+              >
+                None of these work? Request a different time
+              </button>
+            </fieldset>
+          ) : slotsConnected && showManual ? (
+            <button
+              type="button"
+              className="text-[13px] text-muted-foreground underline-offset-4 hover:underline"
+              onClick={() => setShowManual(false)}
+            >
+              Back to open slots
+            </button>
+          ) : slotsLoaded && slotsConnected && !slots.length ? (
+            <p className="text-[13px] text-muted-foreground">No open slots in the next two weeks — request a preferred time instead.</p>
+          ) : null}
           {topicError ? <p id="appt-topic-error" className="text-sm text-destructive" role="alert">{topicError}</p> : null}
           {preferredTimeError ? <p id="appt-when-error" className="text-sm text-destructive" role="alert">{preferredTimeError}</p> : null}
           <div className="space-y-1.5">

@@ -2,11 +2,13 @@ import { NextResponse } from "next/server"
 import { requireCampusCapabilityApi } from "@/lib/campus/staff-api"
 import {
   APPOINTMENT_COLUMNS,
+  appointmentNote,
   appointmentTopic,
   appointmentWriteStatus,
   toAppointmentView,
   type AppointmentRecord,
 } from "@/lib/campus/appointments"
+import { createCalendarEvent } from "@/lib/hiring/google-calendar"
 
 export const runtime = "nodejs"
 
@@ -59,14 +61,45 @@ export async function PATCH(request: Request) {
     .update({ status: nextStatus, advisor_id: staff.user.id })
     .eq("id", body.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  let calendar: { added: boolean; meetLink: string | null; error?: string } = { added: false, meetLink: null }
   if (body.status === "confirmed") {
+    // Put the session on the confirming advisor's Google Calendar (if connected) and invite the student.
+    if (row.starts_at && row.student_id) {
+      try {
+        const [{ data: authUser }, { data: student }] = await Promise.all([
+          staff.admin.auth.admin.getUserById(row.student_id),
+          staff.admin.from("profiles").select("full_name").eq("id", row.student_id).maybeSingle(),
+        ])
+        const result = await createCalendarEvent({
+          recruiterId: staff.user.id,
+          title: `CDC advising · ${appointmentTopic(row.kind)} · ${student?.full_name || "Student"}`,
+          start: row.starts_at,
+          description: [appointmentNote(row.kind), "Booked through SwypeJobs CDC advising."].filter(Boolean).join(" · "),
+          virtual: true,
+          attendeeEmails: authUser?.user?.email ? [authUser.user.email] : [],
+        })
+        calendar = { added: result.created, meetLink: result.hangoutLink }
+      } catch (error) {
+        calendar = { added: false, meetLink: null, error: error instanceof Error ? error.message : "Calendar error" }
+      }
+    }
+    const when = row.starts_at
+      ? new Date(row.starts_at).toLocaleString("en-GB", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: process.env.CAMPUS_TIMEZONE || "Asia/Karachi",
+        })
+      : "the scheduled time"
     await staff.admin.from("notifications").insert({
       user_id: row.student_id,
       type: "appointment",
       title: "Advising appointment confirmed",
-      body: `${appointmentTopic(row.kind)} on ${row.starts_at ? new Date(row.starts_at).toLocaleString() : "the scheduled time"}`,
-      data: { appointment_id: row.id },
+      body: `${appointmentTopic(row.kind)} on ${when}${calendar.meetLink ? ` · Join: ${calendar.meetLink}` : ""}`,
+      data: { appointment_id: row.id, href: "/appointments", meet_link: calendar.meetLink },
     })
   }
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, calendar })
 }

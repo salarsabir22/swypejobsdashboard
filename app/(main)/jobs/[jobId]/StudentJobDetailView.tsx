@@ -23,7 +23,18 @@ const JOB_TYPE_LABEL: Record<string, string> = {
 
 type JobRow = Omit<Job, "recruiter_profiles"> & { recruiter_profiles: RecruiterProfile | null }
 
-export function StudentJobDetailView({ job, userId }: { job: JobRow; userId: string | null }) {
+export function StudentJobDetailView({
+  job,
+  userId,
+  preview,
+  profileIncomplete = false,
+}: {
+  job: JobRow
+  userId: string | null
+  profileIncomplete?: boolean
+  /** CDC preview: render exactly what students see, without tracking or apply actions. */
+  preview?: { backHref: string; banner?: React.ReactNode }
+}) {
   const company = job.recruiter_profiles ?? null
   const typeLabel = JOB_TYPE_LABEL[job.job_type] ?? job.job_type.replace(/_/g, " ")
   const pay = formatSalary({
@@ -32,7 +43,7 @@ export function StudentJobDetailView({ job, userId }: { job: JobRow; userId: str
     currency: job.salary_currency,
     note: job.compensation_note,
   })
-  const backHref = userId ? "/discover" : `/company/${job.recruiter_id}`
+  const backHref = preview?.backHref || (userId ? "/discover" : `/company/${job.recruiter_id}`)
   const questions = parseScreeningQuestions(job.screening_questions)
   const audience = describeTargeting(job)
   const closed = deadlinePassed(job.application_deadline)
@@ -41,7 +52,8 @@ export function StudentJobDetailView({ job, userId }: { job: JobRow; userId: str
 
   return (
     <div className="space-y-10">
-      {userId ? <JobViewTracker jobId={job.id} recruiterId={job.recruiter_id} jobTitle={job.title} /> : null}
+      {preview?.banner}
+      {userId && !preview ? <JobViewTracker jobId={job.id} recruiterId={job.recruiter_id} jobTitle={job.title} /> : null}
       <div className="flex flex-wrap items-start gap-3">
         <Button variant="outline" size="icon" className="mt-0.5 h-10 w-10 shrink-0 rounded-full" asChild>
           <Link href={backHref} aria-label="Back">
@@ -58,7 +70,7 @@ export function StudentJobDetailView({ job, userId }: { job: JobRow; userId: str
             </p>
           ) : null}
         </div>
-        <ShareButton path={`/jobs/${job.id}`} title={job.title} label="Share job" />
+        {preview ? null : <ShareButton path={`/jobs/${job.id}`} title={job.title} label="Share job" />}
       </div>
 
       <Card className="overflow-hidden shadow-lg ring-1 ring-black/[0.04]">
@@ -229,13 +241,18 @@ export function StudentJobDetailView({ job, userId }: { job: JobRow; userId: str
             {job.application_deadline ? ` · Apply by ${formatDeadline(job.application_deadline)}` : ""}
           </p>
 
-          {userId ? (
+          {preview ? (
+            <Button type="button" className="w-full rounded-full" disabled>
+              Apply (preview)
+            </Button>
+          ) : userId ? (
             <StudentJobActions
               userId={userId}
               jobId={job.id}
               jobTitle={job.title}
               screeningQuestions={job.screening_questions}
               closed={closed}
+              profileIncomplete={profileIncomplete}
             />
           ) : closed ? (
             <p className="font-body text-sm text-muted-foreground">Applications for this role have closed.</p>

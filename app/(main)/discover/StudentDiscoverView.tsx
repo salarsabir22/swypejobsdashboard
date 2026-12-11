@@ -113,6 +113,7 @@ export function StudentDiscoverView({
   campusConnected = true,
   selfImageUrl,
   selfName = "You",
+  profileIncomplete = false,
 }: {
   userId: string
   skills?: string[] | null
@@ -131,6 +132,8 @@ export function StudentDiscoverView({
   campusConnected?: boolean
   selfImageUrl?: string | null
   selfName?: string
+  /** Missing a mandatory CV or gender: right-swipes go to the apply page, which explains what's needed. */
+  profileIncomplete?: boolean
 }) {
   const router = useRouter()
   const { toast } = useToast()
@@ -506,7 +509,7 @@ export function StudentDiscoverView({
     async (direction: SwipeDirection) => {
       if (swiping || !currentJob) return
       const job = currentJob
-      if (direction === "right" && jobHasMandatoryQuestions(job)) {
+      if (direction === "right" && (profileIncomplete || jobHasMandatoryQuestions(job))) {
         router.push(applyHref(job.id))
         return
       }
@@ -564,7 +567,7 @@ export function StudentDiscoverView({
         setSwiping(false)
       }, 100)
     },
-    [userId, swiping, currentJob, toast, router]
+    [userId, swiping, currentJob, toast, router, profileIncomplete]
   )
 
   const handleUndo = useCallback(async () => {

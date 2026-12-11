@@ -9,10 +9,12 @@ import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
+import { isCampusSuperAdmin } from "@/lib/campus/staff-permissions"
 
 export default async function CampusJobsPage({ searchParams }: { searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string }> }) {
   const { snapshot } = await loadCampusPage(searchParams, "view_actions")
   const university = snapshot.access.university
+  const canEdit = isCampusSuperAdmin(snapshot.access)
   const supabase = await createClient()
 
   const { data: jobs } = await supabase
@@ -79,7 +81,11 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
       snapshot={snapshot}
       showRange={false}
       title="Jobs & applications"
-      description="Active, expired, and archived jobs and internships. Hiring stages match the listings table below."
+      description={
+        canEdit
+          ? "Active, expired, and archived jobs and internships. Preview any listing as students see it, or edit it as CDC super admin."
+          : "Active, expired, and archived jobs and internships. Preview any listing as students see it."
+      }
     >
       <DashboardPanel
         title="Hiring stages for listings below"
@@ -115,6 +121,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
                 <TableHead>Shortlisted</TableHead>
                 <TableHead>Interview</TableHead>
                 <TableHead>Hired</TableHead>
+                <TableHead className="text-right">Listing</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -136,6 +143,18 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
                   <TableCell>{row.shortlisted}</TableCell>
                   <TableCell>{row.interview}</TableCell>
                   <TableCell>{row.hired}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1.5">
+                      <Button asChild size="sm" variant="outline" className="rounded-full">
+                        <Link href={`/campus/jobs/${row.id}/preview`}>Preview</Link>
+                      </Button>
+                      {canEdit ? (
+                        <Button asChild size="sm" variant="outline" className="rounded-full">
+                          <Link href={`/campus/jobs/${row.id}/edit`}>Edit</Link>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -3,10 +3,11 @@ import { loadCampusPage } from "@/lib/campus/page-data"
 import { canCampus } from "@/lib/campus/rbac"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { eventFormatLabel, parseEventSummary } from "@/lib/campus/event-meta"
+import { eventFormatLabel, parseEventSummary, registrationState } from "@/lib/campus/event-meta"
+import { AttachmentList } from "@/components/campus/AttachmentList"
 import { formatAnnouncementAudience } from "@/lib/campus/announcement-audience"
 import { CampusFrame } from "@/components/campus/CampusFrame"
-import { EventForm } from "@/components/campus/CampusActions"
+import { EventForm, ExportCsvButton } from "@/components/campus/CampusActions"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -46,23 +47,35 @@ export default async function CampusEventsPage({
   const { data: rsvpRows } = eventIds.length
     ? await admin
         .from("campus_event_rsvps")
-        .select("event_id, student_id, hired_from_event")
+        .select("event_id, student_id, hired_from_event, created_at")
         .in("event_id", eventIds)
         .limit(5000)
-    : { data: [] as { event_id: string; student_id: string; hired_from_event: boolean | null }[] }
+    : { data: [] as { event_id: string; student_id: string; hired_from_event: boolean | null; created_at: string | null }[] }
   const rsvpStudentIds = [...new Set((rsvpRows || []).map((row) => row.student_id).filter(Boolean))]
   const { data: rsvpStudents } = rsvpStudentIds.length
     ? await admin.from("profiles").select("id, full_name").in("id", rsvpStudentIds)
     : { data: [] as { id: string; full_name: string | null }[] }
   const nameById = new Map((rsvpStudents || []).map((row) => [row.id, row.full_name]))
+  const { data: rsvpStudentProfiles } = rsvpStudentIds.length
+    ? await admin.from("student_profiles").select("id, campus_student_id, degree, phone").in("id", rsvpStudentIds)
+    : { data: [] as { id: string; campus_student_id: string | null; degree: string | null; phone: string | null }[] }
+  const studentById = new Map((rsvpStudentProfiles || []).map((row) => [row.id, row]))
 
-  const rsvpsByEvent = new Map<string, { id: string; name: string; hired: boolean }[]>()
-  for (const row of rsvpRows || []) {
+  const rsvpsByEvent = new Map<
+    string,
+    { id: string; name: string; hired: boolean; studentId: string; program: string; phone: string; registeredAt: string }[]
+  >()
+  for (const row of (rsvpRows || []) as { event_id: string; student_id: string; hired_from_event: boolean | null; created_at?: string | null }[]) {
     const list = rsvpsByEvent.get(row.event_id) || []
+    const student = studentById.get(row.student_id)
     list.push({
       id: row.student_id,
       name: nameById.get(row.student_id) || "Student",
       hired: row.hired_from_event === true,
+      studentId: student?.campus_student_id || "",
+      program: student?.degree || "",
+      phone: student?.phone || "",
+      registeredAt: row.created_at ? new Date(row.created_at).toISOString() : "",
     })
     rsvpsByEvent.set(row.event_id, list)
   }
@@ -121,16 +134,17 @@ export default async function CampusEventsPage({
 
       <DashboardPanel
         title="Upcoming"
-        badge={`${totalRsvps.toLocaleString()} RSVP${totalRsvps === 1 ? "" : "s"}`}
-        description="Each event shows how many students RSVP’d and who they are."
+        badge={`${totalRsvps.toLocaleString()} registration${totalRsvps === 1 ? "" : "s"}`}
+        description="Each event shows registrations against capacity. Open the list to see who registered or export it."
       >
         {eventRows.length ? (
           <ul className="space-y-2">
             {eventRows.map((row) => {
               const { description, meta } = parseEventSummary(row.summary)
               const attendees = rsvpsByEvent.get(row.id) || []
+              const registration = registrationState(meta, { count: attendees.length, startsAt: row.starts_at })
               return (
-                <li key={row.id} className="space-y-1 rounded-2xl border border-border px-4 py-3">
+                <li key={row.id} id={row.id} className="scroll-mt-24 space-y-1 rounded-2xl border border-border px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-medium">{row.title}</p>
@@ -144,8 +158,13 @@ export default async function CampusEventsPage({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium tabular-nums">
                         <Users className="size-3.5" strokeWidth={1.75} />
-                        {attendees.length} RSVP{attendees.length === 1 ? "" : "s"}
+                        {attendees.length}
+                        {meta.registration.capacity !== null ? ` / ${meta.registration.capacity}` : ""} registered
                       </span>
+                      {meta.registration.required ? <StatusBadge value="Registration required" /> : null}
+                      {meta.registration.capacity !== null || meta.registration.closesAt ? (
+                        <StatusBadge value={registration.label} />
+                      ) : null}
                       <StatusBadge value={row.kind} />
                     </div>
                   </div>
@@ -155,9 +174,23 @@ export default async function CampusEventsPage({
                     {meta.targets.length ? ` · ${meta.targets.length} named invitee${meta.targets.length === 1 ? "" : "s"}` : ""}
                   </p>
                   {description ? <p className="line-clamp-2 text-sm text-muted-foreground">{description}</p> : null}
+                  <AttachmentList attachments={meta.attachments} />
                   {attendees.length ? (
                     <details className="text-[13px]">
-                      <summary className="cursor-pointer font-medium text-primary">Who’s coming</summary>
+                      <summary className="cursor-pointer font-medium text-primary">Registration list</summary>
+                      <div className="mt-2">
+                        <ExportCsvButton
+                          filename={`${row.title.replace(/[^\w-]+/g, "-").toLowerCase()}-registrations.csv`}
+                          rows={attendees.map((attendee) => ({
+                            name: attendee.name,
+                            student_id: attendee.studentId,
+                            program: attendee.program,
+                            phone: attendee.phone,
+                            registered_at: attendee.registeredAt,
+                            hired_from_event: attendee.hired ? "yes" : "no",
+                          }))}
+                        />
+                      </div>
                       <ul className="mt-2 flex flex-wrap gap-1.5">
                         {attendees
                           .slice()
@@ -168,13 +201,14 @@ export default async function CampusEventsPage({
                               className="rounded-full border border-border px-2.5 py-0.5 text-muted-foreground"
                             >
                               {attendee.name}
+                              {attendee.studentId ? ` · ${attendee.studentId}` : ""}
                               {attendee.hired ? " · hired" : ""}
                             </li>
                           ))}
                       </ul>
                     </details>
                   ) : (
-                    <p className="text-[13px] text-muted-foreground">No RSVPs yet.</p>
+                    <p className="text-[13px] text-muted-foreground">No registrations yet.</p>
                   )}
                 </li>
               )

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation"
 import type { Job, RecruiterProfile } from "@/types"
 import { RecruiterJobDetail } from "./RecruiterJobDetail"
 import { StudentJobDetailView } from "./StudentJobDetailView"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { readStudentRequirements } from "@/lib/profile/requirements"
 
 type JobWithCompany = Job & { recruiter_profiles?: RecruiterProfile | RecruiterProfile[] | null }
 
@@ -46,5 +48,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
 
   if (!listingVisible && !isOwner) notFound()
 
-  return <StudentJobDetailView job={row} userId={user.id} />
+  const requirements =
+    profile?.role === "student" ? await readStudentRequirements(createAdminClient(), user.id).catch(() => null) : null
+  return <StudentJobDetailView job={row} userId={user.id} profileIncomplete={Boolean(requirements?.missing.length)} />
 }

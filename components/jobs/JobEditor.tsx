@@ -41,7 +41,14 @@ const SKILL_SUGGESTIONS = [
   "Figma",
 ]
 
-export function JobEditor({ job }: { job?: Job }) {
+export function JobEditor({
+  job,
+  campus,
+}: {
+  job?: Job
+  /** CDC super-admin editing an employer's listing: saves through /api/campus/jobs and skips employer-only steps. */
+  campus?: { backHref: string; previewHref: string; university: string }
+}) {
   const editing = Boolean(job)
   const router = useRouter()
   const { toast } = useToast()
@@ -141,7 +148,7 @@ export function JobEditor({ job }: { job?: Job }) {
     payload.location_preferences = targeting.locationPreferences
     payload.distribution_scope = distributionScope
     let allowedTargets = distributionScope === "partner_universities" ? [...targetUniversities] : []
-    if (distributionScope === "partner_universities" && allowedTargets.length) {
+    if (!campus && distributionScope === "partner_universities" && allowedTargets.length) {
       const { data: partners } = await supabase
         .from("campus_employer_partners")
         .select("university")
@@ -169,6 +176,24 @@ export function JobEditor({ job }: { job?: Job }) {
       }
     }
     payload.target_universities = allowedTargets
+
+    if (campus && editing) {
+      const res = await fetch(`/api/campus/jobs/${job!.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payload }),
+      })
+      const body = (await res.json().catch(() => null)) as { error?: string } | null
+      setLoading(false)
+      if (!res.ok) {
+        toast({ variant: "destructive", title: "Failed to save job", description: body?.error })
+        return
+      }
+      toast({ title: "Listing updated", description: "The employer has been notified of the change." })
+      router.push(campus.previewHref)
+      router.refresh()
+      return
+    }
     const hasTargeting =
       targeting.degreePrograms.length > 0 ||
       targeting.graduationYears.length > 0 ||
@@ -270,15 +295,23 @@ export function JobEditor({ job }: { job?: Job }) {
     <div className="mx-auto max-w-2xl space-y-8">
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-full" asChild>
-          <Link href={editing ? `/jobs/${job!.id}` : "/jobs"} aria-label="Back">
+          <Link href={campus ? campus.backHref : editing ? `/jobs/${job!.id}` : "/jobs"} aria-label="Back">
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
           </Link>
         </Button>
         <div className="min-w-0">
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-[2.25rem]">
-            {editing ? "Update job" : "Post a job"}
+            {campus ? "Edit listing" : editing ? "Update job" : "Post a job"}
           </h1>
+          {campus ? (
+            <p className="text-sm text-muted-foreground">Editing as {campus.university} career office. The employer is notified.</p>
+          ) : null}
         </div>
+        {campus ? (
+          <Button asChild variant="outline" size="sm" className="ml-auto rounded-full">
+            <Link href={campus.previewHref}>Preview as student</Link>
+          </Button>
+        ) : null}
       </div>
 
       <Card className="shadow-sm">
@@ -544,6 +577,8 @@ export function JobEditor({ job }: { job?: Job }) {
               </div>
             </div>
 
+            {campus ? null : (
+            <>
             <Separator />
 
             <div className="space-y-3">
@@ -599,6 +634,8 @@ export function JobEditor({ job }: { job?: Job }) {
                 </div>
               ) : null}
             </div>
+            </>
+            )}
 
             <Separator />
 

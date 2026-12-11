@@ -5,6 +5,8 @@ import Link from "next/link"
 import { parseCoverLetters, parseResumeLibrary } from "@/lib/resume/schema"
 import { parseScreeningQuestions } from "@/lib/jobs/screening"
 import { studentEligibility } from "@/lib/jobs/targeting"
+import { readStudentRequirements } from "@/lib/profile/requirements"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { deadlinePassed, formatDeadline } from "@/lib/jobs/deadline"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -64,6 +66,23 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
           .maybeSingle()
       ).data
     : studentQuery.data
+
+  // CV and gender are mandatory before applying (the banner above lets them add both inline).
+  const requirements = await readStudentRequirements(createAdminClient(), user.id)
+  if (requirements.missing.length) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4">
+        <h1 className="text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.04em]">Finish your profile to apply</h1>
+        <p className="text-[15px] text-muted-foreground">
+          Your career office requires {requirements.missing.length === 2 ? "a CV and your gender" : requirements.missing[0] === "cv" ? "a CV" : "your gender"} before
+          you apply to {job.title}. Add {requirements.missing.length === 2 ? "them" : "it"} using the prompt at the top of this page, then come back.
+        </p>
+        <Button asChild variant="outline">
+          <Link href={`/jobs/${job.id}`}>Back to the listing</Link>
+        </Button>
+      </div>
+    )
+  }
 
   const eligibility = studentEligibility(job, student)
   if (!eligibility.eligible) {

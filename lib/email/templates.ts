@@ -190,3 +190,35 @@ export function employerInviteEmail(opts: {
     { label: "Accept invitation", href: opts.inviteUrl },
   )
 }
+
+/* ---------- Career office broadcasts (events, announcements) ---------- */
+
+export function campusNoticeEmail(opts: {
+  recipientName?: string | null
+  university: string
+  kind: "event" | "announcement"
+  title: string
+  body: string
+  when?: string | null
+  path: string
+  attachments?: { label: string; url: string }[]
+}) {
+  const who = opts.recipientName ? `Hi ${opts.recipientName},` : "Hi,"
+  const office = `${opts.university} career office`
+  const lines = [who]
+  lines.push(
+    opts.kind === "event"
+      ? `The ${office} published a new event${opts.when ? ` on ${opts.when}` : ""}.`
+      : `The ${office} posted a new announcement.`
+  )
+  const body = opts.body.trim()
+  if (body) lines.push(body.length > 1200 ? `${body.slice(0, 1200)}…` : body)
+  for (const file of (opts.attachments || []).slice(0, 5)) lines.push(`Attachment: ${file.label} — ${file.url}`)
+  return make(
+    opts.kind === "event" ? "campus_event" : "campus_announcement",
+    opts.kind === "event" ? `New event: ${opts.title}` : opts.title,
+    opts.title,
+    lines,
+    { label: opts.kind === "event" ? "View and register" : "Open announcement", href: `${siteUrl()}${opts.path}` },
+  )
+}

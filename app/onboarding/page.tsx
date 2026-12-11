@@ -43,6 +43,7 @@ import {
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { UserRole } from "@/types"
+import { GENDER_OPTIONS, normalizeGender } from "@/lib/profile/requirements-options"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
@@ -63,13 +64,13 @@ import {
 const STEPS_STUDENT = [
   {
     title: "Photo, bio & contact",
-    description: "Photo, short bio, phone number, and a personal email so employers can reach you.",
+    description: "Photo, short bio, gender, phone number, and a personal email so employers can reach you.",
     required: true,
   },
   { title: "Education", description: "School, degree, and graduation year.", required: true },
   { title: "Experience", description: "Jobs, internships, projects, or fellowships (optional).", required: false },
   { title: "Skills & interests", description: "Skills and preferred role categories.", required: true },
-  { title: "Links & resume", description: "LinkedIn (required), other links, CV, and optional intro video.", required: true },
+  { title: "Links & resume", description: "LinkedIn and CV (both required), other links, and optional intro video.", required: true },
 ]
 const STEPS_RECRUITER = [
   { title: "Company", description: "Company name, description, and website.", required: true },
@@ -1139,6 +1140,7 @@ export default function OnboardingPage() {
   const [bio, setBio] = useState("")
   const [phone, setPhone] = useState("")
   const [personalEmail, setPersonalEmail] = useState("")
+  const [gender, setGender] = useState("")
   const [university, setUniversity] = useState("")
   const [campusLocked, setCampusLocked] = useState(false)
   const [campusStudentId, setCampusStudentId] = useState("")
@@ -1277,6 +1279,14 @@ export default function OnboardingPage() {
         if (merged.personalEmail) setPersonalEmail(merged.personalEmail)
       }
 
+      void fetch("/api/profile/gender")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body: { gender?: string | null } | null) => {
+          const saved = normalizeGender(body?.gender)
+          if (saved) setGender((current) => current || saved)
+        })
+        .catch(() => undefined)
+
       let studentRes = await supabase
         .from("student_profiles")
         .select("university, degree, graduation_year, institution_type, still_enrolled, current_semester, cgpa, is_alumni, mentorship_opt_in, college, campus_student_id, skills, preferred_job_categories, linkedin_url, github_url, portfolio_url, resume_url, work_history, projects, certifications")
@@ -1359,6 +1369,7 @@ export default function OnboardingPage() {
             if (typeof draft.bio === "string") setBio(draft.bio)
             if (typeof draft.phone === "string") setPhone(draft.phone)
             if (typeof draft.personalEmail === "string") setPersonalEmail(draft.personalEmail)
+            if (normalizeGender(draft.gender)) setGender(normalizeGender(draft.gender)!)
             if (typeof draft.university === "string") setUniversity(draft.university)
             if (typeof draft.campusStudentId === "string") setCampusStudentId(draft.campusStudentId)
             const draftCollege = IOBM_COLLEGES.find((college) => college.id === draft.iobmCollegeId)
@@ -1422,6 +1433,7 @@ export default function OnboardingPage() {
       bio,
       phone,
       personalEmail,
+      gender,
       university,
       campusStudentId,
       iobmCollegeId,
@@ -1471,6 +1483,7 @@ export default function OnboardingPage() {
     linkedinUrl,
     mentorshipOptIn,
     personalEmail,
+    gender,
     phone,
     portfolioUrl,
     preferredCategories,
@@ -1539,6 +1552,8 @@ export default function OnboardingPage() {
     : !isValidPersonalEmail(personalEmail)
       ? "Enter a valid personal email."
       : null
+  const genderError = !gender ? "Select an option." : null
+  const resumeError = !resumeFile && !existingResumeUrl ? "Upload your CV as a PDF." : null
   const universityError = !university.trim() ? "University or institution is required." : null
   const studentIdError = !isValidIobmStudentId(campusStudentId) ? "Enter a valid student ID." : null
   const collegeError = !iobmCollegeId ? "Select your college." : null
@@ -1567,6 +1582,7 @@ export default function OnboardingPage() {
           { label: "Photo uploaded (recommended)", done: Boolean(avatarPreview || avatarFile) },
           { label: "Phone number added", done: isValidPhone(phone) },
           { label: "Personal email added", done: isValidPersonalEmail(personalEmail) },
+          { label: "Gender selected", done: Boolean(gender) },
         ]
       }
       if (step === 1) {
@@ -1608,6 +1624,7 @@ export default function OnboardingPage() {
       }
       return [
         { label: "LinkedIn profile added", done: isLinkedInUrl(linkedinUrl) },
+        { label: "CV uploaded", done: Boolean(resumeFile || existingResumeUrl) },
         { label: "All entered links use https://", done: [linkedinUrl, githubUrl, portfolioUrl].every(isValidHttpUrl) },
       ]
     }
@@ -1633,6 +1650,10 @@ export default function OnboardingPage() {
         const contactError = contactIssues({ phone, personalEmail })
         if (contactError) {
           setStepError(contactError)
+          return false
+        }
+        if (!gender) {
+          setStepError("Select your gender. Your career office requires it on every student profile.")
           return false
         }
       }
@@ -1681,6 +1702,14 @@ export default function OnboardingPage() {
         }
         if (![linkedinUrl, githubUrl, portfolioUrl].every(isValidHttpUrl)) {
           setStepError("Please use valid URLs starting with http:// or https://.")
+          return false
+        }
+        if (!resumeFile && !existingResumeUrl) {
+          setStepError("Upload your CV (PDF). It’s required to apply to jobs.")
+          return false
+        }
+        if (resumeFile && resumeFile.size > 10 * 1024 * 1024) {
+          setStepError("Your CV must be 10 MB or smaller.")
           return false
         }
       }
@@ -1759,6 +1788,14 @@ export default function OnboardingPage() {
       if (!profileSave.data) throw new Error("Profile changes were not saved. Please try again.")
 
       if (role === "student") {
+        if (gender) {
+          const genderRes = await fetch("/api/profile/gender", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ gender }),
+          })
+          if (!genderRes.ok) throw new Error("Couldn’t save your gender. Please try again.")
+        }
         let resumeUrl: string | undefined
         if (resumeFile) resumeUrl = await uploadFile(resumeFile, "resumes", `${user.id}/${crypto.randomUUID()}.pdf`)
         else if (existingResumeUrl) resumeUrl = existingResumeUrl
@@ -2137,6 +2174,38 @@ export default function OnboardingPage() {
                         <p id="student-email-error" role="alert" className="mt-1 text-xs text-destructive">{personalEmailError}</p>
                       ) : null}
                       <HelpText id="student-email-help">Where recruiters reach you after graduation — not your university inbox.</HelpText>
+                    </div>
+                    <div>
+                      <Label className={labelClass} htmlFor="student-gender">Gender <RequiredMark /></Label>
+                      <Select
+                        value={gender}
+                        onValueChange={(next) => {
+                          setGender(next)
+                          markFieldTouched("gender")
+                        }}
+                      >
+                        <SelectTrigger
+                          id="student-gender"
+                          aria-required="true"
+                          aria-invalid={showFieldError("gender") && Boolean(genderError)}
+                          aria-describedby={showFieldError("gender") && genderError ? "student-gender-error student-gender-help" : "student-gender-help"}
+                          onBlur={() => markFieldTouched("gender")}
+                          className={cn(inputFieldClass, "w-full justify-between pr-3")}
+                        >
+                          <SelectValue placeholder="Select…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GENDER_OPTIONS.map((option) => (
+                            <SelectItem key={option.id} value={option.id}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {showFieldError("gender") && genderError ? (
+                        <p id="student-gender-error" role="alert" className="mt-1 text-xs text-destructive">{genderError}</p>
+                      ) : null}
+                      <HelpText id="student-gender-help">Required by your career office for reporting. Only shown to employers if a role is limited by gender.</HelpText>
                     </div>
                   </div>
                 </div>
@@ -2601,7 +2670,7 @@ export default function OnboardingPage() {
                     )
                   })}
                   <div>
-                    <Label className={labelClass}>Resume / CV (PDF)</Label>
+                    <Label className={labelClass}>Resume / CV (PDF) <RequiredMark /></Label>
                     <label
                       className={cn(
                         "mt-1.5 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-4 transition-all",
@@ -2613,9 +2682,14 @@ export default function OnboardingPage() {
                       </div>
                       {resumeFile
                         ? <div><p className="font-body text-sm font-medium text-foreground">{resumeFile.name}</p><p className="font-body text-xs text-muted-foreground">Click to replace</p></div>
-                        : <div><p className="font-body text-sm text-muted-foreground">Upload CV (PDF)</p><p className="font-body text-xs text-muted-foreground">Max 10MB</p></div>}
-                      <input type="file" accept=".pdf" className="hidden" onChange={(e) => setResumeFile(e.target.files?.[0] || null)} />
+                        : existingResumeUrl
+                          ? <div><p className="font-body text-sm font-medium text-foreground">CV on file</p><p className="font-body text-xs text-muted-foreground">Click to replace</p></div>
+                          : <div><p className="font-body text-sm text-muted-foreground">Upload CV (PDF)</p><p className="font-body text-xs text-muted-foreground">Required · Max 10MB</p></div>}
+                      <input type="file" accept=".pdf" className="hidden" aria-required="true" onChange={(e) => setResumeFile(e.target.files?.[0] || null)} />
                     </label>
+                    {attemptedStep === step && resumeError ? (
+                      <p role="alert" className="mt-1 text-xs text-destructive">{resumeError}</p>
+                    ) : null}
                     <HelpText>
                       Recruiters can download your CV when you apply. After setup, you can also build one in Resume and add
                       internships, projects, and certifications under Profile → Experience.

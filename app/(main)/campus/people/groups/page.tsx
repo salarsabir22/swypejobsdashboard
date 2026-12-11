@@ -7,6 +7,7 @@ import { listCampusDirectoryGroups, type CampusDirectoryGroupKind } from "@/lib/
 import { campusQueryHref } from "@/lib/campus/reports"
 import { PeopleDirectoryTabs } from "@/components/campus/PeopleDirectoryTabs"
 import { CampusGroupsList } from "@/components/campus/CampusGroupsList"
+import { StudentIdGroupDialog } from "@/components/campus/StudentIdGroupDialog"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
@@ -72,11 +73,14 @@ export default async function CampusGroupsPage({
       <DashboardPanel
         title={title}
         badge={`${groups.length.toLocaleString()} groups`}
-        description="Create a group from filtered results or selected rows in the matching directory."
+        description="Create a group from filtered results, selected directory rows, a student-ID match (e.g. 2024), or an imported list."
         action={
-          <Button asChild size="sm" className="rounded-full">
-            <Link href={campusQueryHref(createHref, snapshot)}>+ Create from directory</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {canMutate && kind !== "employers" ? <StudentIdGroupDialog kind={kind} /> : null}
+            <Button asChild size="sm" className="rounded-full">
+              <Link href={campusQueryHref(createHref, snapshot)}>+ Create from directory</Link>
+            </Button>
+          </div>
         }
       >
         {loadError ? (

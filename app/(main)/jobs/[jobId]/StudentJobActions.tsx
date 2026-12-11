@@ -19,6 +19,7 @@ export function StudentJobActions({
   jobTitle,
   screeningQuestions,
   closed = false,
+  profileIncomplete = false,
 }: {
   userId: string
   jobId: string
@@ -26,10 +27,12 @@ export function StudentJobActions({
   screeningQuestions?: unknown
   /** Application deadline has passed; only existing responses are shown. */
   closed?: boolean
+  /** Missing a mandatory CV or gender: send them to the apply page, which explains what's needed. */
+  profileIncomplete?: boolean
 }) {
   const router = useRouter()
   const { toast } = useToast()
-  const needsApplyForm = jobHasMandatoryQuestions({ screening_questions: screeningQuestions })
+  const needsApplyForm = profileIncomplete || jobHasMandatoryQuestions({ screening_questions: screeningQuestions })
   const [direction, setDirection] = useState<Direction | null>(null)
   const [loadingState, setLoadingState] = useState<"idle" | "fetch" | "act">("fetch")
   const [pendingAction, setPendingAction] = useState<Direction | null>(null)

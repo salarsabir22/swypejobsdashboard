@@ -2,14 +2,15 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import {
   ANNOUNCEMENT_AUDIENCE_GROUPS,
   ANNOUNCEMENT_AUDIENCE_OPTIONS,
-  serializeAnnouncementAudience,
   type AnnouncementAudienceGroup,
 } from "@/lib/campus/announcement-audience"
+import type { CampusAttachment } from "@/lib/campus/attachments"
+import { AttachmentsEditor } from "@/components/campus/AttachmentsEditor"
+import { NotifyChannelsPicker, type NotifyChannels } from "@/components/campus/NotifyChannelsPicker"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -22,6 +23,8 @@ export function AnnouncementForm({ university }: { university: string }) {
   const [body, setBody] = useState("")
   const [groups, setGroups] = useState<AnnouncementAudienceGroup[]>(["students"])
   const [requiresAck, setRequiresAck] = useState(false)
+  const [attachments, setAttachments] = useState<CampusAttachment[]>([])
+  const [channels, setChannels] = useState<NotifyChannels>({ email: true, whatsapp: false })
   const [busy, setBusy] = useState(false)
 
   const allSelected = groups.length === ANNOUNCEMENT_AUDIENCE_GROUPS.length
@@ -47,29 +50,45 @@ export function AnnouncementForm({ university }: { university: string }) {
       return
     }
     setBusy(true)
-    const supabase = createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    const audience = serializeAnnouncementAudience(groups)
-    const { error } = await supabase.from("campus_announcements").insert({
-      university,
-      title: title.trim(),
-      body: body.trim(),
-      audience,
-      requires_ack: requiresAck,
-      created_by: user?.id,
+    const res = await fetch("/api/campus/announcements", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        university,
+        title: title.trim(),
+        body: body.trim(),
+        audience: groups,
+        requiresAck,
+        attachments,
+        channels,
+      }),
     })
+    const payload = (await res.json().catch(() => null)) as {
+      error?: string
+      notified?: { recipients: number; email: number; whatsapp: boolean }
+    } | null
     setBusy(false)
-    if (error) toast({ variant: "destructive", title: "Couldn’t publish", description: error.message })
-    else {
-      setTitle("")
-      setBody("")
-      setGroups(["students"])
-      setRequiresAck(false)
-      toast({ title: "Published" })
-      router.refresh()
+    if (!res.ok) {
+      toast({ variant: "destructive", title: "Couldn’t publish", description: payload?.error })
+      return
     }
+    setTitle("")
+    setBody("")
+    setGroups(["students"])
+    setRequiresAck(false)
+    setAttachments([])
+    const reached = payload?.notified?.recipients ?? 0
+    toast({
+      title: "Published",
+      description: [
+        reached ? `Notified ${reached.toLocaleString()} ${reached === 1 ? "person" : "people"}` : null,
+        payload?.notified?.email ? "email on its way" : null,
+        payload?.notified?.whatsapp ? "WhatsApp on its way" : null,
+      ]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+    })
+    router.refresh()
   }
 
   return (
@@ -113,6 +132,8 @@ export function AnnouncementForm({ university }: { university: string }) {
           ))}
         </div>
       </div>
+      <AttachmentsEditor value={attachments} onChange={setAttachments} idPrefix="announcement" />
+      <NotifyChannelsPicker value={channels} onChange={setChannels} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={requiresAck} onChange={(e) => setRequiresAck(e.target.checked)} />
         Require acknowledgement

@@ -1,3 +1,5 @@
+import { readStudentRequirements } from "@/lib/profile/requirements"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { readStudentCampusMembership } from "@/lib/campus/student-campus"
@@ -69,9 +71,12 @@ export default async function DiscoverPage() {
     university?: string | null
   } | null
 
+  const requirements = await readStudentRequirements(createAdminClient(), user.id).catch(() => null)
+
   return (
     <StudentDiscoverView
       userId={user.id}
+      profileIncomplete={Boolean(requirements?.missing.length)}
       skills={student?.skills ?? []}
       preferredCategories={student?.preferred_job_categories ?? []}
       stillEnrolled={student?.still_enrolled ?? null}
@@ -80,7 +85,7 @@ export default async function DiscoverPage() {
       graduationYear={student?.graduation_year ?? null}
       cgpa={student?.cgpa ?? null}
       isAlumni={student?.is_alumni ?? membership.isAlumni}
-      gender={student?.gender ?? null}
+      gender={student?.gender ?? requirements?.gender ?? null}
       department={student?.department ?? null}
       preferredLocations={student?.preferred_locations ?? []}
       university={membership.university || student?.university || null}

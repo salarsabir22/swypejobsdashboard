@@ -59,9 +59,9 @@ export default async function CampusCollectionsPage({
       snapshot={snapshot}
       showRange={false}
       title="Curated jobs"
-      description="Listings selected for student and alumni visibility. The list defaults to CDC-approved live jobs; filter by type or category, then feature or remove a job without unpublishing the employer’s original posting."
+      description="Search a company to see all of its open roles, tick as many listings as you like, and add or remove them from one or more collections at once. Curating never unpublishes the employer’s original posting."
     >
-      <DashboardPanel title="Collections" description="CDC-approved, live listings are shown by default. Holds and rejections are excluded.">
+      <DashboardPanel title="Collections" description="CDC-approved, live listings are shown by default, grouped by company. Holds and rejections are excluded.">
         {collectionsRes.error ? (
           <DashboardEmptyState
             icon={Layers}

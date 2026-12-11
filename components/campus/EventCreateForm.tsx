@@ -3,14 +3,16 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Search, X } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import {
   ANNOUNCEMENT_AUDIENCE_GROUPS,
   ANNOUNCEMENT_AUDIENCE_OPTIONS,
   type AnnouncementAudienceGroup,
 } from "@/lib/campus/announcement-audience"
-import { encodeEventSummary, type EventAudienceTarget, type EventFormat } from "@/lib/campus/event-meta"
+import type { EventAudienceTarget, EventFormat } from "@/lib/campus/event-meta"
+import type { CampusAttachment } from "@/lib/campus/attachments"
+import { AttachmentsEditor } from "@/components/campus/AttachmentsEditor"
+import { NotifyChannelsPicker, type NotifyChannels } from "@/components/campus/NotifyChannelsPicker"
 import { Button } from "@/components/ui/button"
 import { DateTimePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
@@ -28,6 +30,7 @@ export function EventCreateForm({ university }: { university: string }) {
   const [title, setTitle] = useState("")
   const [kind, setKind] = useState("workshop")
   const [starts, setStarts] = useState("")
+  const [ends, setEnds] = useState("")
   const [format, setFormat] = useState<EventFormat>("onsite")
   const [venue, setVenue] = useState("")
   const [description, setDescription] = useState("")
@@ -39,6 +42,11 @@ export function EventCreateForm({ university }: { university: string }) {
   const [hits, setHits] = useState<SearchHit[]>([])
   const [calendar, setCalendar] = useState<CalendarStatus | null>(null)
   const [addToCalendar, setAddToCalendar] = useState(true)
+  const [attachments, setAttachments] = useState<CampusAttachment[]>([])
+  const [registrationRequired, setRegistrationRequired] = useState(true)
+  const [capacity, setCapacity] = useState("")
+  const [closesAt, setClosesAt] = useState("")
+  const [channels, setChannels] = useState<NotifyChannels>({ email: true, whatsapp: false })
   const [busy, setBusy] = useState(false)
 
   const allSelected = audiences.length === ANNOUNCEMENT_AUDIENCE_GROUPS.length
@@ -118,6 +126,19 @@ export function EventCreateForm({ university }: { university: string }) {
       toast({ variant: "destructive", title: "Add a venue for on-site events" })
       return
     }
+    if (ends && new Date(ends).getTime() <= new Date(starts).getTime()) {
+      toast({ variant: "destructive", title: "End time must be after the start time" })
+      return
+    }
+    const seats = capacity.trim() ? Number(capacity) : null
+    if (seats !== null && (!Number.isInteger(seats) || seats < 1)) {
+      toast({ variant: "destructive", title: "Capacity must be a whole number above 0" })
+      return
+    }
+    if (closesAt && new Date(closesAt).getTime() > new Date(starts).getTime()) {
+      toast({ variant: "destructive", title: "Registration must close before the event starts" })
+      return
+    }
     if (!audiences.length && !selectedGroupIds.length && !targets.length) {
       toast({ variant: "destructive", title: "Pick who can see this event" })
       return
@@ -135,6 +156,7 @@ export function EventCreateForm({ university }: { university: string }) {
         body: JSON.stringify({
           title: title.trim(),
           start: new Date(starts).toISOString(),
+          end: ends ? new Date(ends).toISOString() : undefined,
           description: description.trim() || undefined,
           virtual: true,
         }),
@@ -158,44 +180,66 @@ export function EventCreateForm({ university }: { university: string }) {
       location = meetLink
     }
 
-    const summary = encodeEventSummary(description, {
-      format,
-      audiences: audiences.length ? audiences : ["students"],
-      groupIds: selectedGroupIds,
-      targets,
-      meetLink,
-      calendarHtmlLink,
+    const res = await fetch("/api/campus/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        university,
+        title: title.trim(),
+        kind,
+        starts_at: new Date(starts).toISOString(),
+        ends_at: ends ? new Date(ends).toISOString() : null,
+        location,
+        description,
+        channels,
+        meta: {
+          format,
+          audiences: audiences.length ? audiences : ["students"],
+          groupIds: selectedGroupIds,
+          targets,
+          meetLink,
+          calendarHtmlLink,
+          attachments,
+          registration: {
+            required: registrationRequired,
+            capacity: seats,
+            closesAt: closesAt ? new Date(closesAt).toISOString() : null,
+          },
+        },
+      }),
     })
-
-    const supabase = createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    const { error } = await supabase.from("campus_events").insert({
-      university,
-      title: title.trim(),
-      kind,
-      starts_at: new Date(starts).toISOString(),
-      location,
-      summary,
-      created_by: user?.id || null,
-    })
+    const payload = (await res.json().catch(() => null)) as {
+      error?: string
+      notified?: { recipients: number; email: number; whatsapp: boolean }
+    } | null
     setBusy(false)
-    if (error) {
-      toast({ variant: "destructive", title: "Could not create event", description: error.message })
+    if (!res.ok) {
+      toast({ variant: "destructive", title: "Could not create event", description: payload?.error })
       return
     }
     setTitle("")
     setStarts("")
+    setEnds("")
     setVenue("")
+    setAttachments([])
+    setCapacity("")
+    setClosesAt("")
     setDescription("")
     setAudiences(["students"])
     setSelectedGroupIds([])
     setTargets([])
     setQuery("")
+    const reached = payload?.notified?.recipients ?? 0
     toast({
-      title: "Event created",
-      description: meetLink ? "Added to Google Calendar with a Meet link." : undefined,
+      title: "Event published",
+      description: [
+        reached ? `Notified ${reached.toLocaleString()} ${reached === 1 ? "person" : "people"}` : null,
+        payload?.notified?.email ? "email on its way" : null,
+        payload?.notified?.whatsapp ? "WhatsApp on its way" : null,
+        meetLink ? "Meet link added" : null,
+      ]
+        .filter(Boolean)
+        .join(" · ") || undefined,
     })
     router.refresh()
   }
@@ -229,9 +273,16 @@ export function EventCreateForm({ university }: { university: string }) {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="event-starts">Date & time</Label>
+          <Label htmlFor="event-starts">Starts</Label>
           <DateTimePicker id="event-starts" value={starts} onChange={setStarts} />
         </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="event-ends">
+          Ends <span className="font-normal text-muted-foreground">(optional — shows the full block on the calendar)</span>
+        </Label>
+        <DateTimePicker id="event-ends" value={ends} onChange={setEnds} min={starts || undefined} />
       </div>
 
       <div className="space-y-1.5">
@@ -308,6 +359,47 @@ export function EventCreateForm({ university }: { university: string }) {
           onChange={(e) => setDescription(e.target.value)}
           placeholder="What students/employers should know, agenda, dress code…"
         />
+      </div>
+
+      <AttachmentsEditor value={attachments} onChange={setAttachments} idPrefix="event" />
+
+      <div className="space-y-3 rounded-2xl border border-border p-3">
+        <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 accent-[var(--primary)]"
+            checked={registrationRequired}
+            onChange={(e) => setRegistrationRequired(e.target.checked)}
+          />
+          <span>
+            <span className="font-medium">Students must register</span>
+            <span className="block text-[13px] text-muted-foreground">
+              Students RSVP from Events. You see the registration list here and can export it.
+            </span>
+          </span>
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="event-capacity">
+              Capacity <span className="font-normal text-muted-foreground">(optional)</span>
+            </Label>
+            <Input
+              id="event-capacity"
+              type="number"
+              min={1}
+              inputMode="numeric"
+              value={capacity}
+              onChange={(e) => setCapacity(e.target.value)}
+              placeholder="Unlimited"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="event-closes">
+              Registration closes <span className="font-normal text-muted-foreground">(optional)</span>
+            </Label>
+            <DateTimePicker id="event-closes" value={closesAt} onChange={setClosesAt} max={starts || undefined} />
+          </div>
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -430,6 +522,8 @@ export function EventCreateForm({ university }: { university: string }) {
           </div>
         ) : null}
       </div>
+
+      <NotifyChannelsPicker value={channels} onChange={setChannels} />
 
       <Button type="submit" loading={busy} loadingText="Publishing…" disabled={!title.trim() || !starts} className="rounded-full">
         Publish event

@@ -5,6 +5,8 @@ import { loadAnnouncementInbox } from "@/lib/campus/announcement-inbox"
 import { AnnouncementAck } from "@/components/portal/AnnouncementAck"
 import { AnnouncementSeenSync } from "@/components/portal/AnnouncementSeenSync"
 import { AnnouncementAudienceBadges } from "@/components/campus/AnnouncementAudienceBadges"
+import { AttachmentList } from "@/components/campus/AttachmentList"
+import { parseAnnouncementBody } from "@/lib/campus/attachments"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { Badge } from "@/components/ui/badge"
@@ -51,7 +53,9 @@ export default async function AnnouncementsPage() {
         />
       ) : (
         <ul className="space-y-3">
-          {rows.map((row) => (
+          {rows.map((row) => {
+            const { text, attachments } = parseAnnouncementBody(row.body)
+            return (
             <li key={row.id} className="space-y-3 rounded-2xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1.5">
@@ -67,9 +71,11 @@ export default async function AnnouncementsPage() {
                 </div>
                 {row.requires_ack ? <AnnouncementAck announcementId={row.id} done={done.has(row.id)} /> : null}
               </div>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{row.body}</p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{text}</p>
+              <AttachmentList attachments={attachments} />
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </div>

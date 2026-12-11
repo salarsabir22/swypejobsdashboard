@@ -15,6 +15,11 @@ import { signedStorageUrl } from "@/lib/storage/signed-url"
 import { currentRole, formatWorkDates, parseCareerHistory, WORK_KIND_LABEL } from "@/lib/profile/career"
 import { studentIsAlumni } from "@/lib/jobs/targeting"
 import type { UserRole } from "@/types"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { sameCampus } from "@/lib/jobs/curation"
+import { writeCampusAudit } from "@/lib/campus/access"
+import { parseResumeLibrary } from "@/lib/resume/schema"
+import { ResumePreview } from "@/components/resume/ResumePreview"
 
 export default async function CandidatePublicPage({
   params,
@@ -47,10 +52,25 @@ export default async function CandidatePublicPage({
   const { data: recruiterRow } = isRecruiter && user
     ? await supabase.from("recruiter_profiles").select("is_approved").eq("id", user.id).maybeSingle()
     : { data: null }
-  const canSeeResume = isOwner || recruiterRow?.is_approved === true
+  // CDC super admin (campus director, or platform admin) can open the CV of any student on their campus.
+  const { data: staffRow } =
+    user && !isOwner && viewer?.role !== "recruiter"
+      ? await supabase.from("campus_staff").select("university, staff_role").eq("user_id", user.id).maybeSingle()
+      : { data: null }
+  const isCdcSuperAdmin =
+    viewer?.role === "admin" ||
+    (staffRow?.staff_role === "director" && sameCampus(staffRow.university, student?.university))
+  const canSeeResume = isOwner || recruiterRow?.is_approved === true || isCdcSuperAdmin
   const resumeHref = canSeeResume
-    ? await signedStorageUrl(supabase, "resumes", student?.resume_url)
+    ? await signedStorageUrl(isCdcSuperAdmin ? createAdminClient() : supabase, "resumes", student?.resume_url)
     : null
+  const builtResume = isCdcSuperAdmin ? parseResumeLibrary(student?.resume_document)[0] || null : null
+  if (isCdcSuperAdmin && user) {
+    await writeCampusAudit(user.id, "student_cv_view", "student", id, {
+      university: student?.university || null,
+      source: resumeHref ? "upload" : builtResume ? "builder" : "none",
+    }).catch(() => undefined)
+  }
 
   let hasMatch = false
   let chatHref: string | null = null
@@ -159,6 +179,46 @@ export default async function CandidatePublicPage({
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-6">
+          {isCdcSuperAdmin ? (
+            <Card className="shadow-none">
+              <CardContent className="space-y-3 p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-2 font-heading text-sm font-semibold">
+                    <FileText className="h-4 w-4" />
+                    CV
+                  </h2>
+                  {resumeHref ? (
+                    <Button asChild size="sm" variant="outline" className="rounded-full">
+                      <a href={resumeHref} target="_blank" rel="noopener noreferrer">
+                        Open / download
+                      </a>
+                    </Button>
+                  ) : null}
+                </div>
+                {resumeHref ? (
+                  <iframe
+                    src={resumeHref}
+                    title={`${name} CV`}
+                    className="h-[70vh] w-full rounded-xl border border-border bg-muted"
+                  />
+                ) : builtResume ? (
+                  <div className="space-y-2">
+                    <p className="text-[13px] text-muted-foreground">
+                      Built in the SwypeJobs resume builder · {builtResume.title}
+                    </p>
+                    <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-border p-4">
+                      <ResumePreview resume={builtResume.resume} />
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No CV on file yet. Students without a CV are prompted to upload one before they can apply.
+                  </p>
+                )}
+                <p className="text-[11px] text-muted-foreground">Visible to CDC super admins. Each view is recorded in the activity log.</p>
+              </CardContent>
+            </Card>
+          ) : null}
           {profile.profile_video_url ? (
             <div className="overflow-hidden rounded-2xl border border-border bg-black">
               <video src={profile.profile_video_url} controls playsInline className="aspect-video w-full" />

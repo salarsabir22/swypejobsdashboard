@@ -10,6 +10,8 @@ import {
 } from "@/lib/campus/student-campus"
 import { EventRsvpButton } from "@/components/portal/EventRsvpButton"
 import { AnnouncementAck } from "@/components/portal/AnnouncementAck"
+import { AttachmentList } from "@/components/campus/AttachmentList"
+import { parseAnnouncementBody } from "@/lib/campus/attachments"
 import { Button } from "@/components/ui/button"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
@@ -178,7 +180,8 @@ export default async function StudentCareerOfficePage() {
                   <p className="font-medium">{row.title}</p>
                   {row.requires_ack ? <AnnouncementAck announcementId={row.id} done={done.has(row.id)} /> : null}
                 </div>
-                <p className="whitespace-pre-wrap text-sm text-muted-foreground">{row.body}</p>
+                <p className="whitespace-pre-wrap text-sm text-muted-foreground">{parseAnnouncementBody(row.body).text}</p>
+                <AttachmentList attachments={parseAnnouncementBody(row.body).attachments} />
               </li>
             ))}
           </ul>

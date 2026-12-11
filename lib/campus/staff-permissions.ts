@@ -83,6 +83,14 @@ export function canManageStaffAccess(access: CampusAccess) {
   return access.role === "admin" || access.staffRole === "director" || access.staffRole === "admin"
 }
 
+/**
+ * CDC super admin: the campus director (or a platform admin). Can edit any job listed
+ * on their campus and open student CVs from profiles.
+ */
+export function isCampusSuperAdmin(access: CampusAccess) {
+  return canManageStaffAccess(access)
+}
+
 /** The director seat itself is never restricted, so a campus can't lock itself out. */
 export function isProtectedStaffRole(staffRole: string | null | undefined) {
   return staffRole === "director" || staffRole === "admin"

@@ -4,6 +4,7 @@ import {
   serializeAnnouncementAudience,
   type AnnouncementAudienceGroup,
 } from "@/lib/campus/announcement-audience"
+import { sanitizeAttachments, type CampusAttachment } from "@/lib/campus/attachments"
 
 export type EventFormat = "virtual" | "onsite"
 
@@ -13,6 +14,15 @@ export type EventAudienceTarget = {
   kind: "person" | "company"
 }
 
+/** Registration rules. RSVP is always available; `required` makes the event registration-only. */
+export type EventRegistration = {
+  required: boolean
+  /** Max registrations; null = unlimited. */
+  capacity: number | null
+  /** ISO timestamp after which registration closes; null = until the event starts. */
+  closesAt: string | null
+}
+
 export type EventMeta = {
   format: EventFormat
   audiences: AnnouncementAudienceGroup[]
@@ -20,6 +30,23 @@ export type EventMeta = {
   targets: EventAudienceTarget[]
   meetLink?: string | null
   calendarHtmlLink?: string | null
+  attachments: CampusAttachment[]
+  registration: EventRegistration
+}
+
+export function defaultRegistration(): EventRegistration {
+  return { required: false, capacity: null, closesAt: null }
+}
+
+function sanitizeRegistration(value: unknown): EventRegistration {
+  const row = (value && typeof value === "object" ? value : {}) as Partial<EventRegistration>
+  const capacity = Number(row.capacity)
+  const closes = typeof row.closesAt === "string" && !Number.isNaN(new Date(row.closesAt).getTime()) ? row.closesAt : null
+  return {
+    required: row.required === true,
+    capacity: Number.isInteger(capacity) && capacity > 0 ? Math.min(capacity, 100000) : null,
+    closesAt: closes,
+  }
 }
 
 const META_RE = /<!--swype-event:([\s\S]*?)-->/
@@ -32,6 +59,8 @@ export function defaultEventMeta(): EventMeta {
     targets: [],
     meetLink: null,
     calendarHtmlLink: null,
+    attachments: [],
+    registration: defaultRegistration(),
   }
 }
 
@@ -49,6 +78,8 @@ export function encodeEventSummary(description: string, meta: EventMeta) {
       })),
     meetLink: meta.meetLink || null,
     calendarHtmlLink: meta.calendarHtmlLink || null,
+    attachments: sanitizeAttachments(meta.attachments),
+    registration: sanitizeRegistration(meta.registration),
   }
   const body = description.trim()
   return `<!--swype-event:${JSON.stringify(payload)}-->${body ? `\n${body}` : ""}`
@@ -80,6 +111,8 @@ export function parseEventSummary(summary: string | null | undefined): { descrip
         : [],
       meetLink: typeof parsed.meetLink === "string" ? parsed.meetLink : null,
       calendarHtmlLink: typeof parsed.calendarHtmlLink === "string" ? parsed.calendarHtmlLink : null,
+      attachments: sanitizeAttachments(parsed.attachments),
+      registration: sanitizeRegistration(parsed.registration),
     }
     if (!meta.audiences.length) meta.audiences = ["students"]
   } catch {
@@ -100,4 +133,35 @@ export function eventVisibleToViewer(
 
 export function eventFormatLabel(format: EventFormat) {
   return format === "virtual" ? "Virtual" : "On-site"
+}
+
+export type RegistrationState = {
+  open: boolean
+  full: boolean
+  closed: boolean
+  remaining: number | null
+  label: string
+}
+
+/** Whether a student can still register, given the current RSVP count. */
+export function registrationState(
+  meta: EventMeta,
+  opts: { count: number; startsAt?: string | null; now?: number }
+): RegistrationState {
+  const now = opts.now ?? Date.now()
+  const { capacity, closesAt } = meta.registration
+  const started = opts.startsAt ? new Date(opts.startsAt).getTime() <= now : false
+  const closed = started || (closesAt ? new Date(closesAt).getTime() <= now : false)
+  const remaining = capacity === null ? null : Math.max(0, capacity - opts.count)
+  const full = remaining === 0
+  const label = closed
+    ? "Registration closed"
+    : full
+      ? "Fully booked"
+      : remaining !== null
+        ? `${remaining} seat${remaining === 1 ? "" : "s"} left`
+        : closesAt
+          ? `Register by ${new Date(closesAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
+          : "Open"
+  return { open: !closed && !full, full, closed, remaining, label }
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
@@ -9,14 +9,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-const GENDERS = [
-  { id: "", label: "Prefer not to say" },
-  { id: "woman", label: "Woman" },
-  { id: "man", label: "Man" },
-  { id: "non_binary", label: "Non-binary" },
-]
+import { GENDER_OPTIONS as GENDERS, normalizeGender } from "@/lib/profile/requirements-options"
 
-/** Optional fields employers can target: gender, department, where you want to work. */
+/** Fields employers can target: gender (mandatory), department, where you want to work. */
 export function MatchPreferencesCard({
   userId,
   gender: initialGender,
@@ -29,16 +24,49 @@ export function MatchPreferencesCard({
   locations?: string[] | null
 }) {
   const { toast } = useToast()
-  const [gender, setGender] = useState(initialGender || "")
+  const [gender, setGender] = useState<string>(normalizeGender(initialGender) || "")
   const [department, setDepartment] = useState(initialDepartment || "")
   const [locations, setLocations] = useState((initialLocations || []).join(", "))
   const [saving, setSaving] = useState(false)
 
+  // The profile column may not exist yet; the API also reads the demographics row.
+  useEffect(() => {
+    if (gender) return
+    let cancelled = false
+    void fetch("/api/profile/gender")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { gender?: string | null } | null) => {
+        const saved = normalizeGender(body?.gender)
+        if (!cancelled && saved) setGender((current) => current || saved)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const save = async () => {
     setSaving(true)
+    if (!gender) {
+      setSaving(false)
+      toast({ variant: "destructive", title: "Select your gender", description: "It’s required on every student profile." })
+      return
+    }
+    // Gender goes through the API so it's saved even where the profile column doesn't exist yet.
+    const genderRes = await fetch("/api/profile/gender", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ gender }),
+    })
+    if (!genderRes.ok) {
+      setSaving(false)
+      toast({ variant: "destructive", title: "Couldn’t save gender" })
+      return
+    }
     const supabase = createClient()
     const preferred_locations = locations.split(",").map((s) => s.trim()).filter(Boolean)
-    const { error } = await supabase.from("student_profiles").update({ gender: gender || null, department: department.trim() || null, preferred_locations }).eq("id", userId)
+    const { error } = await supabase.from("student_profiles").update({ department: department.trim() || null, preferred_locations }).eq("id", userId)
     setSaving(false)
     if (error) {
       const missing = /gender|department|preferred_locations/i.test(error.message)
@@ -53,18 +81,18 @@ export function MatchPreferencesCard({
       <CardContent className="space-y-4 p-5">
         <div>
           <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Who can match you</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">Used only when an employer limits a role. Gender stays blank unless you set it.</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">Gender is required by your career office. Employers only see it when a role is limited by gender.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="pref-gender">Gender</Label>
-            <Select value={gender || "unset"} onValueChange={(v) => setGender(v === "unset" ? "" : v)}>
-              <SelectTrigger id="pref-gender">
-                <SelectValue />
+            <Select value={gender} onValueChange={setGender}>
+              <SelectTrigger id="pref-gender" aria-required="true">
+                <SelectValue placeholder="Select…" />
               </SelectTrigger>
               <SelectContent>
                 {GENDERS.map((option) => (
-                  <SelectItem key={option.id || "unset"} value={option.id || "unset"}>{option.label}</SelectItem>
+                  <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

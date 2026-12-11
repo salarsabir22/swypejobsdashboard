@@ -1,4 +1,7 @@
+import Link from "next/link"
 import { ClipboardCheck } from "lucide-react"
+import { isCampusSuperAdmin } from "@/lib/campus/staff-permissions"
+import { Button } from "@/components/ui/button"
 import { loadCampusPage } from "@/lib/campus/page-data"
 import { canCampus } from "@/lib/campus/rbac"
 import { createClient } from "@/lib/supabase/server"
@@ -18,6 +21,7 @@ export default async function CampusApprovalsPage({ searchParams }: { searchPara
     .order("created_at", { ascending: false })
     .limit(80)
   const rows = (reviews || []).filter((row) => !university || row.university === university)
+  const canEdit = isCampusSuperAdmin(snapshot.access)
 
   return (
     <CampusFrame snapshot={snapshot} showRange={false} title="Approvals" description="Verify employer-facing listings and internships. Individual and bulk review: approve or hold. Job approval is optional in the IoBM source — a hold only affects this campus.">
@@ -56,9 +60,19 @@ export default async function CampusApprovalsPage({ searchParams }: { searchPara
                     </p>
                     <StatusBadge value={row.status} />
                   </div>
-                  {university && canCampus(snapshot.access, "mutate") ? (
-                    <JobReviewButtons jobId={row.job_id} university={university} />
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button asChild size="sm" variant="ghost" className="rounded-full">
+                      <Link href={`/campus/jobs/${row.job_id}/preview`}>Preview</Link>
+                    </Button>
+                    {canEdit ? (
+                      <Button asChild size="sm" variant="ghost" className="rounded-full">
+                        <Link href={`/campus/jobs/${row.job_id}/edit`}>Edit</Link>
+                      </Button>
+                    ) : null}
+                    {university && canCampus(snapshot.access, "mutate") ? (
+                      <JobReviewButtons jobId={row.job_id} university={university} />
+                    ) : null}
+                  </div>
                 </li>
               )
             })}
