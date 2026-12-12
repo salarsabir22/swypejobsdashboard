@@ -76,7 +76,7 @@ create index if not exists jobs_live_idx on public.jobs (is_active, created_at d
 --     first, keeping a decided row (approved/rejected) over a pending one.
 --     Production had the primary key on job_id alone (one review per job, ERROR 23505 when a
 --     second campus is queued). Drop that single-column key; the unique index below replaces it.
-do $
+do $$
 declare
   pk record;
 begin
@@ -86,7 +86,7 @@ begin
   if found and pk.cols = 1 then
     execute format('alter table public.campus_job_reviews drop constraint %I', pk.conname);
   end if;
-end $;
+end $$;
 delete from public.campus_job_reviews
 where ctid in (
   select ctid from (
