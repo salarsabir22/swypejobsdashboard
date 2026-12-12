@@ -74,6 +74,19 @@ create index if not exists jobs_live_idx on public.jobs (is_active, created_at d
 -- 3b. One review per job per campus. The app upserts on (job_id, university) and so do the
 --     triggers below, which fails without a unique index (ERROR 42P10). Drop duplicates
 --     first, keeping a decided row (approved/rejected) over a pending one.
+--     Production had the primary key on job_id alone (one review per job, ERROR 23505 when a
+--     second campus is queued). Drop that single-column key; the unique index below replaces it.
+do $
+declare
+  pk record;
+begin
+  select c.conname, array_length(c.conkey, 1) as cols into pk
+  from pg_constraint c
+  where c.conrelid = 'public.campus_job_reviews'::regclass and c.contype = 'p';
+  if found and pk.cols = 1 then
+    execute format('alter table public.campus_job_reviews drop constraint %I', pk.conname);
+  end if;
+end $;
 delete from public.campus_job_reviews
 where ctid in (
   select ctid from (
