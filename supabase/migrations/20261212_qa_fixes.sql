@@ -71,6 +71,24 @@ end $$;
 
 create index if not exists jobs_live_idx on public.jobs (is_active, created_at desc) where deleted_at is null;
 
+-- 3b. One review per job per campus. The app upserts on (job_id, university) and so do the
+--     triggers below, which fails without a unique index (ERROR 42P10). Drop duplicates
+--     first, keeping a decided row (approved/rejected) over a pending one.
+delete from public.campus_job_reviews
+where ctid in (
+  select ctid from (
+    select ctid,
+           row_number() over (
+             partition by job_id, university
+             order by (status is distinct from 'pending') desc, ctid desc
+           ) as rn
+    from public.campus_job_reviews
+  ) ranked
+  where ranked.rn > 1
+);
+create unique index if not exists campus_job_reviews_job_university_key
+  on public.campus_job_reviews (job_id, university);
+
 -- 4. Server-owned job fields: employers can't approve their own job from the browser ----------
 create or replace function public.jobs_guard_review_fields()
 returns trigger
