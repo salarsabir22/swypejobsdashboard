@@ -8,7 +8,7 @@ export default async function MentorshipPage() {
   if (!user) redirect("/login?next=/mentorship")
 
   const membership = await readStudentCampusMembership(supabase, user)
-  const { data: student } = await supabase.from("student_profiles").select("mentorship_opt_in, university").eq("id", user.id).maybeSingle()
+  const { data: student } = await supabase.from("student_profiles").select("*").eq("id", user.id).maybeSingle()
   const alumni = membership.isAlumni
 
   const { data: mentors } = await supabase

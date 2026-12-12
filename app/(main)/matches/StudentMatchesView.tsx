@@ -157,7 +157,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
   if (loading && !data) {
     return (
       <div aria-busy="true" className="space-y-6">
-        <DashboardPageHeader eyebrow="Hiring" title="Applications" description="Loading your applications…" />
+        <DashboardPageHeader eyebrow="Your job search" title="Applications" description="Loading your applications…" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-24 rounded-2xl" />)}
         </div>
@@ -169,7 +169,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
   if (error) {
     return (
       <div className="space-y-6">
-        <DashboardPageHeader eyebrow="Hiring" title="Applications" description="Your applications could not be loaded." />
+        <DashboardPageHeader eyebrow="Your job search" title="Applications" description="Your applications could not be loaded." />
         <Card role="alert">
           <CardContent className="flex flex-col items-start gap-4 p-6">
             <p className="text-sm text-muted-foreground">{error}</p>
@@ -228,7 +228,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
   return (
     <div className="space-y-8">
       <DashboardPageHeader
-        eyebrow="Hiring"
+        eyebrow="Your job search"
         title="Applications"
         description={
           applications.length === 0

@@ -7,6 +7,7 @@ import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { SourceBadge } from "@/components/campus/SourceBadge"
 import { fmtNum, fmtPct, fmtSourced } from "@/lib/campus/format"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { formatPkDate } from "@/lib/datetime"
 
 export default async function CampusOutcomesPage({
   searchParams,
@@ -21,7 +22,7 @@ export default async function CampusOutcomesPage({
       showSources
       exportDataset="outcomes"
       title="Student outcomes"
-      description="NACE-style first-destination status at graduation, 3, 6, and 12 months. Until a survey file is imported, graduation uses a platform proxy from hired / seeking / inactive seniors."
+      description="First-destination status at graduation, 3, 6, and 12 months. Until a survey file is imported, graduation uses a platform proxy from hired / seeking / inactive seniors."
     >
       <div className="grid gap-4 md:grid-cols-2">
         {snapshot.outcomes.slices.map((slice) => (
@@ -103,7 +104,7 @@ export default async function CampusOutcomesPage({
                     <TableCell className="text-muted-foreground">{row.role || "—"}</TableCell>
                     <TableCell className="text-muted-foreground">{row.location || "—"}</TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {row.date ? new Date(row.date).toLocaleDateString() : "Survey record"}
+                      {row.date ? formatPkDate(row.date) : "Survey record"}
                     </TableCell>
                   </TableRow>
                 ))}

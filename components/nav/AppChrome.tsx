@@ -72,6 +72,21 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
     [user.role, user.isAlumni, user.staffRole, user.accessGrants, user.adminModules, pathname]
   )
 
+  // Each page gets its own tab title from the sidebar entry it sits under, e.g. "Discover · SwypeJobs".
+  useEffect(() => {
+    let best: { href: string; label: string } | null = null
+    for (const section of sections) {
+      for (const item of section.items) {
+        for (const entry of [item, ...(item.children || [])]) {
+          const path = entry.href.split(/[?#]/)[0]
+          const hit = pathname === path || (path !== "/" && pathname.startsWith(`${path}/`))
+          if (hit && (!best || path.length > best.href.length)) best = { href: path, label: entry.label }
+        }
+      }
+    }
+    document.title = best ? `${best.label} · SwypeJobs` : "SwypeJobs Dashboard"
+  }, [sections, pathname])
+
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_KEY)
@@ -244,9 +259,10 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/dashboard">
+                    {/* "Insights" used to reload Home; it now opens real numbers for each role. */}
+                    <Link href={user.role === "recruiter" ? "/jobs#funnel" : "/matches"}>
                       <LayoutDashboard />
-                      Insights
+                      {user.role === "recruiter" ? "Hiring insights" : "Applications"}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>

@@ -13,6 +13,7 @@ import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { APPOINTMENT_TOPICS } from "@/lib/campus/appointments"
+import { formatPkDateTime } from "@/lib/datetime"
 
 type Appointment = {
   id: string
@@ -45,6 +46,7 @@ export default function AppointmentsPage() {
   const [slots, setSlots] = useState<Slot[]>([])
   const [slotsConnected, setSlotsConnected] = useState(false)
   const [slotsLoaded, setSlotsLoaded] = useState(false)
+  const [hours, setHours] = useState("")
   const [slot, setSlot] = useState<string | null>(null)
   const [showManual, setShowManual] = useState(false)
   const submitting = useRef(false)
@@ -76,7 +78,8 @@ export default function AppointmentsPage() {
 
   const loadSlots = async () => {
     const res = await fetch("/api/appointments/availability")
-    const body = (await res.json().catch(() => null)) as { connected?: boolean; slots?: Slot[] } | null
+    const body = (await res.json().catch(() => null)) as { connected?: boolean; slots?: Slot[]; hours?: string } | null
+    if (body?.hours) setHours(body.hours)
     setSlotsConnected(body?.connected === true)
     setSlots(body?.slots || [])
     setSlotsLoaded(true)
@@ -261,8 +264,13 @@ export default function AppointmentsPage() {
                 min={minDateTime}
                 required
                 ariaInvalid={Boolean(preferredTimeError)}
-                ariaDescribedBy={preferredTimeError ? "appt-when-error" : undefined}
+                ariaDescribedBy={preferredTimeError ? "appt-when-error" : hours ? "appt-when-hint" : undefined}
               />
+              {hours ? (
+                <p id="appt-when-hint" className="text-[13px] text-muted-foreground">
+                  CDC hours: {hours}. 30-minute sessions.
+                </p>
+              ) : null}
             </div>
           </div>
           {useSlots ? (
@@ -357,7 +365,7 @@ export default function AppointmentsPage() {
             >
               <div className="space-y-1.5">
                 <p className="font-medium">{row.topic}</p>
-                <p className="text-sm text-muted-foreground">{new Date(row.starts_at).toLocaleString()}</p>
+                <p className="text-sm text-muted-foreground">{formatPkDateTime(row.starts_at)}</p>
                 {row.note ? <p className="text-sm text-muted-foreground">{row.note}</p> : null}
                 <StatusBadge value={row.status} />
               </div>

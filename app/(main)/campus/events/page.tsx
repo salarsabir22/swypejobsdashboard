@@ -20,6 +20,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { formatPkDateTime } from "@/lib/datetime"
+
+/** Started events move to Past, most recent first (QA FEAT-5). */
+function splitByStart<T extends { starts_at: string | null }>(rows: T[], now = Date.now()) {
+  const started = (row: T) => Boolean(row.starts_at && new Date(row.starts_at).getTime() <= now)
+  return { upcoming: rows.filter((row) => !started(row)), past: rows.filter(started).reverse() }
+}
 
 export default async function CampusEventsPage({
   searchParams,
@@ -90,6 +97,86 @@ export default async function CampusEventsPage({
           ? "This account can’t connect Google Calendar."
           : null
 
+  const { upcoming, past } = splitByStart(eventRows)
+  const renderEvents = (list: typeof eventRows) => (
+    <ul className="space-y-2">
+      {list.map((row) => {
+        const { description, meta } = parseEventSummary(row.summary)
+        const attendees = rsvpsByEvent.get(row.id) || []
+        const registration = registrationState(meta, { count: attendees.length, startsAt: row.starts_at })
+        return (
+          <li key={row.id} id={row.id} className="scroll-mt-24 space-y-1 rounded-2xl border border-border px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-medium">{row.title}</p>
+                <p className="text-sm text-muted-foreground">
+                  {row.starts_at ? formatPkDateTime(row.starts_at) : "Date to be announced"}
+                  {" · "}
+                  {eventFormatLabel(meta.format)}
+                  {row.location ? ` · ${row.location}` : ""}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium tabular-nums">
+                  <Users className="size-3.5" strokeWidth={1.75} />
+                  {attendees.length}
+                  {meta.registration.capacity !== null ? ` / ${meta.registration.capacity}` : ""} registered
+                </span>
+                {meta.registration.required ? <StatusBadge value="Registration required" /> : null}
+                {meta.registration.capacity !== null || meta.registration.closesAt ? (
+                  <StatusBadge value={registration.label} />
+                ) : null}
+                <StatusBadge value={row.kind} />
+              </div>
+            </div>
+            <p className="text-[13px] text-muted-foreground">
+              Visibility: {formatAnnouncementAudience(meta.audiences.join(","))}
+              {meta.groupIds.length ? ` · ${meta.groupIds.length} group${meta.groupIds.length === 1 ? "" : "s"}` : ""}
+              {meta.targets.length ? ` · ${meta.targets.length} named invitee${meta.targets.length === 1 ? "" : "s"}` : ""}
+            </p>
+            {description ? <p className="line-clamp-2 text-sm text-muted-foreground">{description}</p> : null}
+            <AttachmentList attachments={meta.attachments} />
+            {attendees.length ? (
+              <details className="text-[13px]">
+                <summary className="cursor-pointer font-medium text-primary">Registration list</summary>
+                <div className="mt-2">
+                  <ExportCsvButton
+                    filename={`${row.title.replace(/[^\w-]+/g, "-").toLowerCase()}-registrations.csv`}
+                    rows={attendees.map((attendee) => ({
+                      name: attendee.name,
+                      student_id: attendee.studentId,
+                      program: attendee.program,
+                      phone: attendee.phone,
+                      registered_at: attendee.registeredAt,
+                      hired_from_event: attendee.hired ? "yes" : "no",
+                    }))}
+                  />
+                </div>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {attendees
+                    .slice()
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map((attendee) => (
+                      <li
+                        key={attendee.id}
+                        className="rounded-full border border-border px-2.5 py-0.5 text-muted-foreground"
+                      >
+                        {attendee.name}
+                        {attendee.studentId ? ` · ${attendee.studentId}` : ""}
+                        {attendee.hired ? " · hired" : ""}
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            ) : (
+              <p className="text-[13px] text-muted-foreground">No registrations yet.</p>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+
   return (
     <CampusFrame
       snapshot={snapshot}
@@ -120,11 +207,7 @@ export default async function CampusEventsPage({
     >
       {calendarNotice ? <p className="text-sm text-muted-foreground">{calendarNotice}</p> : null}
 
-      {canCreate ? (
-        <DashboardPanel title="Create event" description="Or use the button above to open the full form.">
-          <EventForm university={university} />
-        </DashboardPanel>
-      ) : (
+      {canCreate ? null : (
         <DashboardEmptyState
           icon={Calendar}
           title="View only"
@@ -134,94 +217,25 @@ export default async function CampusEventsPage({
 
       <DashboardPanel
         title="Upcoming"
-        badge={`${totalRsvps.toLocaleString()} registration${totalRsvps === 1 ? "" : "s"}`}
+        badge={`${upcoming.length} event${upcoming.length === 1 ? "" : "s"} · ${totalRsvps.toLocaleString()} registration${totalRsvps === 1 ? "" : "s"} in total`}
         description="Each event shows registrations against capacity. Open the list to see who registered or export it."
       >
-        {eventRows.length ? (
-          <ul className="space-y-2">
-            {eventRows.map((row) => {
-              const { description, meta } = parseEventSummary(row.summary)
-              const attendees = rsvpsByEvent.get(row.id) || []
-              const registration = registrationState(meta, { count: attendees.length, startsAt: row.starts_at })
-              return (
-                <li key={row.id} id={row.id} className="scroll-mt-24 space-y-1 rounded-2xl border border-border px-4 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-medium">{row.title}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {row.starts_at ? new Date(row.starts_at).toLocaleString() : "Date to be announced"}
-                        {" · "}
-                        {eventFormatLabel(meta.format)}
-                        {row.location ? ` · ${row.location}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium tabular-nums">
-                        <Users className="size-3.5" strokeWidth={1.75} />
-                        {attendees.length}
-                        {meta.registration.capacity !== null ? ` / ${meta.registration.capacity}` : ""} registered
-                      </span>
-                      {meta.registration.required ? <StatusBadge value="Registration required" /> : null}
-                      {meta.registration.capacity !== null || meta.registration.closesAt ? (
-                        <StatusBadge value={registration.label} />
-                      ) : null}
-                      <StatusBadge value={row.kind} />
-                    </div>
-                  </div>
-                  <p className="text-[13px] text-muted-foreground">
-                    Visibility: {formatAnnouncementAudience(meta.audiences.join(","))}
-                    {meta.groupIds.length ? ` · ${meta.groupIds.length} group${meta.groupIds.length === 1 ? "" : "s"}` : ""}
-                    {meta.targets.length ? ` · ${meta.targets.length} named invitee${meta.targets.length === 1 ? "" : "s"}` : ""}
-                  </p>
-                  {description ? <p className="line-clamp-2 text-sm text-muted-foreground">{description}</p> : null}
-                  <AttachmentList attachments={meta.attachments} />
-                  {attendees.length ? (
-                    <details className="text-[13px]">
-                      <summary className="cursor-pointer font-medium text-primary">Registration list</summary>
-                      <div className="mt-2">
-                        <ExportCsvButton
-                          filename={`${row.title.replace(/[^\w-]+/g, "-").toLowerCase()}-registrations.csv`}
-                          rows={attendees.map((attendee) => ({
-                            name: attendee.name,
-                            student_id: attendee.studentId,
-                            program: attendee.program,
-                            phone: attendee.phone,
-                            registered_at: attendee.registeredAt,
-                            hired_from_event: attendee.hired ? "yes" : "no",
-                          }))}
-                        />
-                      </div>
-                      <ul className="mt-2 flex flex-wrap gap-1.5">
-                        {attendees
-                          .slice()
-                          .sort((a, b) => a.name.localeCompare(b.name))
-                          .map((attendee) => (
-                            <li
-                              key={attendee.id}
-                              className="rounded-full border border-border px-2.5 py-0.5 text-muted-foreground"
-                            >
-                              {attendee.name}
-                              {attendee.studentId ? ` · ${attendee.studentId}` : ""}
-                              {attendee.hired ? " · hired" : ""}
-                            </li>
-                          ))}
-                      </ul>
-                    </details>
-                  ) : (
-                    <p className="text-[13px] text-muted-foreground">No registrations yet.</p>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+        {upcoming.length ? (
+          renderEvents(upcoming)
         ) : (
           <DashboardEmptyState
             icon={Calendar}
             title="No events yet"
-            description="Publish a fair or workshop above. Students will see it on Events when visibility includes them."
+            description={eventRows.length ? "Nothing scheduled ahead. Use Create event to publish the next fair or workshop." : "Use Create event to publish a fair or workshop. Students see it on Events when visibility includes them."}
           />
         )}
       </DashboardPanel>
+
+      {past.length ? (
+        <DashboardPanel title="Past" badge={`${past.length}`} description="Registrations stay available for follow-up and export.">
+          {renderEvents(past)}
+        </DashboardPanel>
+      ) : null}
     </CampusFrame>
   )
 }

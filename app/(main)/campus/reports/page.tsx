@@ -10,6 +10,7 @@ import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { Button } from "@/components/ui/button"
 import { AlertTriangle, Briefcase, Building2, Download, LineChart, Send, Users } from "lucide-react"
 import Link from "next/link"
+import { formatPkDateTime } from "@/lib/datetime"
 
 const ICONS = {
   jobs: Briefcase,
@@ -90,7 +91,7 @@ export default async function CampusReportsPage({
                 <p className="text-[13px] text-muted-foreground">{card.hint}</p>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Button asChild size="sm" variant="ghost" className="h-8 rounded-full px-3 text-[12px]">
-                    <Link href={campusQueryHref(card.href, snapshot)}>Open report</Link>
+                    <Link prefetch={false} href={campusQueryHref(card.href, snapshot)}>Open report</Link>
                   </Button>
                   {canExport ? <CampusExportButtons dataset={card.dataset} campus={uni} period={period} compact /> : null}
                 </div>
@@ -100,7 +101,7 @@ export default async function CampusReportsPage({
         ))}
       </div>
 
-      <DashboardPanel title="NACE first-destination export">
+      <DashboardPanel title="First-destination export (HEC reporting)">
         <p className="mb-4 text-[14px] text-muted-foreground">
           Standard checkpoints: graduation, 3 / 6 / 12 months. Statuses: employed, continuing education, still seeking, not seeking.
         </p>
@@ -161,7 +162,7 @@ export default async function CampusReportsPage({
             <ul className="space-y-1 text-[14px]">
               {audits!.map((row, i) => (
                 <li key={`${row.created_at}-${i}`}>
-                  {row.action} · {row.entity || "record"} · {new Date(row.created_at).toLocaleString()}
+                  {row.action} · {row.entity || "record"} · {formatPkDateTime(row.created_at)}
                 </li>
               ))}
             </ul>

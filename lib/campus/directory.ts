@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin"
+import { parseResumeLibrary } from "@/lib/resume/schema"
 import { studentCompleteness } from "@/lib/profile/completeness"
 import { parseWorkHistory } from "@/lib/profile/career"
 import { studentIsAlumni } from "@/lib/jobs/targeting"
@@ -7,6 +8,7 @@ import { IOBM_COLLEGES, iobmCollegeById, iobmCollegeByName } from "@/lib/sso/iob
 import { canonicalizeUniversity } from "@/lib/campus/student-campus"
 import { sameCampus } from "@/lib/jobs/curation"
 import { listDisconnectedSubjectIds } from "@/lib/campus/partnership"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 export const CAMPUS_DIRECTORY_PAGE_SIZE = 50
 
@@ -71,6 +73,8 @@ const SELECT_FULL =
   "id, degree, college, campus_student_id, graduation_year, university, skills, resume_url, linkedin_url, still_enrolled, is_alumni, work_history, projects, updated_at, profiles!inner(full_name, avatar_url, bio, profile_video_url, updated_at)"
 const SELECT_BASIC =
   "id, degree, college, campus_student_id, graduation_year, university, skills, resume_url, linkedin_url, still_enrolled, is_alumni, work_history, projects, updated_at, profiles!inner(full_name, avatar_url, bio, updated_at)"
+/** For databases without student_profiles.is_alumni: alumni status falls back to graduation year. */
+const SELECT_NO_ALUMNI = SELECT_BASIC.replace(" is_alumni,", "")
 
 function asProfile(raw: StudentRow["profiles"]): ProfileJoin {
   if (Array.isArray(raw)) return raw[0] || null
@@ -85,7 +89,7 @@ export function formatLastActive(iso: string | null | undefined) {
   if (!iso) return "Never"
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return "Never"
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+  return date.toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE, year: "numeric", month: "short", day: "numeric" })
 }
 
 export function directoryUniversity(name: string | null | undefined) {
@@ -99,7 +103,7 @@ export function directoryUniversity(name: string | null | undefined) {
  * that was visible in the snapshot numbers, so match the known spellings.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function withCampusMatch(builder: any, university: string) {
+export function withCampusMatch(builder: any, university: string) {
   const spellings = ["iobm", "institute of business management"].filter((needle) => sameCampus(university, needle))
   if (!spellings.length) return builder.eq("university", university)
   return builder.or(spellings.map((needle) => `university.ilike.%${needle}%`).join(","))
@@ -112,6 +116,7 @@ function completionFor(row: StudentRow, profile: ProfileJoin) {
     university: row.university,
     skills: row.skills,
     resume: row.resume_url,
+    hasResumeDocument: parseResumeLibrary((row as { resume_document?: unknown } | null | undefined)?.resume_document).length > 0,
     video: profile?.profile_video_url,
     linkedin: row.linkedin_url,
     experience: hasJsonRows(row.work_history),
@@ -295,14 +300,14 @@ function applySqlFilters(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   builder: any,
   opts: {
-    kind: "students" | "alumni"
+    kind: "students" | "alumni" | null
     searchIds: string[] | null
     filters: CampusDirectoryFilters
   }
 ) {
   let next = builder
   if (opts.kind === "alumni") next = next.eq("is_alumni", true)
-  else next = next.or("is_alumni.is.null,is_alumni.eq.false")
+  else if (opts.kind === "students") next = next.or("is_alumni.is.null,is_alumni.eq.false")
 
   if (opts.searchIds?.length) next = next.in("id", opts.searchIds.slice(0, 400))
   if (opts.filters.college) next = next.eq("college", opts.filters.college)
@@ -398,8 +403,9 @@ async function queryPage(opts: {
   let result: { data: any; error: { message: string } | null; count: number | null } = await run(SELECT_FULL)
   if (result.error) result = await run(SELECT_BASIC)
   if (result.error && /is_alumni/i.test(result.error.message)) {
+    // The kind filter can't run in SQL here; callers re-split students and alumni with studentIsAlumni().
     let builder = withCampusMatch(
-      admin.from("student_profiles").select(SELECT_BASIC, { count: "exact" }),
+      admin.from("student_profiles").select(SELECT_NO_ALUMNI, { count: "exact" }),
       opts.university
     )
       .order("updated_at", { ascending: false })
@@ -430,11 +436,15 @@ async function fetchAllMatchingRows(opts: {
       .order("updated_at", { ascending: false })
       .range(offset, offset + pageSize - 1)
     builder = applySqlFilters(builder, {
-      kind: opts.kind,
+      kind: select === SELECT_NO_ALUMNI ? null : opts.kind,
       searchIds: opts.searchIds,
       filters: opts.filters,
     })
     const { data, error } = await builder
+    if (error && /is_alumni/i.test(error.message) && select !== SELECT_NO_ALUMNI) {
+      select = SELECT_NO_ALUMNI
+      continue
+    }
     if (error && select === SELECT_FULL) {
       select = SELECT_BASIC
       continue

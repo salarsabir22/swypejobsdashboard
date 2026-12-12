@@ -20,7 +20,7 @@ export default async function AdminUniversitiesPage() {
   return (
     <AdminFrame
       title="University management"
-      description="Onboard campuses, whitelist domains, track FERPA agreements, and watch adoption health."
+      description="Onboard campuses, whitelist domains, track data-sharing agreements, and watch adoption health."
       staffRole={admin.staffRole}
       missingTables={orgsError ? ["university_orgs"] : undefined}
     >
@@ -49,7 +49,7 @@ export default async function AdminUniversitiesPage() {
           </ul>
         ) : (
           <p className="text-[14px] text-muted-foreground">
-            No campuses yet. Create one above, then approve, set domain, and toggle FERPA. Career-office logins still use
+            No campuses yet. Create one above, then approve, set domain, and mark the data agreement signed. Career-office logins still use
             campus_staff.
           </p>
         )}

@@ -7,7 +7,9 @@ import { InternshipRecordForm } from "@/components/portal/InternshipRecordForm"
 import { Button } from "@/components/ui/button"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
-import { jobVisibleOnCampus, reviewKey } from "@/lib/jobs/curation"
+import { reviewKey } from "@/lib/jobs/curation"
+import { jobLiveForStudent } from "@/lib/jobs/moderation"
+import { deadlinePassed } from "@/lib/jobs/deadline"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { withTimeout } from "@/lib/async"
 
@@ -129,9 +131,9 @@ async function loadInternshipData(
 ) {
   const { university } = await readStudentCampusMembership(supabase, user, signal)
   const internshipFields =
-    "id, title, location, is_remote, distribution_scope, target_universities, recruiter_profiles(company_name, is_approved)"
+    "*, recruiter_profiles(company_name, is_approved)"
   let reviewsQuery = university
-    ? supabase.from("campus_job_reviews").select("job_id, university, status").eq("university", university).limit(200)
+    ? supabase.from("campus_job_reviews").select("job_id, university, status").eq("university", university).limit(5000)
     : null
   if (reviewsQuery) reviewsQuery = reviewsQuery.abortSignal(signal)
 
@@ -165,7 +167,8 @@ async function loadInternshipData(
   const openInternships = (jobsRes.data || []).filter((job) => {
     const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
     if (company && "is_approved" in company && company.is_approved === false) return false
-    return jobVisibleOnCampus(job, university, reviewMap)
+    if (deadlinePassed(job.application_deadline)) return false
+    return jobLiveForStudent(job, university, reviewMap)
   })
 
   return {

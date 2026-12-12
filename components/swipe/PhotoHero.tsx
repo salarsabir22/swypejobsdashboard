@@ -18,7 +18,8 @@ export function PhotoHero({
     <div
       className={cn(
         "relative isolate w-full overflow-hidden bg-[#1d1d1f]",
-        "aspect-[3/4] h-auto max-h-[min(32rem,58vh)] flex-none",
+        // Shorter on desktop so the card and Pass/Apply buttons fit in one screen (QA UX-2).
+        "aspect-[3/4] h-auto max-h-[min(32rem,58vh)] flex-none lg:max-h-[min(24rem,40vh)]",
         className
       )}
     >

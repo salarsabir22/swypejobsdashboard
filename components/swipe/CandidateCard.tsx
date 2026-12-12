@@ -4,6 +4,7 @@ import { cn, getInitials } from "@/lib/utils"
 import { skillOverlap } from "@/lib/match/fit"
 import type { Profile, StudentProfile } from "@/types"
 import { PhotoHero } from "@/components/swipe/PhotoHero"
+import { publicBucketUrl } from "@/lib/storage/signed-url"
 import { CredentialLink } from "@/components/storage/SignedFileLink"
 
 interface CandidateCardProps {
@@ -48,7 +49,7 @@ export function CandidateCard({
       )}
     >
       <PhotoHero
-        src={profile.avatar_url}
+        src={publicBucketUrl("avatars", profile.avatar_url)}
         fit="contain"
         fallback={
           <span className="font-heading text-4xl font-semibold text-white/80">

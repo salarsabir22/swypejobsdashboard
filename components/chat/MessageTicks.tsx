@@ -2,6 +2,7 @@
 
 import { CheckCheck, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 export type MessageDeliveryStatus = "sending" | "sent" | "read"
 
@@ -67,5 +68,5 @@ export function MessageTicks({ status, onPrimaryBubble, variant = "default" }: M
 /** Compact time like WhatsApp (e.g. 2:34 pm) */
 export function messageTimeLabel(iso: string) {
   const d = new Date(iso)
-  return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+  return d.toLocaleTimeString("en-GB", { timeZone: APP_TIMEZONE, hour: "numeric", minute: "2-digit" })
 }

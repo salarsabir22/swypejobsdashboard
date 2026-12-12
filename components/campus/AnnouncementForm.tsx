@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { formatPkDateTime } from "@/lib/datetime"
 import { useRouter } from "next/navigation"
 import { useToast } from "@/lib/hooks/use-toast"
 import {
@@ -26,6 +27,10 @@ export function AnnouncementForm({ university }: { university: string }) {
   const [attachments, setAttachments] = useState<CampusAttachment[]>([])
   const [channels, setChannels] = useState<NotifyChannels>({ email: true, whatsapp: false })
   const [busy, setBusy] = useState(false)
+  const [expiresOn, setExpiresOn] = useState("")
+  const [publishOn, setPublishOn] = useState("")
+  const [publishTime, setPublishTime] = useState("09:00")
+  const [errors, setErrors] = useState<{ title?: string; body?: string; expiresOn?: string; publishOn?: string }>({})
 
   const allSelected = groups.length === ANNOUNCEMENT_AUDIENCE_GROUPS.length
 
@@ -45,6 +50,20 @@ export function AnnouncementForm({ university }: { university: string }) {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Inline errors instead of a silent no-op on empty submit (QA UX-8).
+    const nextErrors: typeof errors = {}
+    if (!title.trim()) nextErrors.title = "Add a title."
+    if (!body.trim()) nextErrors.body = "Write the announcement."
+    if (expiresOn && new Date(`${expiresOn}T23:59:59+05:00`).getTime() < Date.now()) nextErrors.expiresOn = "Pick today or a later date."
+    const publishAtMs = publishOn ? new Date(`${publishOn}T${publishTime || "09:00"}:00+05:00`).getTime() : null
+    if (publishAtMs !== null && !(publishAtMs > Date.now())) nextErrors.publishOn = "Pick a time later than now."
+    else if (publishAtMs !== null && expiresOn && new Date(`${expiresOn}T23:59:59+05:00`).getTime() <= publishAtMs)
+      nextErrors.expiresOn = "End date must be after the publish time."
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length) {
+      document.getElementById(`announcement-${Object.keys(nextErrors)[0]}`)?.focus()
+      return
+    }
     if (groups.length === 0) {
       toast({ variant: "destructive", title: "Pick an audience", description: "Select at least one group." })
       return
@@ -61,10 +80,15 @@ export function AnnouncementForm({ university }: { university: string }) {
         requiresAck,
         attachments,
         channels,
+        // End of the chosen day in Pakistan time.
+        expiresAt: expiresOn ? new Date(`${expiresOn}T23:59:59+05:00`).toISOString() : null,
+        // Chosen date and time in Pakistan time; empty means publish now.
+        publishAt: publishAtMs !== null ? new Date(publishAtMs).toISOString() : null,
       }),
     })
     const payload = (await res.json().catch(() => null)) as {
       error?: string
+      scheduled?: string
       notified?: { recipients: number; email: number; whatsapp: boolean }
     } | null
     setBusy(false)
@@ -77,6 +101,16 @@ export function AnnouncementForm({ university }: { university: string }) {
     setGroups(["students"])
     setRequiresAck(false)
     setAttachments([])
+    setExpiresOn("")
+    setPublishOn("")
+    if (payload?.scheduled) {
+      toast({
+        title: "Scheduled",
+        description: `Goes live ${formatPkDateTime(payload.scheduled)}. Notifications send then.`,
+      })
+      router.refresh()
+      return
+    }
     const reached = payload?.notified?.recipients ?? 0
     toast({
       title: "Published",
@@ -92,11 +126,66 @@ export function AnnouncementForm({ university }: { university: string }) {
   }
 
   return (
-    <form onSubmit={save} className="space-y-3">
-      <Label>Title</Label>
-      <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
-      <Label>Body</Label>
-      <Textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} required />
+    <form onSubmit={save} noValidate className="space-y-3">
+      <Label htmlFor="announcement-title">Title</Label>
+      <Input
+        id="announcement-title"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        aria-invalid={Boolean(errors.title) || undefined}
+        aria-describedby={errors.title ? "announcement-title-error" : undefined}
+      />
+      {errors.title ? <p id="announcement-title-error" className="text-sm text-destructive">{errors.title}</p> : null}
+      <Label htmlFor="announcement-body">Body</Label>
+      <Textarea
+        id="announcement-body"
+        rows={4}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        aria-invalid={Boolean(errors.body) || undefined}
+        aria-describedby={errors.body ? "announcement-body-error" : undefined}
+      />
+      {errors.body ? <p id="announcement-body-error" className="text-sm text-destructive">{errors.body}</p> : null}
+      <div className="space-y-1.5">
+        <Label htmlFor="announcement-publishOn">Publish later (optional)</Label>
+        <div className="flex flex-wrap gap-2">
+          <Input
+            id="announcement-publishOn"
+            type="date"
+            className="max-w-[12rem]"
+            value={publishOn}
+            onChange={(e) => setPublishOn(e.target.value)}
+            aria-invalid={Boolean(errors.publishOn) || undefined}
+            aria-describedby="announcement-publishOn-hint"
+          />
+          <Input
+            aria-label="Publish time (Pakistan time)"
+            type="time"
+            className="max-w-[9rem]"
+            value={publishTime}
+            onChange={(e) => setPublishTime(e.target.value)}
+            disabled={!publishOn}
+          />
+        </div>
+        <p id="announcement-publishOn-hint" className={errors.publishOn ? "text-sm text-destructive" : "text-[13px] text-muted-foreground"}>
+          {errors.publishOn || "Pakistan time. Students see it, and get notified, from then. Leave blank to publish now."}
+        </p>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="announcement-expiresOn">Hide from students after (optional)</Label>
+        <Input
+          id="announcement-expiresOn"
+          type="date"
+          className="max-w-[12rem]"
+          value={expiresOn}
+          onChange={(e) => setExpiresOn(e.target.value)}
+          aria-invalid={Boolean(errors.expiresOn) || undefined}
+          aria-describedby="announcement-expiresOn-hint"
+        />
+        <p id="announcement-expiresOn-hint" className={errors.expiresOn ? "text-sm text-destructive" : "text-[13px] text-muted-foreground"}>
+          {errors.expiresOn || "Use for time-bound notices like maintenance windows or deadlines."}
+        </p>
+      </div>
       <div className="space-y-2">
         <Label>Audience</Label>
         <p className="text-[13px] text-muted-foreground">Select one or more groups. Students + alumni won’t notify employers.</p>
@@ -139,7 +228,7 @@ export function AnnouncementForm({ university }: { university: string }) {
         Require acknowledgement
       </label>
       <Button type="submit" className="rounded-full" loading={busy}>
-        Publish
+        {publishOn ? "Schedule" : "Publish"}
       </Button>
     </form>
   )

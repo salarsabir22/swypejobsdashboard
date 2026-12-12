@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Check } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { googleStartUrl, usesLocalGoogle } from "@/lib/auth-sites"
 import { provisionUniversityAccount } from "@/lib/campus/provision"
@@ -10,6 +10,8 @@ import { applySignupRole } from "@/lib/profile/completeness"
 import { UniversityPicker } from "@/components/profile/UniversityPicker"
 import { IOBM_SELF_STAFF_ROLES } from "@/lib/sso/iobm"
 import { cn } from "@/lib/utils"
+import { LEGAL_VERSION, PRIVACY_URL, TERMS_URL } from "@/lib/legal"
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, passwordError } from "@/lib/auth/password"
 import { Eye, EyeOff } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -32,7 +34,7 @@ type PasswordStrength = { score: 0 | 1 | 2 | 3 | 4; label: string; color: string
 function getPasswordStrength(pw: string): PasswordStrength {
   if (!pw) return { score: 0, label: "", color: "" }
   let score = 0
-  if (pw.length >= 8) score++
+  if (pw.length >= 10) score++
   if (/[A-Z]/.test(pw)) score++
   if (/[0-9]/.test(pw)) score++
   if (/[^A-Za-z0-9]/.test(pw)) score++
@@ -58,7 +60,7 @@ const ROLE_INFO: Record<PickedRole, { label: string; description: string }> = {
   },
   alumni: {
     label: "Alumni",
-    description: "Same workspace as students, plus employment history and mentorship.",
+    description: "Find roles for graduates and stay in touch with your campus.",
   },
   recruiter: {
     label: "Employer",
@@ -78,7 +80,8 @@ export default function SignupPage() {
   const [role, setRole] = useState<SignupRole>("student")
   const [alumniIntent, setAlumniIntent] = useState(false)
   const [university, setUniversity] = useState("")
-  const [staffRole, setStaffRole] = useState<(typeof STAFF_ROLES)[number]["id"]>("advisor")
+  const [staffRole, setStaffRole] = useState<(typeof STAFF_ROLES)[number]["id"]>("faculty")
+  const [careerOfficeNote, setCareerOfficeNote] = useState(false)
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -92,11 +95,27 @@ export default function SignupPage() {
     if (picked === "alumni") {
       setRole("student")
       setAlumniIntent(true)
-    } else if (picked === "student" || picked === "recruiter" || picked === "university") {
+    } else if (picked === "student" || picked === "recruiter") {
       setRole(picked)
       setAlumniIntent(false)
+    } else if (picked === "university") {
+      // Career office accounts are invite-only; explain instead of offering a signup.
+      setCareerOfficeNote(true)
     }
   }, [])
+
+  const pickRole = (next: PickedRole) => {
+    if (next === "alumni") {
+      setRole("student")
+      setAlumniIntent(true)
+    } else {
+      setRole(next)
+      setAlumniIntent(false)
+    }
+    const url = new URL(window.location.href)
+    url.searchParams.set("role", next)
+    window.history.replaceState(null, "", url.toString())
+  }
 
   const validate = () => {
     const errs: Record<string, string> = {}
@@ -107,8 +126,8 @@ export default function SignupPage() {
     }
     if (!email) errs.email = "Email is required"
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "Enter a valid email address"
-    if (!password) errs.password = "Password is required"
-    else if (password.length < 6) errs.password = "Password must be at least 6 characters"
+    const pwError = passwordError(password, email)
+    if (pwError) errs.password = pwError
     setFieldErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -131,6 +150,10 @@ export default function SignupPage() {
         data: {
           full_name: fullName.trim(),
           role,
+          // Consent record: which policy versions the person agreed to, and when.
+          terms_version: LEGAL_VERSION,
+          privacy_version: LEGAL_VERSION,
+          legal_accepted_at: new Date().toISOString(),
           ...(role === "university" ? { university: university.trim(), staff_role: staffRole } : {}),
         },
       },
@@ -273,7 +296,7 @@ export default function SignupPage() {
       <div className="mb-6">
         <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Create your account</h1>
         <p className="mt-2 text-[15px] text-muted-foreground">
-          {role === "university" ? "Same signup, for a university career office." : "Free - under a minute"}
+          Free, and it takes under a minute
         </p>
       </div>
       <div>
@@ -291,31 +314,29 @@ export default function SignupPage() {
         <div className="mb-5">
           <p className="mb-2 text-sm font-medium text-foreground">I am joining as…</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {(["student", "alumni", "recruiter", "university"] as PickedRole[]).map((r) => {
+            {(["student", "alumni", "recruiter"] as PickedRole[]).map((r) => {
               const { label, description } = ROLE_INFO[r]
               const active = r === "alumni" ? alumniIntent : role === r && !alumniIntent
               return (
                 <Button
                   key={r}
                   type="button"
-                  variant={active ? "secondary" : "outline"}
-                  onClick={() => {
-                    if (r === "alumni") {
-                      setRole("student")
-                      setAlumniIntent(true)
-                    } else {
-                      setRole(r)
-                      setAlumniIntent(false)
-                    }
-                  }}
+                  variant="outline"
+                  aria-pressed={active}
+                  onClick={() => pickRole(r)}
                   className={cn(
-                    "h-auto whitespace-normal rounded-2xl px-3.5 py-3 text-left",
+                    "relative h-auto whitespace-normal rounded-2xl px-3.5 py-3 text-left",
                     active
-                      ? "border-primary bg-secondary hover:bg-secondary"
+                      ? "border-2 border-primary bg-secondary hover:bg-secondary"
                       : "border-border bg-white hover:border-primary/60 hover:bg-secondary"
                   )}
                 >
-                  <span className="flex flex-col items-start gap-1.5">
+                  {active ? (
+                    <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                      <Check className="h-3 w-3" aria-hidden />
+                    </span>
+                  ) : null}
+                  <span className="flex flex-col items-start gap-1.5 pr-6">
                     <span className={cn("text-[13px] font-semibold tracking-[-0.02em]", active ? "text-primary" : "text-foreground")}>
                       {label}
                     </span>
@@ -325,6 +346,10 @@ export default function SignupPage() {
               )
             })}
           </div>
+          <p className={cn("mt-3 text-xs text-muted-foreground", careerOfficeNote && "rounded-xl bg-secondary p-3 text-foreground")}>
+            Career office staff don&apos;t sign up here. Your CDC director sends you an invite, or you sign in with your campus
+            account on your university&apos;s page.
+          </p>
         </div>
 
         {error && (
@@ -350,7 +375,7 @@ export default function SignupPage() {
           loadingText="Connecting…"
         >
           <GoogleIcon />
-          Google - {ROLE_INFO[alumniIntent ? "alumni" : role].label}
+          Continue with Google as {ROLE_INFO[alumniIntent ? "alumni" : role].label.toLowerCase()}
         </Button>
 
         <div className="relative mb-4 flex items-center gap-3">
@@ -364,7 +389,7 @@ export default function SignupPage() {
             <Label htmlFor="signup-name">Full name <span className="text-destructive" aria-hidden>*</span></Label>
             <Input
               id="signup-name"
-              placeholder="Jane Smith"
+              placeholder="Ayesha Khan"
               value={fullName}
               onChange={(e) => { setFullName(e.target.value); clearFieldError("fullName") }}
               autoComplete="name"
@@ -422,7 +447,7 @@ export default function SignupPage() {
               <Input
                 id="signup-password"
                 type={showPassword ? "text" : "password"}
-                placeholder="Min. 6 characters"
+                placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
                 value={password}
                 onFocus={() => setShowPassword(true)}
                 onBlur={() => setShowPassword(false)}
@@ -441,6 +466,9 @@ export default function SignupPage() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </Button>
             </div>
+            {password.length === 0 && !fieldErrors.password ? (
+              <p className="pl-0.5 text-[11px] text-muted-foreground">{PASSWORD_HINT}</p>
+            ) : null}
             {password.length > 0 && (
               <div className="space-y-1">
                 <div className="flex gap-1">
@@ -449,7 +477,7 @@ export default function SignupPage() {
                   ))}
                 </div>
                 <p className="text-[10px] text-muted-foreground">
-                  {strength.score < 3 && "Use uppercase, numbers & symbols"}
+                  {strength.score < 3 && PASSWORD_HINT}
                   {strength.score >= 3 && (
                     <span className="text-foreground/80">{strength.label} password</span>
                   )}
@@ -487,12 +515,12 @@ export default function SignupPage() {
         </p>
         <p className="mt-4 text-center text-[10px] text-muted-foreground">
           By signing up you agree to our{" "}
-          <a href="#" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
+          <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
             Terms
           </a>{" "}
           and{" "}
-          <a href="#" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
-            Privacy
+          <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
+            Privacy Policy
           </a>
         </p>
       </div>

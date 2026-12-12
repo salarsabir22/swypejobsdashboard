@@ -1,8 +1,11 @@
 "use client"
 
+import { jobLiveForStudent } from "@/lib/jobs/moderation"
+
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
+import { publicStorageUrl } from "@/lib/storage/signed-url"
 import { SwipeCard } from "@/components/swipe/SwipeCard"
 import { JobCard } from "@/components/swipe/JobCard"
 import { ConfettiBurst } from "@/components/motion/ConfettiBurst"
@@ -19,6 +22,8 @@ import {
   useDiscoverKeys,
 } from "@/components/discover"
 import { MatchModal } from "@/components/match/MatchModal"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { ToastAction } from "@/components/ui/toast"
 import { recordJobView, notifyApplicationMilestone } from "@/lib/engagement"
 import {
   DEFAULT_RANKING_WEIGHTS,
@@ -46,8 +51,8 @@ import {
   FEED_CURATED,
   FEED_STORAGE_KEY,
   jobCuratedForCampus,
-  jobVisibleOnCampus,
   parseFeedMode,
+  pinCurated,
   reviewKey,
   sameCampus,
   type DiscoverFeedMode,
@@ -56,6 +61,8 @@ import {
 type LastSwipe = { job: Job; direction: SwipeDirection }
 
 const DECK_PAGE = 80
+
+const APPLY_CONSENT_KEY = "swypejobs:apply-consent"
 
 function swipeMemoryKey(userId: string) {
   return `swype-seen-job-ids:${userId}`
@@ -160,8 +167,10 @@ export function StudentDiscoverView({
   const [company, setCompany] = useState("")
   const [industry, setIndustry] = useState("")
   const [markets, setMarkets] = useState<string[]>([])
-  const [feedMode, setFeedMode] = useState<DiscoverFeedMode>(campusConnected ? FEED_CURATED : FEED_ALL)
+  const [feedMode, setFeedMode] = useState<DiscoverFeedMode>(FEED_ALL)
   const [matchOpen, setMatchOpen] = useState(false)
+  const [consentOpen, setConsentOpen] = useState(false)
+  const undoRef = useRef<() => void>(() => undefined)
   const [matchName, setMatchName] = useState("")
   const [matchHref, setMatchHref] = useState<string | null>(null)
   const [matchImage, setMatchImage] = useState<string | null>(null)
@@ -177,7 +186,7 @@ export function StudentDiscoverView({
     const wantOnsite = workModes.includes("onsite")
     const wantLocal = markets.includes("local")
     const wantInternational = markets.includes("international")
-    return allJobs.filter((job) => {
+    return pinCurated(allJobs).filter((job) => {
       if (jobTypes.length && !jobTypes.includes(job.job_type)) return false
       if (wantRemote || wantOnsite) {
         if (job.is_remote && !wantRemote) return false
@@ -361,7 +370,7 @@ export function StudentDiscoverView({
             .from("campus_job_reviews")
             .select("job_id, university, status")
             .eq("university", university)
-            .limit(200),
+            .limit(5000),
         ])
         for (const row of collectionRes.data || []) {
           const col = Array.isArray(row.job_collections) ? row.job_collections[0] : row.job_collections
@@ -404,8 +413,8 @@ export function StudentDiscoverView({
           (j) =>
             j.recruiter_profiles?.is_approved === true &&
             !blocked.has(j.recruiter_id) &&
-            // Disconnected students still see network jobs; partner-only campus posts stay gated.
-            jobVisibleOnCampus(j, campusConnected ? university : null, reviews)
+            // Only jobs this student's campus has approved (or platform-approved jobs) are shown.
+            jobLiveForStudent(j, campusConnected ? university : null, reviews)
         ),
         activeWeights,
       )
@@ -513,6 +522,11 @@ export function StudentDiscoverView({
         router.push(applyHref(job.id))
         return
       }
+      // First apply ever on this device: say plainly what the employer receives (QA UX-1).
+      if (direction === "right" && typeof window !== "undefined" && !window.localStorage.getItem(APPLY_CONSENT_KEY)) {
+        setConsentOpen(true)
+        return
+      }
       setSwiping(true)
       setPendingAction(direction)
       const supabase = createClient()
@@ -535,7 +549,16 @@ export function StudentDiscoverView({
 
       if (direction === "right") {
         setSessionApplied((n) => n + 1)
-        toast({ title: "Applied", description: `${job.title} — they can see your profile.` })
+        toast({
+          title: "Applied",
+          description: `${job.title} — they can see your profile.`,
+          duration: 5000,
+          action: (
+            <ToastAction altText="Undo apply" onClick={() => undoRef.current()}>
+              Undo
+            </ToastAction>
+          ),
+        })
         void notifyApplicationMilestone(supabase, {
           jobId: job.id,
           recruiterId: job.recruiter_id,
@@ -550,14 +573,14 @@ export function StudentDiscoverView({
         if (match?.id) {
           setMatchName(job.recruiter_profiles?.company_name || "the team")
           setMatchHref(conversationHref(match))
-          setMatchImage(job.recruiter_profiles?.logo_url ?? null)
+          setMatchImage(publicStorageUrl(supabase, "logos", job.recruiter_profiles?.logo_url))
           setMatchOpen(true)
           setCelebrate(true)
           setTimeout(() => setCelebrate(false), 1200)
         }
       } else if (direction === "saved") {
         setSessionSaved((n) => n + 1)
-        toast({ title: "Saved", description: "Open Saved roles anytime to apply." })
+        toast({ title: "Saved", description: "Open Saved jobs anytime to apply." })
       } else {
         setSessionPassed((n) => n + 1)
       }
@@ -606,6 +629,9 @@ export function StudentDiscoverView({
       setSwiping(false)
     }, 100)
   }, [swiping, lastSwipe, userId, toast, currentIndex])
+  useEffect(() => {
+    undoRef.current = () => void handleUndo()
+  }, [handleUndo])
 
   const currentReasons = currentJob
     ? whyThisJob({
@@ -897,7 +923,7 @@ export function StudentDiscoverView({
             <ConfettiBurst show={celebrate} />
             <div className="relative min-h-0 w-full max-w-[26rem] flex-1 overflow-hidden max-lg:max-w-none lg:max-w-none">
               {nextJob ? (
-                <div className="pointer-events-none absolute inset-0 -translate-y-3 scale-[0.96] overflow-hidden rounded-3xl opacity-50">
+                <div aria-hidden="true" inert className="pointer-events-none absolute inset-0 -translate-y-3 scale-[0.96] overflow-hidden rounded-3xl opacity-50">
                   <JobCard
                     job={nextJob}
                     studentSkills={skills}
@@ -1003,6 +1029,18 @@ export function StudentDiscoverView({
         imageContain
         selfImageUrl={selfImageUrl}
         selfName={selfName}
+      />
+      <ConfirmDialog
+        open={consentOpen}
+        onOpenChange={setConsentOpen}
+        title="Your profile and CV go to the employer"
+        description={`Applying shares your profile, CV and any answers with ${currentJob?.recruiter_profiles?.company_name || "this employer"}. Your career office can also see your applications. You can undo an apply for a few seconds afterwards.`}
+        confirmLabel="Apply"
+        onConfirm={() => {
+          window.localStorage.setItem(APPLY_CONSENT_KEY, new Date().toISOString())
+          setConsentOpen(false)
+          void handleSwipe("right")
+        }}
       />
     </>
   )

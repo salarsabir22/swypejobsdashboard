@@ -17,6 +17,7 @@ import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { formatPkDateTime } from "@/lib/datetime"
 
 export const dynamic = "force-dynamic"
 
@@ -152,7 +153,7 @@ export default async function StudentCareerOfficePage() {
                   {row.kind ? <StatusBadge value={row.kind} /> : null}
                   <p className="font-medium">{row.title}</p>
                   <p className="text-sm text-muted-foreground">
-                    {[row.location, row.starts_at ? new Date(row.starts_at).toLocaleString() : null]
+                    {[row.location, row.starts_at ? formatPkDateTime(row.starts_at) : null]
                       .filter(Boolean)
                       .join(" · ") || "Date to be announced"}
                   </p>

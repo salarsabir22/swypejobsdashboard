@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { pkDayBounds } from "@/lib/datetime"
 import { requireCampusCapabilityApi } from "@/lib/campus/staff-api"
 import { sameCampus } from "@/lib/jobs/curation"
 import { interviewFormatFromNote, interviewFormatLabel } from "@/lib/hiring/interview-invite"
@@ -22,20 +23,7 @@ type MatchRow = {
 }
 
 function dayBounds(isoDay?: string | null) {
-  const base = isoDay ? new Date(`${isoDay}T12:00:00`) : new Date()
-  if (Number.isNaN(base.getTime())) {
-    const now = new Date()
-    const start = new Date(now)
-    start.setHours(0, 0, 0, 0)
-    const end = new Date(now)
-    end.setHours(23, 59, 59, 999)
-    return { start, end, label: now.toISOString().slice(0, 10) }
-  }
-  const start = new Date(base)
-  start.setHours(0, 0, 0, 0)
-  const end = new Date(base)
-  end.setHours(23, 59, 59, 999)
-  return { start, end, label: start.toISOString().slice(0, 10) }
+  return pkDayBounds(isoDay)
 }
 
 export async function GET(request: Request) {

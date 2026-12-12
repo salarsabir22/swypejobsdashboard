@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
   const { data: student, error: studentErr } = await staff.admin
     .from("student_profiles")
-    .select("id, university, degree, graduation_year, is_alumni")
+    .select("*")
     .eq("id", studentId)
     .maybeSingle()
 

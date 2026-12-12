@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { formatPkDateTime } from "@/lib/datetime"
 import { requireCampusCapabilityApi } from "@/lib/campus/staff-api"
 import {
   APPOINTMENT_COLUMNS,
@@ -6,13 +7,29 @@ import {
   appointmentTopic,
   appointmentWriteStatus,
   toAppointmentView,
+  appointmentState,
+  appointmentUiStatus,
   type AppointmentRecord,
 } from "@/lib/campus/appointments"
 import { createCalendarEvent } from "@/lib/hiring/google-calendar"
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { sameCampus } from "@/lib/jobs/curation"
 
 export const runtime = "nodejs"
 
 const STATUSES = ["confirmed", "completed", "cancelled", "no_show"] as const
+
+/** Staff at this campus who can take advising sessions (QA FEAT-6 advisor assignment). */
+async function campusAdvisors(admin: SupabaseClient, university: string | null) {
+  if (!university) return [] as Array<{ id: string; name: string }>
+  const { data } = await admin.from("campus_staff").select("user_id, university").limit(500)
+  const ids = [...new Set((data || []).filter((row) => sameCampus(row.university, university)).map((row) => row.user_id as string))]
+  if (!ids.length) return []
+  const { data: profiles } = await admin.from("profiles").select("id, full_name").in("id", ids)
+  return (profiles || [])
+    .map((p) => ({ id: p.id as string, name: (p.full_name as string | null)?.trim() || "Staff member" }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
 
 export async function GET() {
   const staff = await requireCampusCapabilityApi("view_advising")
@@ -26,13 +43,19 @@ export async function GET() {
   const { data, error } = await query
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   const rows = (data || []) as AppointmentRecord[]
-  const ids = [...new Set(rows.map((row) => row.student_id).filter(Boolean))] as string[]
+  const advisors = await campusAdvisors(staff.admin, staff.university)
+  const ids = [
+    ...new Set([...rows.map((row) => row.student_id), ...rows.map((row) => row.advisor_id)].filter(Boolean)),
+  ] as string[]
   const { data: profiles } = ids.length ? await staff.admin.from("profiles").select("id, full_name").in("id", ids) : { data: [] }
   const names = new Map((profiles || []).map((p) => [p.id, p.full_name]))
   return NextResponse.json({
+    me: staff.user.id,
+    advisors,
     appointments: rows.map((row) => ({
       ...toAppointmentView(row),
       student_name: names.get(row.student_id || "") || "Student",
+      advisor_name: row.advisor_id ? names.get(row.advisor_id) || "Advisor" : null,
     })),
   })
 }
@@ -41,8 +64,9 @@ export async function PATCH(request: Request) {
   const staff = await requireCampusCapabilityApi("mutate")
   if ("error" in staff) return staff.error
 
-  const body = (await request.json().catch(() => null)) as { id?: string; status?: string } | null
-  if (!body?.id || !STATUSES.includes(body.status as (typeof STATUSES)[number])) {
+  const body = (await request.json().catch(() => null)) as { id?: string; status?: string; advisorId?: string } | null
+  const reassign = Boolean(body?.id && !body?.status && body?.advisorId)
+  if (!body?.id || (!reassign && !STATUSES.includes(body.status as (typeof STATUSES)[number]))) {
     return NextResponse.json({ error: "id and status are required." }, { status: 400 })
   }
   const { data: existing } = await staff.admin
@@ -55,10 +79,46 @@ export async function PATCH(request: Request) {
   if (staff.university && row.university !== staff.university) {
     return NextResponse.json({ error: "Not found." }, { status: 404 })
   }
+  // Advisor must be staff at the session's campus.
+  let advisorId = row.advisor_id || staff.user.id
+  if (body.advisorId) {
+    const advisors = await campusAdvisors(staff.admin, row.university)
+    if (!advisors.some((a) => a.id === body.advisorId)) {
+      return NextResponse.json({ error: "Pick an advisor from this campus’s career office." }, { status: 400 })
+    }
+    advisorId = body.advisorId
+  }
+
+  if (reassign) {
+    const ui = appointmentState(appointmentUiStatus(row.status, row.advisor_id), row.starts_at)
+    if (ui.display !== "confirmed") {
+      return NextResponse.json({ error: "Only upcoming confirmed sessions can be reassigned." }, { status: 409 })
+    }
+    if (advisorId === row.advisor_id) return NextResponse.json({ ok: true })
+    const { error } = await staff.admin.from("campus_appointments").update({ advisor_id: advisorId }).eq("id", row.id)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (advisorId !== staff.user.id) {
+      await staff.admin.from("notifications").insert({
+        user_id: advisorId,
+        type: "appointment",
+        title: "Advising session assigned to you",
+        body: `${appointmentTopic(row.kind)} · ${row.starts_at ? formatPkDateTime(row.starts_at) : "time to be set"}`,
+        data: { appointment_id: row.id, href: "/campus/appointments" },
+      })
+    }
+    return NextResponse.json({ ok: true })
+  }
+
+  // Server-side guard for the status machine: e.g. no Confirm on a finished session (QA FEAT-6).
+  const allowed = appointmentState(appointmentUiStatus(row.status, row.advisor_id), row.starts_at).actions as string[]
+  if (!allowed.includes(body.status as string)) {
+    return NextResponse.json({ error: "That action isn’t available for this session any more. Refresh to see its current status." }, { status: 409 })
+  }
   const nextStatus = appointmentWriteStatus(body.status as (typeof STATUSES)[number])
   const { error } = await staff.admin
     .from("campus_appointments")
-    .update({ status: nextStatus, advisor_id: staff.user.id })
+    // Keep the assigned advisor when someone else records the outcome; confirm assigns.
+    .update({ status: nextStatus, advisor_id: advisorId })
     .eq("id", body.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   let calendar: { added: boolean; meetLink: string | null; error?: string } = { added: false, meetLink: null }
@@ -71,7 +131,7 @@ export async function PATCH(request: Request) {
           staff.admin.from("profiles").select("full_name").eq("id", row.student_id).maybeSingle(),
         ])
         const result = await createCalendarEvent({
-          recruiterId: staff.user.id,
+          recruiterId: advisorId,
           title: `CDC advising · ${appointmentTopic(row.kind)} · ${student?.full_name || "Student"}`,
           start: row.starts_at,
           description: [appointmentNote(row.kind), "Booked through SwypeJobs CDC advising."].filter(Boolean).join(" · "),

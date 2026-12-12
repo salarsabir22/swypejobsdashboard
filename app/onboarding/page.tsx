@@ -46,6 +46,7 @@ import type { UserRole } from "@/types"
 import { GENDER_OPTIONS, normalizeGender } from "@/lib/profile/requirements-options"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -1128,6 +1129,7 @@ function OnboardingGuidancePanel({
 export default function OnboardingPage() {
   const [role, setRole] = useState<UserRole | null>(null)
   const [step, setStep] = useState(0)
+  const [leaveOpen, setLeaveOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [stepError, setStepError] = useState<string | null>(null)
@@ -1289,7 +1291,7 @@ export default function OnboardingPage() {
 
       let studentRes = await supabase
         .from("student_profiles")
-        .select("university, degree, graduation_year, institution_type, still_enrolled, current_semester, cgpa, is_alumni, mentorship_opt_in, college, campus_student_id, skills, preferred_job_categories, linkedin_url, github_url, portfolio_url, resume_url, work_history, projects, certifications")
+        .select("*")
         .eq("id", user.id)
         .maybeSingle()
       if (studentRes.error) {
@@ -1882,6 +1884,8 @@ export default function OnboardingPage() {
         } catch (error) {
           console.error("Could not clear the completed student onboarding draft.", error)
         }
+        // Once setup is finished, later edits can never send the student back here.
+        await supabase.auth.updateUser({ data: { onboarding_completed_at: new Date().toISOString() } }).catch(() => undefined)
         window.location.href = "/dashboard"
       } else if (role === "recruiter") {
         const recruiterData: Record<string, unknown> = {
@@ -1967,6 +1971,20 @@ export default function OnboardingPage() {
       <div className="pointer-events-none absolute right-0 top-0 h-[600px] w-[600px] rounded-full bg-muted opacity-[0.35] blur-[160px]" />
       <div className="pointer-events-none absolute bottom-0 left-0 h-[400px] w-[400px] rounded-full bg-muted opacity-[0.25] blur-[120px]" />
 
+      <ConfirmDialog
+        open={leaveOpen}
+        onOpenChange={setLeaveOpen}
+        title="Leave setup for now?"
+        description="What you've entered is kept. You can finish your profile any time from Me."
+        confirmLabel="Save and leave"
+        cancelLabel="Keep going"
+        onConfirm={async () => {
+          const supabase = createClient()
+          await supabase.auth.updateUser({ data: { onboarding_deferred_at: new Date().toISOString() } }).catch(() => undefined)
+          window.location.href = "/dashboard"
+        }}
+      />
+
       {/* ── Top bar ── */}
       <header className="relative z-10 flex items-center justify-between gap-4 border-b border-border bg-card/90 px-4 py-3.5 backdrop-blur-md sm:px-6">
         <Link
@@ -1974,7 +1992,8 @@ export default function OnboardingPage() {
           aria-label="swypejobs home"
           className="min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={(event) => {
-            if (!window.confirm("Leave setup? Your progress is saved")) event.preventDefault()
+            event.preventDefault()
+            setLeaveOpen(true)
           }}
         >
           <span className="font-heading text-base font-semibold tracking-tight text-foreground">swypejobs</span>

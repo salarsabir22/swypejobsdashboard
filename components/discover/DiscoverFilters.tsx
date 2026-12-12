@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, startTransition } from "react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { Check, ChevronDown, ChevronUp, Minus, SlidersHorizontal, X } from "lucide-react"
@@ -94,6 +94,55 @@ function clearField(field: DiscoverFilterField) {
 
 function toggleMultiValue(values: string[], option: string) {
   return values.includes(option) ? values.filter((value) => value !== option) : [...values, option]
+}
+
+/**
+ * Text filters keep their own draft so typing never waits on the deck re-filtering
+ * (QA UX-3: "Brand Manager" typed fast became "Brand Man"). The parent gets the value
+ * after a short pause; an outside change (e.g. Clear all) still resets the box.
+ */
+function useDraftText(value: string, onChange: (next: string) => void, delay = 200) {
+  const [draft, setDraft] = useState(value)
+  const [synced, setSynced] = useState(value)
+  const [pushed, setPushed] = useState(value)
+  if (value !== synced) {
+    setSynced(value)
+    if (value !== pushed) setDraft(value)
+  }
+  useEffect(() => {
+    if (draft === value) return
+    const timer = window.setTimeout(() => {
+      setPushed(draft)
+      startTransition(() => onChange(draft))
+    }, delay)
+    return () => window.clearTimeout(timer)
+    // onChange identity changes every parent render; the draft is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, delay])
+  return [draft, setDraft] as const
+}
+
+function DraftInput({
+  field,
+  id,
+  className,
+}: {
+  field: Extract<DiscoverFilterField, { kind: "text" }>
+  id?: string
+  className?: string
+}) {
+  const [draft, setDraft] = useDraftText(field.value, field.onChange)
+  return (
+    <Input
+      id={id}
+      className={className}
+      placeholder={field.placeholder}
+      value={draft}
+      inputMode={field.inputMode}
+      aria-label={field.label}
+      onChange={(e) => setDraft(e.target.value)}
+    />
+  )
 }
 
 function useTypewriter(phrases: string[], enabled: boolean) {
@@ -286,14 +335,10 @@ function FieldControl({
   }
 
   return (
-    <Input
+    <DraftInput
+      field={field}
       id={id}
       className={cn(compact ? "h-9 rounded-full bg-card" : "h-10 rounded-xl bg-background")}
-      placeholder={field.placeholder}
-      value={field.value}
-      inputMode={field.inputMode}
-      aria-label={field.label}
-      onChange={(e) => field.onChange(e.target.value)}
     />
   )
 }
@@ -362,7 +407,8 @@ function DiscoverSearchBar({
   hints: string[]
 }) {
   const [focused, setFocused] = useState(false)
-  const showHint = !focused && field.value.trim().length === 0
+  const [draft, setDraft] = useDraftText(field.value, field.onChange)
+  const showHint = !focused && draft.trim().length === 0
   const { text, caret } = useTypewriter(hints, showHint)
 
   return (
@@ -373,8 +419,8 @@ function DiscoverSearchBar({
         className="h-11 overflow-hidden rounded-full border border-input bg-white shadow-sm"
       >
         <CommandInput
-          value={field.value}
-          onValueChange={field.onChange}
+          value={draft}
+          onValueChange={setDraft}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           aria-label={field.label}

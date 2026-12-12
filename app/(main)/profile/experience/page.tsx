@@ -12,7 +12,7 @@ export default async function ProfileExperiencePage() {
 
   const [{ data: profile }, studentRes] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
-    supabase.from("student_profiles").select("work_history, projects, certifications").eq("id", user.id).maybeSingle(),
+    supabase.from("student_profiles").select("*").eq("id", user.id).maybeSingle(),
   ])
   if (profile?.role !== "student") redirect("/profile")
 

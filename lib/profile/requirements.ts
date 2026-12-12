@@ -14,13 +14,33 @@ import { normalizeGender, type GenderId } from "@/lib/profile/requirements-optio
 
 export { GENDER_OPTIONS, normalizeGender, type GenderId } from "@/lib/profile/requirements-options"
 
-export type StudentRequirements = { hasCv: boolean; gender: GenderId | null; missing: ("cv" | "gender")[] }
+export type ApplyGap = "cv" | "gender" | "education" | "skills"
+
+export type StudentRequirements = {
+  hasCv: boolean
+  gender: GenderId | null
+  /** Hard requirements shown in the global banner (CV + gender). */
+  missing: ("cv" | "gender")[]
+  /** Minimum profile before applying (QA UX-1): the above plus education and 3 skills. */
+  applyMissing: ApplyGap[]
+}
+
+/** Skills an employer needs to see before a student can apply. */
+export const MIN_APPLY_SKILLS = 3
+
+export const APPLY_GAP_LABEL: Record<ApplyGap, string> = {
+  cv: "Upload a CV",
+  gender: "Add your gender",
+  education: "Add your university and degree",
+  skills: `Add at least ${MIN_APPLY_SKILLS} skills`,
+}
 
 export async function readStudentRequirements(admin: SupabaseClient, userId: string): Promise<StudentRequirements> {
-  const [cvRes, genderRes, demoRes] = await Promise.all([
+  const [cvRes, genderRes, demoRes, eduRes] = await Promise.all([
     admin.from("student_profiles").select("resume_url, resume_document").eq("id", userId).maybeSingle(),
     admin.from("student_profiles").select("gender").eq("id", userId).maybeSingle(),
     admin.from("campus_demographics").select("gender").eq("student_id", userId).maybeSingle(),
+    admin.from("student_profiles").select("university, degree, skills").eq("id", userId).maybeSingle(),
   ])
   const cvRow = (cvRes.data || {}) as { resume_url?: string | null; resume_document?: unknown }
   const hasCv = Boolean(cvRow.resume_url?.trim()) || parseResumeLibrary(cvRow.resume_document).length > 0
@@ -30,7 +50,16 @@ export async function readStudentRequirements(admin: SupabaseClient, userId: str
   const missing: StudentRequirements["missing"] = []
   if (!hasCv) missing.push("cv")
   if (!gender) missing.push("gender")
-  return { hasCv, gender, missing }
+
+  const edu = (eduRes.data || {}) as { university?: string | null; degree?: string | null; skills?: unknown }
+  const skills = Array.isArray(edu.skills) ? edu.skills.filter((x) => typeof x === "string" && x.trim()) : []
+  const applyMissing: ApplyGap[] = [...missing]
+  // If the select itself failed we can't judge, so don't block on it.
+  if (!eduRes.error) {
+    if (!edu.university?.trim() || !edu.degree?.trim()) applyMissing.push("education")
+    if (skills.length < MIN_APPLY_SKILLS) applyMissing.push("skills")
+  }
+  return { hasCv, gender, missing, applyMissing }
 }
 
 export async function saveStudentGender(admin: SupabaseClient, userId: string, gender: GenderId) {

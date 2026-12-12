@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { toExcel, toPdf } from "@/lib/export/formats"
+import { toPdf } from "@/lib/export/formats"
+import { toXlsx, XLSX_MIME } from "@/lib/export/xlsx"
 import { readCampusAccess } from "@/lib/campus/access"
 import { canCampus } from "@/lib/campus/rbac"
 import { buildAccreditation, type AccreditationTemplate } from "@/lib/reports/accreditation"
@@ -62,11 +63,11 @@ export async function GET(request: Request) {
         },
       })
     }
-    return new NextResponse(toExcel(report.sheets), {
+    return new NextResponse(Buffer.from(toXlsx(report.sheets)), {
       status: 200,
       headers: {
-        "Content-Type": "application/vnd.ms-excel; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${filename}.xls"`,
+        "Content-Type": XLSX_MIME,
+        "Content-Disposition": `attachment; filename="${filename}.xlsx"`,
         "Cache-Control": "no-store",
       },
     })

@@ -474,6 +474,36 @@ export async function mergeSsoAccounts(input: {
   }
 }
 
+/** Dry run for strict roster sync: who would be deprovisioned, without changing anything. */
+export async function previewRosterDeprovision(entries: Array<{ email?: string; subject?: string }>) {
+  const emails = new Set(entries.map((e) => e.email?.trim().toLowerCase()).filter(Boolean) as string[])
+  const subjects = new Set(entries.map((e) => e.subject?.trim()).filter(Boolean) as string[])
+  const listed = await listCampusIdentities()
+  const missing = listed.rows.filter(
+    (row) =>
+      row.status !== "deprovisioned" &&
+      !subjects.has(row.subject) &&
+      !(row.email && emails.has(row.email.toLowerCase()))
+  )
+  return { count: missing.length, sample: missing.slice(0, 10).map((row) => row.email || row.user_id) }
+}
+
+/** Who a merge would keep and disable, so the Super Admin can check before acting. */
+export async function previewMerge(keepUserId: string, absorbUserId: string) {
+  const client = admin()
+  const [keep, absorb] = await Promise.all([
+    client.auth.admin.getUserById(keepUserId),
+    client.auth.admin.getUserById(absorbUserId),
+  ])
+  const { data: profiles } = await client.from("profiles").select("id, full_name, role").in("id", [keepUserId, absorbUserId])
+  const byId = new Map((profiles || []).map((p) => [p.id as string, p as { full_name: string | null; role: string | null }]))
+  const shape = (id: string, email: string | undefined) =>
+    email || byId.has(id)
+      ? { id, email: email || null, name: byId.get(id)?.full_name || null, role: byId.get(id)?.role || null }
+      : null
+  return { keep: shape(keepUserId, keep.data.user?.email), absorb: shape(absorbUserId, absorb.data.user?.email) }
+}
+
 export async function syncRoster(entries: Array<{
   email?: string
   subject?: string

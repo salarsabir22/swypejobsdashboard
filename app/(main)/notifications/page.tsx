@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import type { Notification } from "@/types"
-import { formatTime } from "@/lib/utils"
+import { formatStamp } from "@/lib/utils"
 import { resolveNotificationPath } from "@/lib/chat-navigation"
 import { CheckCircle, XCircle } from "lucide-react"
 import { PushOptIn } from "@/components/nav/PushOptIn"
@@ -67,7 +67,7 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-semibold text-foreground sm:text-[2.25rem]">Pings</h1>
+        <h1 className="font-heading text-2xl font-semibold text-foreground sm:text-[2.25rem]">Notifications</h1>
         <p className="mt-1 font-body text-sm text-muted-foreground">
           {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
           {" · "}
@@ -106,7 +106,7 @@ export default function NotificationsPage() {
                   {n.body && (
                     <p className="mt-1 line-clamp-2 font-body text-xs leading-relaxed text-muted-foreground">{n.body}</p>
                   )}
-                  <p className="mt-2 font-data text-[10px] text-muted-foreground">{formatTime(n.created_at)}</p>
+                  <p className="mt-2 font-data text-[10px] text-muted-foreground">{formatStamp(n.created_at)}</p>
                 </div>
                 {!n.is_read ? (
                   <CheckCircle className="h-4 w-4 shrink-0 text-primary" />

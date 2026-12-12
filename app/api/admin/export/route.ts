@@ -2,7 +2,8 @@ import { NextResponse } from "next/server"
 import { requireAdminApi, writeAudit } from "@/lib/admin/api-auth"
 import { canAccessModule } from "@/lib/admin/modules"
 import { buildExport, EXPORT_MODULE, isExportDataset, parseDateParam, toCsv, type ExportFormat } from "@/lib/admin/export"
-import { toExcel, toPdf } from "@/lib/export/formats"
+import { toPdf } from "@/lib/export/formats"
+import { toXlsx, XLSX_MIME } from "@/lib/export/xlsx"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
   }
 
   const formatParam = url.searchParams.get("format") || "csv"
-  const format: ExportFormat = formatParam === "xls" || formatParam === "pdf" ? formatParam : "csv"
+  const format: ExportFormat = formatParam === "xls" || formatParam === "xlsx" ? "xls" : formatParam === "pdf" ? "pdf" : "csv"
 
   const from = parseDateParam(url.searchParams.get("from"))
   const to = parseDateParam(url.searchParams.get("to"))
@@ -47,11 +48,11 @@ export async function GET(request: Request) {
     const sheet = [{ name: dataset, columns: result.columns, rows: result.rows }]
     const base = result.filename.replace(/\.csv$/, "")
     if (format === "xls") {
-      return new NextResponse(toExcel(sheet), {
+      return new NextResponse(Buffer.from(toXlsx(sheet)), {
         status: 200,
         headers: {
-          "Content-Type": "application/vnd.ms-excel; charset=utf-8",
-          "Content-Disposition": `attachment; filename="${base}.xls"`,
+          "Content-Type": XLSX_MIME,
+          "Content-Disposition": `attachment; filename="${base}.xlsx"`,
           "Cache-Control": "no-store",
           "X-Export-Rows": String(result.rows.length),
         },

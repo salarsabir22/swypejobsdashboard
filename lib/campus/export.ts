@@ -1,6 +1,8 @@
 import { sourceLabel, fmtPct, fmtNum } from "@/lib/campus/format"
 import type { CampusSnapshot, CountRow, SourcedNumber } from "@/lib/campus/types"
 import type { PdfHero, Sheet } from "@/lib/export/formats"
+import { fmtSmallCell } from "@/lib/campus/privacy"
+import { pkDayKey } from "@/lib/datetime"
 
 export const CAMPUS_EXPORT_DATASETS = [
   "overview",
@@ -74,9 +76,16 @@ export type CampusExportResult = {
   sheets: Sheet[]
 }
 
+/** Short readable campus name for filenames: "IoBM" instead of a cut-off "IoBM-Ka". */
+function campusFileSlug(campus: string) {
+  const acronym = campus.match(/\(([A-Za-z]{2,10})\)/)?.[1]
+  const base = acronym || campus.split(",")[0]
+  return base.replace(/[^\w]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "campus"
+}
+
 export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExportDataset): CampusExportResult {
   const campus = snapshot.access.university || "All campuses"
-  const stamp = new Date().toISOString().slice(0, 10)
+  const stamp = pkDayKey()
   const kpis = snapshot.kpis
   const engagement = snapshot.engagement
   const market = snapshot.market
@@ -86,7 +95,7 @@ export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExpor
   const org = "IoBM Career Development Center"
   const rangeLabel = snapshot.period?.label || "1 month"
   const subtitle = `${campus} · ${rangeLabel} · ${stamp}`
-  const filename = `${dataset}_${snapshot.period?.id || "month"}_${campus.replace(/[^\w]+/g, "-").slice(0, 40)}_${stamp}`
+  const filename = `${dataset}_${snapshot.period?.id || "month"}_${campusFileSlug(campus)}_${stamp}`
 
   const keep = (items: Sheet[]) => items.filter((item) => item.rows.length > 0)
 
@@ -375,7 +384,7 @@ export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExpor
         hint: kpis.equityGapFlag.detail,
       },
       notes: [
-        "FERPA-gated. Only consented demographic records are shown.",
+        "Consent-based: only records students agreed to share are used (PECA 2016; draft Personal Data Protection Bill). Groups under 5 are hidden.",
         "Views of equity data are written to the campus audit log.",
         equity.available
           ? `${equity.consented} students have a consented demographic file.`
@@ -386,14 +395,12 @@ export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExpor
           { metric: "Gap flag", value: kpis.equityGapFlag.flagged ? "On" : "Clear", sample_n: equity.consented, source: sourceLabel(kpis.equityGapFlag.source), note: kpis.equityGapFlag.detail },
           { metric: "Consented records", value: equity.consented, sample_n: equity.consented, source: "Self-reported", note: "" },
           sourced("First-gen placement", equity.firstGenPlacement),
-          { metric: "International (consented)", value: equity.international.n, sample_n: equity.consented, source: "Self-reported", note: `${equity.international.cptOpt} CPT/OPT` },
-          { metric: "Veterans", value: equity.veteran, sample_n: equity.consented, source: "Self-reported", note: "" },
-          { metric: "Transfer students", value: equity.transfer, sample_n: equity.consented, source: "Self-reported", note: "" },
+          { metric: "International (consented)", value: fmtSmallCell(equity.international.n), sample_n: equity.consented, source: "Self-reported", note: "" },
+          { metric: "Transfer students", value: fmtSmallCell(equity.transfer), sample_n: equity.consented, source: "Self-reported", note: "" },
         ]),
         counts("Gender", equity.byGender, "gender", "students"),
-        counts("Race / ethnicity", equity.byRace, "group", "students"),
         counts("Disability disclosure", equity.byDisability, "status", "students"),
-        counts("Pell / low-income", equity.byIncome, "status", "students"),
+        counts("Need-based aid / low-income", equity.byIncome, "status", "students"),
         sheet(
           "Gap flags",
           equity.gaps.map((row) => ({ label: row.label, delta: row.delta }))

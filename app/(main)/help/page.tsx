@@ -17,7 +17,7 @@ export default function HelpPage() {
       <DashboardPageHeader
         eyebrow="Support"
         title="Help"
-        description="The fastest path for each common task. Feed and Community stay as they are — Discover is the source of truth for job cards."
+        description="The fastest path for each common task."
       />
       <ul className="space-y-3">
         {TASKS.map((task) => (

@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { ReportBlockMenu } from "@/components/moderation/ReportBlockMenu"
 import { FeedMedia } from "./FeedMedia"
 import { FeedReactButton } from "./FeedReactButton"
@@ -124,6 +125,7 @@ function FeedComment({
   onDelete: () => void
 }) {
   const [editing, setEditing] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [draft, setDraft] = useState(comment.body)
   const [saving, setSaving] = useState(false)
   const commenter = one(comment.profiles)
@@ -163,6 +165,7 @@ function FeedComment({
               </span>
             </div>
             {canAct && !editing ? (
+              <>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -189,15 +192,22 @@ function FeedComment({
                   ) : null}
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
-                    onSelect={() => {
-                      if (window.confirm("Delete this comment?")) onDelete()
-                    }}
+                    onSelect={() => setConfirmDelete(true)}
                   >
                     <Trash2 />
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+              <ConfirmDialog
+                open={confirmDelete}
+                onOpenChange={setConfirmDelete}
+                title="Delete this comment?"
+                confirmLabel="Delete"
+                destructive
+                onConfirm={() => onDelete()}
+              />
+              </>
             ) : null}
           </div>
           {editing ? (
@@ -299,6 +309,7 @@ export function FeedPostCard({
   const [lightbox, setLightbox] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [editingPost, setEditingPost] = useState(false)
+  const [confirmDeletePost, setConfirmDeletePost] = useState(false)
   const [postDraft, setPostDraft] = useState(post.body)
   const [savingPost, setSavingPost] = useState(false)
   const author = one(post.profiles)
@@ -375,6 +386,7 @@ export function FeedPostCard({
                 </p>
               </div>
               {own ? (
+                <>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-full" aria-label="Post actions">
@@ -394,15 +406,23 @@ export function FeedPostCard({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive"
-                      onSelect={() => {
-                        if (window.confirm("Delete this post? This can’t be undone.")) onDelete()
-                      }}
+                      onSelect={() => setConfirmDeletePost(true)}
                     >
                       <Trash2 />
                       Delete post
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                <ConfirmDialog
+                  open={confirmDeletePost}
+                  onOpenChange={setConfirmDeletePost}
+                  title="Delete this post?"
+                  description="This can’t be undone."
+                  confirmLabel="Delete post"
+                  destructive
+                  onConfirm={() => onDelete()}
+                />
+                </>
               ) : (
                 <ReportBlockMenu
                   currentUserId={currentUser.id}

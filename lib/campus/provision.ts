@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { selfAssignableStaffRole } from "@/lib/sso/iobm"
+import { IOBM_UNIVERSITY_NAME, isIobmCampusEmail, selfAssignableStaffRole } from "@/lib/sso/iobm"
 
 async function writeStaff(
   client: SupabaseClient,
@@ -36,6 +36,19 @@ export async function provisionUniversityAccount(input: {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return { ok: false, message: "Sign in first." }
+
+  // Career office access is never open self-signup. The only self-serve path is a verified
+  // campus email for a campus we host; everyone else is invited by the CDC Super Admin.
+  if (!isIobmCampusEmail(user.email) || !user.email_confirmed_at) {
+    return {
+      ok: false,
+      message: "Career office accounts are created by invitation. Ask your CDC director to invite you.",
+    }
+  }
+  const knownCampus = university === IOBM_UNIVERSITY_NAME
+  if (!knownCampus) {
+    return { ok: false, message: "Choose your university from the list." }
+  }
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
   if (profile?.role === "admin" || profile?.role === "recruiter") {

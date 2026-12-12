@@ -14,7 +14,7 @@ describe("postAuthRedirect", () => {
 })
 
 describe("studentCompleteness", () => {
-  it("uses the same 67% completion result and points to the first incomplete item", () => {
+  it("weights real fields and points to the first incomplete item", () => {
     const result = studentCompleteness({
       avatar: "avatar.png",
       bio: "Student bio",
@@ -27,7 +27,21 @@ describe("studentCompleteness", () => {
       projects: false,
     })
 
-    expect(result.percent).toBe(67)
-    expect(result.items.find((item) => !item.done)?.href).toBe("/profile/details#links")
+    expect(result.percent).toBe(75)
+    expect(result.items.find((item) => !item.done)?.href).toBe("/profile/experience")
+  })
+
+  it("reaches 100% without the optional video and project, and counts a CV library entry", () => {
+    const result = studentCompleteness({
+      avatar: "a.png",
+      bio: "Bio",
+      university: "IoBM",
+      skills: ["Excel", "Sales", "Marketing"],
+      resume: null,
+      hasResumeDocument: true,
+      linkedin: "https://linkedin.com/in/x",
+      experience: true,
+    })
+    expect(result.percent).toBe(100)
   })
 })

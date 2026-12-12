@@ -18,6 +18,34 @@ const DAY_END_HOUR = Number(process.env.ADVISING_DAY_END_HOUR || 17)
 /** Students can't book closer than this to now. */
 const LEAD_MINUTES = 120
 
+function hourLabel(hour: number) {
+  const h = ((hour + 11) % 12) + 1
+  return `${h} ${hour < 12 ? "am" : "pm"}`
+}
+
+/** Human label for the CDC's bookable hours, e.g. "Mon–Fri, 9 am – 5 pm (Pakistan time)". */
+export const ADVISING_HOURS_LABEL = `Mon–Fri, ${hourLabel(DAY_START_HOUR)} – ${hourLabel(DAY_END_HOUR)}${
+  ADVISING_TIMEZONE === "Asia/Karachi" ? " (Pakistan time)" : ` (${ADVISING_TIMEZONE})`
+}`
+
+/**
+ * Whether a requested start fits CDC hours: a weekday, a full session before closing,
+ * and at least the booking lead time from now (QA FEAT-6).
+ */
+export function checkAdvisingTime(start: Date, now = Date.now(), tz = ADVISING_TIMEZONE): { ok: true } | { ok: false; error: string } {
+  if (start.getTime() < now + LEAD_MINUTES * 60_000) {
+    return { ok: false, error: `Book at least ${LEAD_MINUTES / 60} hours ahead.` }
+  }
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(start)
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || ""
+  const weekday = get("weekday")
+  const minutes = Number(get("hour")) * 60 + Number(get("minute"))
+  if (weekday === "Sat" || weekday === "Sun" || minutes < DAY_START_HOUR * 60 || minutes + SLOT_MINUTES > DAY_END_HOUR * 60) {
+    return { ok: false, error: `Pick a time within CDC hours: ${ADVISING_HOURS_LABEL}.` }
+  }
+  return { ok: true }
+}
+
 export type AdvisingSlot = { start: string; end: string; label: string; dayLabel: string; free: number }
 
 /** Minutes east of UTC for `tz` at `date` (e.g. +300 for Asia/Karachi). */

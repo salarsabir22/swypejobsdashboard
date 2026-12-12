@@ -1,16 +1,13 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { formatPkDate, formatPkDateTime, formatPkShortDate, formatPkTime, isPkToday } from "@/lib/datetime"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
 export function formatDate(date: string | Date) {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(date))
+  return formatPkDate(date)
 }
 
 export function formatRelativeTime(date: string | Date) {
@@ -22,16 +19,19 @@ export function formatRelativeTime(date: string | Date) {
   if (hours < 24) return `${hours}h`
   const days = Math.floor(hours / 24)
   if (days < 7) return `${days}d`
-  return formatDate(date)
+  return formatPkShortDate(date)
 }
 
 export function formatTime(date: string | Date) {
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(date))
+  return formatPkTime(date)
 }
+
+/** Date + time, campus zone: today shows just the time, older items show "11 Dec, 4:15 PM". */
+export function formatStamp(date: string | Date) {
+  return isPkToday(date) ? formatPkTime(date) : `${formatPkShortDate(date)}, ${formatPkTime(date)}`
+}
+
+export { formatPkDateTime as formatDateTime }
 
 export function getInitials(name: string) {
   return name

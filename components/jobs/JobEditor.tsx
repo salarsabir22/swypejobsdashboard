@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type Dispatch, type SetStateAction } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
-import { ArrowLeft, X } from "lucide-react"
+import { ArrowLeft, Check, X } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -17,29 +17,119 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { JOB_CATEGORIES } from "@/lib/company-options"
 import { notifyNewJobsInCategory } from "@/lib/engagement"
+import { JOB_RULES, hasJobErrors, validateJob, type JobFieldErrors } from "@/lib/jobs/validate"
 import { parseRequiredSemesters, parseScreeningQuestions, type ScreeningQuestion } from "@/lib/jobs/screening"
 import { parseDeadline, todayIso } from "@/lib/jobs/deadline"
 import { parseCgpa, parseJobTargeting } from "@/lib/jobs/targeting"
+import { formatSalary } from "@/lib/jobs/salary"
 import { ScreeningQuestionsEditor } from "@/components/jobs/ScreeningQuestionsEditor"
 import { JobTargetingEditor, type JobTargetingValue } from "@/components/jobs/JobTargetingEditor"
 import { UniversityPicker } from "@/components/profile/UniversityPicker"
-import { sameCampus } from "@/lib/jobs/curation"
 import type { Job } from "@/types"
 
 const SKILL_SUGGESTIONS = [
-  "JavaScript",
-  "TypeScript",
-  "React",
-  "Python",
-  "Node.js",
+  "Communication",
+  "Microsoft Excel",
+  "Sales",
+  "Marketing",
+  "Financial Analysis",
+  "Accounting",
+  "Customer Service",
+  "Data Analysis",
   "SQL",
-  "Java",
-  "AWS",
-  "Docker",
-  "Git",
-  "Machine Learning",
+  "Python",
+  "JavaScript",
   "Figma",
 ]
+
+const STEPS = [
+  { label: "Role", hint: "What the job is" },
+  { label: "Pay & location", hint: "Where and how much" },
+  { label: "Audience", hint: "Who sees it and how they apply" },
+] as const
+
+/** Which step owns each validated field, so a failed check can jump back to it. */
+const FIELD_STEP: Record<keyof JobFieldErrors, number> = {
+  title: 0,
+  job_type: 0,
+  description: 0,
+  required_skills: 0,
+  location: 1,
+  salary_min: 1,
+  salary_max: 1,
+  application_deadline: 1,
+}
+
+const JOB_TYPE_LABEL: Record<string, string> = {
+  internship: "Internship",
+  full_time: "Full-time",
+  part_time: "Part-time",
+  contract: "Contract",
+  fellowship: "Fellowship",
+  freelance: "Freelance",
+  project: "Project",
+}
+
+function JobPreview({
+  title,
+  jobType,
+  category,
+  location,
+  isRemote,
+  pay,
+  deadline,
+  description,
+  skills,
+}: {
+  title: string
+  jobType: string
+  category: string
+  location: string
+  isRemote: boolean
+  pay: string | null
+  deadline: string
+  description: string
+  skills: string[]
+}) {
+  const place = isRemote ? (location.trim() ? `Remote · ${location.trim()}` : "Remote") : location.trim()
+  const text = description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
+  return (
+    <Card className="shadow-sm" aria-label="Student preview">
+      <CardHeader className="pb-3">
+        <CardDescription className="text-[11px] font-medium uppercase tracking-wider">How students see it</CardDescription>
+        <CardTitle className="font-heading text-lg leading-snug">{title.trim() || "Job title"}</CardTitle>
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {jobType ? <Badge variant="secondary">{JOB_TYPE_LABEL[jobType] ?? jobType}</Badge> : null}
+          {category ? <Badge variant="outline">{category}</Badge> : null}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <dl className="space-y-1 text-muted-foreground">
+          <div className="flex gap-2"><dt className="w-16 shrink-0">Where</dt><dd className="text-foreground">{place || " - "}</dd></div>
+          <div className="flex gap-2"><dt className="w-16 shrink-0">Pay</dt><dd className="text-foreground">{pay ? `${pay} / month` : " - "}</dd></div>
+          {deadline ? <div className="flex gap-2"><dt className="w-16 shrink-0">Apply by</dt><dd className="text-foreground">{deadline}</dd></div> : null}
+        </dl>
+        <p className="line-clamp-5 text-muted-foreground">{text || "Your description appears here."}</p>
+        {skills.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {skills.slice(0, 8).map((s) => (
+              <Badge key={s} variant="outline" className="font-normal">{s}</Badge>
+            ))}
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  )
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null
+  return (
+    <p id={id} role="alert" className="text-xs text-destructive">
+      {message}
+    </p>
+  )
+}
 
 export function JobEditor({
   job,
@@ -88,21 +178,91 @@ export function JobEditor({
   )
   const [targetUniversities, setTargetUniversities] = useState<string[]>(job?.target_universities ?? [])
   const [campusPick, setCampusPick] = useState("")
+  const [errors, setErrors] = useState<JobFieldErrors & { form?: string }>({})
+  const [step, setStep] = useState(0)
+  const lastStep = STEPS.length - 1
 
-  const addSkill = (skill: string, list: string[], setList: (v: string[]) => void, clear: () => void) => {
+  // Functional update: several fast clicks each add their skill (no stale list).
+  const addSkill = (skill: string, _list: string[], setList: Dispatch<SetStateAction<string[]>>, clear: () => void) => {
     const s = skill.trim()
-    if (s && !list.includes(s)) setList([...list, s])
+    if (s) setList((prev) => (prev.some((x) => x.toLowerCase() === s.toLowerCase()) ? prev : [...prev, s]))
     clear()
+  }
+
+  const clearError = (field: keyof JobFieldErrors) =>
+    setErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+
+  const focusFirstError = (errs: JobFieldErrors) => {
+    const order: Array<[keyof JobFieldErrors, string]> = [
+      ["title", "job-title"],
+      ["job_type", "job-type"],
+      ["description", "job-desc"],
+      ["location", "job-location"],
+      ["salary_min", "salary-min"],
+      ["salary_max", "salary-max"],
+      ["application_deadline", "job-deadline"],
+      ["required_skills", "req-skill-input"],
+    ]
+    const first = order.find(([key]) => errs[key])
+    if (!first) return
+    setStep(FIELD_STEP[first[0]])
+    // Wait for the step to un-hide before moving focus into it.
+    requestAnimationFrame(() => document.getElementById(first[1])?.focus())
+  }
+
+  const buildPayload = (minCgpa: number | null): Record<string, unknown> => ({
+      title: title.trim(),
+      description,
+      job_type: jobType,
+      location: location.trim() || null,
+      is_remote: isRemote,
+      is_international: isInternational,
+      required_skills: requiredSkills,
+      nice_to_have_skills: niceToHaveSkills,
+      category: category || null,
+      salary_min: salaryMin ? Number(salaryMin) : null,
+      salary_max: salaryMax ? Number(salaryMax) : null,
+      compensation_note: salaryNote.trim() || null,
+      screening_questions: questions.filter((q) => q.prompt.trim()),
+      required_semesters: requiredSemesters,
+      application_deadline: deadline || null,
+      degree_programs: targeting.degreePrograms,
+      graduation_years: targeting.graduationYears,
+      min_cgpa: minCgpa,
+      experience_level: targeting.experienceLevel,
+      alumni_only: targeting.alumniOnly,
+      target_genders: targeting.genders,
+      departments: targeting.departments,
+      location_preferences: targeting.locationPreferences,
+      distribution_scope: distributionScope,
+      target_universities: distributionScope === "partner_universities" ? targetUniversities : [],
+  })
+
+  /** Check only the fields on the current step before moving forward. */
+  const goNext = () => {
+    const all = validateJob(buildPayload(null))
+    const stepErrors = Object.fromEntries(
+      (Object.keys(all) as Array<keyof JobFieldErrors>).filter((k) => FIELD_STEP[k] === step).map((k) => [k, all[k]])
+    ) as JobFieldErrors
+    setErrors((prev) => ({ ...prev, ...stepErrors }))
+    if (hasJobErrors(stepErrors)) {
+      focusFirstError(stepErrors)
+      return
+    }
+    setStep((n) => Math.min(lastStep, n + 1))
+    window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title || !jobType) {
-      toast({ variant: "destructive", title: "Missing fields", description: "Title and job type are required." })
-      return
-    }
-    if (deadline && deadline < todayIso()) {
-      toast({ variant: "destructive", title: "Deadline is in the past", description: "Pick today or a later date, or clear it." })
+    // Enter in a field on an earlier step moves forward instead of publishing.
+    if (step < lastStep) {
+      goNext()
       return
     }
     const minCgpa = targeting.minCgpa.trim() ? parseCgpa(targeting.minCgpa) : null
@@ -110,189 +270,64 @@ export function JobEditor({
       toast({ variant: "destructive", title: "Invalid CGPA", description: "Enter a number between 0.00 and 4.00." })
       return
     }
+    const payload = buildPayload(minCgpa)
+
+    const clientErrors = validateJob(payload)
+    setErrors(clientErrors)
+    if (hasJobErrors(clientErrors)) {
+      focusFirstError(clientErrors)
+      return
+    }
+
     setLoading(true)
-    const supabase = createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    const payload: Record<string, unknown> = {
-      title,
-      description: description || null,
-      job_type: jobType,
-      location: location || null,
-      is_remote: isRemote,
-      is_international: isInternational,
-      required_skills: requiredSkills,
-      nice_to_have_skills: niceToHaveSkills,
-    }
-    if (!editing) payload.recruiter_id = user!.id
-    if (category) payload.category = category
-    const min = salaryMin ? Number(salaryMin) : null
-    const max = salaryMax ? Number(salaryMax) : null
-    if (min) payload.salary_min = min
-    else if (editing) payload.salary_min = null
-    if (max) payload.salary_max = max
-    else if (editing) payload.salary_max = null
-    payload.compensation_note = salaryNote.trim() || null
-    payload.salary_currency = "PKR"
-    payload.screening_questions = questions.filter((q) => q.prompt.trim())
-    payload.required_semesters = requiredSemesters
-    payload.application_deadline = deadline || null
-    payload.degree_programs = targeting.degreePrograms
-    payload.graduation_years = targeting.graduationYears
-    payload.min_cgpa = minCgpa
-    payload.experience_level = targeting.experienceLevel
-    payload.alumni_only = targeting.alumniOnly
-    payload.target_genders = targeting.genders
-    payload.departments = targeting.departments
-    payload.location_preferences = targeting.locationPreferences
-    payload.distribution_scope = distributionScope
-    let allowedTargets = distributionScope === "partner_universities" ? [...targetUniversities] : []
-    if (!campus && distributionScope === "partner_universities" && allowedTargets.length) {
-      const { data: partners } = await supabase
-        .from("campus_employer_partners")
-        .select("university")
-        .eq("recruiter_id", user!.id)
-      const activeCampuses = (partners || []).map((row) => row.university).filter(Boolean)
-      allowedTargets = allowedTargets.filter((name) =>
-        activeCampuses.some((campus) => sameCampus(campus, name))
-      )
-      if (!allowedTargets.length) {
-        setLoading(false)
-        toast({
-          variant: "destructive",
-          title: "No active campus partnerships",
-          description:
-            "Partner-campus listings require an active partnership. You can still post to the SwypeJobs network, or reconnect with a career office first.",
+    const res = campus && editing
+      ? await fetch(`/api/campus/jobs/${job!.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payload: { ...payload, salary_currency: "PKR" } }),
         })
-        return
-      }
-      if (allowedTargets.length < targetUniversities.length) {
-        setTargetUniversities(allowedTargets)
-        toast({
-          title: "Some campuses were removed",
-          description: "Only universities with an active partnership can be targeted.",
+      : await fetch(editing ? `/api/jobs/${job!.id}` : "/api/jobs", {
+          method: editing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payload }),
         })
+    const body = (await res.json().catch(() => null)) as
+      | { error?: string; errors?: JobFieldErrors; id?: string; status?: string; message?: string; reReview?: boolean }
+      | null
+    setLoading(false)
+
+    if (!res.ok) {
+      if (body?.errors && Object.keys(body.errors).length) {
+        setErrors({ ...body.errors, form: body.error })
+        focusFirstError(body.errors)
+      } else {
+        setErrors({ form: body?.error || "Could not save the job. Try again." })
       }
+      return
     }
-    payload.target_universities = allowedTargets
 
     if (campus && editing) {
-      const res = await fetch(`/api/campus/jobs/${job!.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payload }),
-      })
-      const body = (await res.json().catch(() => null)) as { error?: string } | null
-      setLoading(false)
-      if (!res.ok) {
-        toast({ variant: "destructive", title: "Failed to save job", description: body?.error })
-        return
-      }
       toast({ title: "Listing updated", description: "The employer has been notified of the change." })
       router.push(campus.previewHref)
       router.refresh()
       return
     }
-    const hasTargeting =
-      targeting.degreePrograms.length > 0 ||
-      targeting.graduationYears.length > 0 ||
-      minCgpa !== null ||
-      targeting.experienceLevel !== "any" ||
-      targeting.alumniOnly ||
-      targeting.genders.length > 0 ||
-      targeting.departments.length > 0 ||
-      targeting.locationPreferences.length > 0 ||
-      isInternational ||
-      distributionScope === "partner_universities" ||
-      targetUniversities.length > 0
 
-    const query = editing
-      ? supabase.from("jobs").update(payload).eq("id", job!.id)
-      : supabase.from("jobs").insert(payload)
-    const { error } = await query
-    if (
-      error &&
-      (category || min || max || salaryNote.trim() || questions.length || requiredSemesters.length || deadline || hasTargeting)
-    ) {
-      delete payload.category
-      delete payload.salary_min
-      delete payload.salary_max
-      delete payload.compensation_note
-      delete payload.salary_currency
-      delete payload.screening_questions
-      delete payload.required_semesters
-      delete payload.application_deadline
-      delete payload.degree_programs
-      delete payload.graduation_years
-      delete payload.min_cgpa
-      delete payload.experience_level
-      delete payload.alumni_only
-      delete payload.target_genders
-      delete payload.departments
-      delete payload.location_preferences
-      delete payload.is_international
-      delete payload.distribution_scope
-      delete payload.target_universities
-      const retry = editing
-        ? await supabase.from("jobs").update(payload).eq("id", job!.id)
-        : await supabase.from("jobs").insert(payload)
-      if (retry.error) {
-        toast({
-          variant: "destructive",
-          title: editing ? "Failed to save job" : "Failed to post job",
-          description: retry.error.message,
-        })
-        setLoading(false)
-        return
-      }
-    } else if (error) {
-      toast({
-        variant: "destructive",
-        title: editing ? "Failed to save job" : "Failed to post job",
-        description: error.message,
-      })
-      setLoading(false)
-      return
-    }
     if (!editing && category) {
-      void notifyNewJobsInCategory(supabase, { category })
-    }
-    const pushedId = editing
-      ? job!.id
-      : (
-          await supabase.from("jobs").select("id").eq("recruiter_id", user!.id).order("created_at", { ascending: false }).limit(1).maybeSingle()
-        ).data?.id
-    if (pushedId) {
-      void fetch("/api/jobs/push", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobId: pushedId }),
-      }).catch(() => undefined)
-      if (distributionScope === "partner_universities" && targetUniversities.length) {
-        const reviews = targetUniversities.map((university) => ({
-          job_id: pushedId,
-          university,
-          status: "pending",
-        }))
-        await supabase.from("campus_job_reviews").upsert(reviews, { onConflict: "job_id,university" })
-      }
+      void notifyNewJobsInCategory(createClient(), { category })
     }
     toast({
-      title: editing ? "Job updated" : "Job posted",
+      title: editing ? "Job updated" : body?.status === "draft" ? "Saved as a draft" : "Sent for review",
       description:
-        distributionScope === "partner_universities"
-          ? "Campus career offices review partner listings before students see them."
-          : editing
-            ? "Students will see the new details."
-            : "It's live. Applications will show up in Pipeline.",
+        body?.message ||
+        (editing ? "Students will see the new details." : "Students see it once a career office approves it."),
     })
     router.push(editing ? `/jobs/${job!.id}` : "/jobs")
     router.refresh()
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-8">
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-full" asChild>
           <Link href={campus ? campus.backHref : editing ? `/jobs/${job!.id}` : "/jobs"} aria-label="Back">
@@ -314,17 +349,55 @@ export function JobEditor({
         ) : null}
       </div>
 
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0 space-y-4">
+      <ol className="grid grid-cols-3 gap-2" aria-label="Steps">
+        {STEPS.map((st, i) => {
+          const done = i < step
+          const current = i === step
+          return (
+            <li key={st.label}>
+              <button
+                type="button"
+                onClick={() => (i <= step ? setStep(i) : goNext())}
+                aria-current={current ? "step" : undefined}
+                className={`flex w-full items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm transition-colors ${
+                  current ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"
+                }`}
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                    done || current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{st.label}</span>
+                  <span className="hidden truncate text-xs text-muted-foreground sm:block">{st.hint}</span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
       <Card className="shadow-sm">
         <CardHeader>
-          <CardTitle className="font-heading text-lg">Role details</CardTitle>
+          <CardTitle className="font-heading text-lg">{STEPS[step].label}</CardTitle>
           <CardDescription>
             {editing
-              ? "Changes apply to Discover immediately."
-              : "Students see this in Discover once your account is approved."}
+              ? "Changes to the title, description, pay or location go back to the career office for review."
+              : "Each campus career office reviews new jobs before students see them. Fields marked required must be filled in."}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} noValidate className="space-y-6">
+            {errors.form ? (
+              <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                {errors.form}
+              </p>
+            ) : null}
+            <div className={step === 0 ? "space-y-6" : "hidden"}>
             <div className="space-y-2">
               <Label htmlFor="job-title">
                 Title <span className="font-normal text-muted-foreground">(required)</span>
@@ -334,17 +407,20 @@ export function JobEditor({
                 className="h-11 rounded-xl"
                 placeholder="e.g. Frontend engineer intern"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
+                onChange={(e) => { setTitle(e.target.value); clearError("title") }}
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={errors.title ? "job-title-error" : undefined}
+                maxLength={JOB_RULES.titleMax}
               />
+              <FieldError id="job-title-error" message={errors.title} />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="job-type">
                 Type <span className="font-normal text-muted-foreground">(required)</span>
               </Label>
-              <Select value={jobType || undefined} onValueChange={setJobType}>
-                <SelectTrigger id="job-type" className="h-11 rounded-xl">
+              <Select value={jobType || undefined} onValueChange={(v) => { setJobType(v as typeof jobType); clearError("job_type") }}>
+                <SelectTrigger id="job-type" className="h-11 rounded-xl" aria-invalid={Boolean(errors.job_type)}>
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -357,6 +433,7 @@ export function JobEditor({
                   <SelectItem value="project">Project</SelectItem>
                 </SelectContent>
               </Select>
+              <FieldError id="job-type-error" message={errors.job_type} />
             </div>
 
             <div className="space-y-2">
@@ -376,109 +453,37 @@ export function JobEditor({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="job-desc">Description</Label>
+              <Label htmlFor="job-desc">
+                Description <span className="font-normal text-muted-foreground">(required, {JOB_RULES.descriptionMin}+ characters)</span>
+              </Label>
               <Textarea
                 id="job-desc"
                 className="min-h-[120px] rounded-xl"
-                placeholder="What will they do, learn, and ship?"
+                placeholder="What will they do, learn, and ship? Who will they work with?"
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => { setDescription(e.target.value); clearError("description") }}
+                aria-invalid={Boolean(errors.description)}
+                aria-describedby="job-desc-count"
                 rows={5}
               />
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-              <div className="min-w-0 flex-1 space-y-2 sm:min-w-[12rem]">
-                <Label htmlFor="job-location">Location</Label>
-                <Input
-                  id="job-location"
-                  className="h-11 rounded-xl"
-                  placeholder="e.g. Karachi, Lahore, or Remote"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  disabled={isRemote}
-                />
+              <div className="flex items-start justify-between gap-3">
+                <FieldError id="job-desc-error" message={errors.description} />
+                <p id="job-desc-count" className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {description.trim().length}/{JOB_RULES.descriptionMin}
+                </p>
               </div>
-              <Button
-                type="button"
-                variant={isRemote ? "default" : "outline"}
-                className="h-11 shrink-0 rounded-xl sm:min-w-[7rem]"
-                onClick={() => setIsRemote(!isRemote)}
-              >
-                Remote
-              </Button>
-              <Button
-                type="button"
-                variant={isInternational ? "default" : "outline"}
-                className="h-11 shrink-0 rounded-xl"
-                onClick={() => setIsInternational(!isInternational)}
-              >
-                International
-              </Button>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="salary-min">Salary min (PKR)</Label>
-                <Input
-                  id="salary-min"
-                  className="h-11 rounded-xl"
-                  inputMode="numeric"
-                  placeholder="e.g. 80000"
-                  value={salaryMin}
-                  onChange={(e) => setSalaryMin(e.target.value.replace(/[^\d]/g, ""))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="salary-max">Salary max (PKR)</Label>
-                <Input
-                  id="salary-max"
-                  className="h-11 rounded-xl"
-                  inputMode="numeric"
-                  placeholder="e.g. 150000"
-                  value={salaryMax}
-                  onChange={(e) => setSalaryMax(e.target.value.replace(/[^\d]/g, ""))}
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="salary-note">Pay note (optional)</Label>
-              <Input
-                id="salary-note"
-                className="h-11 rounded-xl"
-                placeholder="e.g. stipend + lunch, equity TBD"
-                value={salaryNote}
-                onChange={(e) => setSalaryNote(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="job-deadline">Application deadline (optional)</Label>
-              <div className="flex min-w-0 gap-2">
-                <DatePicker
-                  id="job-deadline"
-                  className="h-11 rounded-xl"
-                  min={todayIso()}
-                  value={deadline}
-                  onChange={setDeadline}
-                />
-                {deadline ? (
-                  <Button type="button" variant="outline" className="h-11 shrink-0 rounded-xl" onClick={() => setDeadline("")}>
-                    Clear
-                  </Button>
-                ) : null}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                The listing hides from Discover after this day and students can no longer apply. Leave blank to keep it open.
-              </p>
             </div>
 
             <Separator />
 
             <div className="space-y-3">
-              <Label>Required skills</Label>
+              <Label htmlFor="req-skill-input">
+                Required skills <span className="font-normal text-muted-foreground">(at least one)</span>
+              </Label>
               <div className="flex min-w-0 gap-2">
                 <Input
+                  id="req-skill-input"
+                  aria-invalid={Boolean(errors.required_skills)}
                   className="h-11 rounded-xl"
                   placeholder="Add a skill"
                   value={reqSkillInput}
@@ -487,6 +492,7 @@ export function JobEditor({
                     if (e.key === "Enter") {
                       e.preventDefault()
                       addSkill(reqSkillInput, requiredSkills, setRequiredSkills, () => setReqSkillInput(""))
+                      clearError("required_skills")
                     }
                   }}
                 />
@@ -494,7 +500,7 @@ export function JobEditor({
                   type="button"
                   variant="secondary"
                   className="h-11 shrink-0 rounded-xl"
-                  onClick={() => addSkill(reqSkillInput, requiredSkills, setRequiredSkills, () => setReqSkillInput(""))}
+                  onClick={() => { addSkill(reqSkillInput, requiredSkills, setRequiredSkills, () => setReqSkillInput("")); clearError("required_skills") }}
                 >
                   Add
                 </Button>
@@ -508,13 +514,14 @@ export function JobEditor({
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => addSkill(s, requiredSkills, setRequiredSkills, () => {})}
+                      onClick={() => { addSkill(s, requiredSkills, setRequiredSkills, () => {}); clearError("required_skills") }}
                       className="rounded-full border-dashed"
                     >
                       + {s}
                     </Button>
                   ))}
               </div>
+              <FieldError id="req-skill-error" message={errors.required_skills} />
               <div className="flex flex-wrap gap-2">
                 {requiredSkills.map((s) => (
                   <Badge key={s} variant="secondary" className="gap-1.5">
@@ -525,7 +532,7 @@ export function JobEditor({
                       size="icon"
                       className="h-4 w-4 text-muted-foreground hover:text-foreground"
                       aria-label={`Remove ${s}`}
-                      onClick={() => setRequiredSkills(requiredSkills.filter((x) => x !== s))}
+                      onClick={() => setRequiredSkills((prev) => prev.filter((x) => x !== s))}
                     >
                       <X className="h-3 w-3" />
                     </Button>
@@ -568,7 +575,7 @@ export function JobEditor({
                       size="icon"
                       className="h-4 w-4 text-muted-foreground hover:text-foreground"
                       aria-label={`Remove ${s}`}
-                      onClick={() => setNiceToHaveSkills(niceToHaveSkills.filter((x) => x !== s))}
+                      onClick={() => setNiceToHaveSkills((prev) => prev.filter((x) => x !== s))}
                     >
                       <X className="h-3 w-3" />
                     </Button>
@@ -577,9 +584,115 @@ export function JobEditor({
               </div>
             </div>
 
+            </div>
+
+            <div className={step === 1 ? "space-y-6" : "hidden"}>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+              <div className="min-w-0 flex-1 space-y-2 sm:min-w-[12rem]">
+                <Label htmlFor="job-location">
+                  Location <span className="font-normal text-muted-foreground">(required unless remote)</span>
+                </Label>
+                <Input
+                  id="job-location"
+                  className="h-11 rounded-xl"
+                  placeholder="e.g. Karachi"
+                  value={location}
+                  onChange={(e) => { setLocation(e.target.value); clearError("location") }}
+                  aria-invalid={Boolean(errors.location)}
+                  disabled={isRemote}
+                />
+                <FieldError id="job-location-error" message={errors.location} />
+              </div>
+              <Button
+                type="button"
+                variant={isRemote ? "default" : "outline"}
+                className="h-11 shrink-0 rounded-xl sm:min-w-[7rem]"
+                aria-pressed={isRemote}
+                onClick={() => { setIsRemote(!isRemote); clearError("location") }}
+              >
+                Remote
+              </Button>
+              <Button
+                type="button"
+                variant={isInternational ? "default" : "outline"}
+                className="h-11 shrink-0 rounded-xl"
+                onClick={() => setIsInternational(!isInternational)}
+              >
+                International
+              </Button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="salary-min">
+                  Monthly pay from (PKR) <span className="font-normal text-muted-foreground">(required)</span>
+                </Label>
+                <Input
+                  id="salary-min"
+                  className="h-11 rounded-xl"
+                  inputMode="numeric"
+                  placeholder="e.g. 80000"
+                  value={salaryMin}
+                  onChange={(e) => { setSalaryMin(e.target.value.replace(/[^\d]/g, "")); clearError("salary_min"); clearError("salary_max") }}
+                  aria-invalid={Boolean(errors.salary_min)}
+                />
+                <FieldError id="salary-min-error" message={errors.salary_min} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="salary-max">
+                  Monthly pay up to (PKR) <span className="font-normal text-muted-foreground">(required)</span>
+                </Label>
+                <Input
+                  id="salary-max"
+                  className="h-11 rounded-xl"
+                  inputMode="numeric"
+                  placeholder="e.g. 150000"
+                  value={salaryMax}
+                  onChange={(e) => { setSalaryMax(e.target.value.replace(/[^\d]/g, "")); clearError("salary_max") }}
+                  aria-invalid={Boolean(errors.salary_max)}
+                />
+                <FieldError id="salary-max-error" message={errors.salary_max} />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="salary-note">Pay note (optional)</Label>
+              <Input
+                id="salary-note"
+                className="h-11 rounded-xl"
+                placeholder="e.g. stipend + lunch, equity TBD"
+                value={salaryNote}
+                onChange={(e) => setSalaryNote(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="job-deadline">Application deadline (optional)</Label>
+              <div className="flex min-w-0 gap-2">
+                <DatePicker
+                  id="job-deadline"
+                  className="h-11 rounded-xl"
+                  min={todayIso()}
+                  value={deadline}
+                  onChange={(v) => { setDeadline(v); clearError("application_deadline") }}
+                />
+                {deadline ? (
+                  <Button type="button" variant="outline" className="h-11 shrink-0 rounded-xl" onClick={() => setDeadline("")}>
+                    Clear
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                The listing hides from Discover after this day and students can no longer apply. Leave blank to keep it open.
+              </p>
+              <FieldError id="job-deadline-error" message={errors.application_deadline} />
+            </div>
+            </div>
+
+            <div className={step === 2 ? "space-y-6" : "hidden"}>
+
             {campus ? null : (
             <>
-            <Separator />
 
             <div className="space-y-3">
               <Label>Who can see this listing</Label>
@@ -650,17 +763,47 @@ export function JobEditor({
               onSemestersChange={setRequiredSemesters}
             />
 
-            <Button
-              type="submit"
-              className="h-12 w-full rounded-xl"
-              loading={loading}
-              loadingText={editing ? "Saving…" : "Publishing…"}
-            >
-              {editing ? "Save changes" : "Publish listing"}
-            </Button>
+            </div>
+
+            <div className="flex gap-3">
+              {step > 0 ? (
+                <Button type="button" variant="outline" className="h-12 rounded-xl px-6" onClick={() => setStep((n) => Math.max(0, n - 1))}>
+                  Back
+                </Button>
+              ) : null}
+              {step < lastStep ? (
+                <Button type="button" className="h-12 flex-1 rounded-xl" onClick={goNext}>
+                  Next: {STEPS[step + 1].label}
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  className="h-12 flex-1 rounded-xl"
+                  loading={loading}
+                  loadingText={editing ? "Saving…" : "Publishing…"}
+                >
+                  {editing ? "Save changes" : "Publish listing"}
+                </Button>
+              )}
+            </div>
           </form>
         </CardContent>
       </Card>
+      </div>
+      <aside className="lg:sticky lg:top-24">
+        <JobPreview
+          title={title}
+          jobType={jobType}
+          category={category}
+          location={location}
+          isRemote={isRemote}
+          pay={formatSalary({ min: salaryMin ? Number(salaryMin) : null, max: salaryMax ? Number(salaryMax) : null, note: salaryNote })}
+          deadline={deadline}
+          description={description}
+          skills={requiredSkills}
+        />
+      </aside>
+      </div>
     </div>
   )
 }

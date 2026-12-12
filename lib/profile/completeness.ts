@@ -98,8 +98,9 @@ export async function applySignupRole(
 
   if (intent === "recruiter") {
     await supabase.from("recruiter_profiles").upsert(
-      { id: userId, company_name: "My company", description: "", hiring_focus: "" },
-      { onConflict: "id" }
+      { id: userId, company_name: "", description: "", hiring_focus: "" },
+      // Never overwrite an existing recruiter's company details on a repeat sign-in.
+      { onConflict: "id", ignoreDuplicates: true }
     )
   }
 
@@ -207,30 +208,53 @@ export function postAuthRedirect(opts: {
   return "/onboarding"
 }
 
+/**
+ * Student profile strength (QA DATA-3). Weights add up to 100 and only count what an
+ * employer actually sees:
+ *   Education 20 · CV 20 · 3+ skills 15 · Work experience 15 · Photo 10 · Bio 10 · LinkedIn 10
+ * Intro video and projects are listed as optional extras (weight 0), so a complete
+ * profile reaches 100% without them. Inputs come straight from the saved rows, so the
+ * number is recomputed on every page load after a save.
+ */
+export const STUDENT_STRENGTH_WEIGHTS = {
+  school: 20,
+  resume: 20,
+  skills: 15,
+  experience: 15,
+  photo: 10,
+  bio: 10,
+  linkedin: 10,
+  video: 0,
+  projects: 0,
+} as const
+
 export function studentCompleteness(opts: {
   avatar?: string | null
   bio?: string | null
   university?: string | null
   skills?: string[] | null
   resume?: string | null
+  /** True when the CV library (resume_document) has an entry, even without resume_url. */
+  hasResumeDocument?: boolean
   video?: string | null
   linkedin?: string | null
   experience?: boolean
   projects?: boolean
 }): { percent: number; items: CompletenessItem[] } {
-  const items: CompletenessItem[] = [
+  const skills = (opts.skills || []).filter((skill) => typeof skill === "string" && skill.trim())
+  const items: (CompletenessItem & { weight: number })[] = [
+    { id: "school", label: "Education", done: Boolean(opts.university?.trim()), href: "/profile/education" },
+    { id: "resume", label: "CV", done: Boolean(opts.resume?.trim()) || Boolean(opts.hasResumeDocument), href: "/resume" },
+    { id: "skills", label: "At least 3 skills", done: skills.length >= 3, href: "/profile/details#skills" },
+    { id: "experience", label: "Work experience", done: Boolean(opts.experience), href: "/profile/experience" },
     { id: "photo", label: "Profile photo", done: Boolean(opts.avatar), href: "/profile#profile-photo" },
     { id: "bio", label: "Bio", done: Boolean(opts.bio?.trim()), href: "/profile/details#about" },
-    { id: "school", label: "Education", done: Boolean(opts.university), href: "/profile/education" },
-    { id: "skills", label: "At least 3 skills", done: (opts.skills?.length ?? 0) >= 3, href: "/profile/details#skills" },
-    { id: "resume", label: "Resume", done: Boolean(opts.resume), href: "/resume" },
-    { id: "video", label: "Intro video", done: Boolean(opts.video), href: "/profile#profile-video" },
-    { id: "linkedin", label: "LinkedIn", done: Boolean(opts.linkedin), href: "/profile/details#links" },
-    { id: "experience", label: "Work experience", done: Boolean(opts.experience), href: "/profile/experience" },
-    { id: "projects", label: "A project", done: Boolean(opts.projects), href: "/profile/experience" },
-  ]
-  const done = items.filter((i) => i.done).length
-  return { percent: Math.round((done / items.length) * 100), items }
+    { id: "linkedin", label: "LinkedIn", done: Boolean(opts.linkedin?.trim()), href: "/profile/details#links" },
+    { id: "video", label: "Intro video (optional)", done: Boolean(opts.video), href: "/profile#profile-video" },
+    { id: "projects", label: "A project (optional)", done: Boolean(opts.projects), href: "/profile/experience" },
+  ].map((item) => ({ ...item, weight: STUDENT_STRENGTH_WEIGHTS[item.id as keyof typeof STUDENT_STRENGTH_WEIGHTS] }))
+  const percent = Math.min(100, items.reduce((sum, item) => sum + (item.done ? item.weight : 0), 0))
+  return { percent, items: items.map(({ id, label, done, href }) => ({ id, label, done, href })) }
 }
 
 export function recruiterCompleteness(opts: {

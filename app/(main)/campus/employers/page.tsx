@@ -22,6 +22,7 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { createClient } from "@/lib/supabase/server"
 import { siteUrl } from "@/lib/email/mailer"
+import { formatPkDate } from "@/lib/datetime"
 
 const FILTER_PARAM_KEYS = ["q", "industry", "size", "inactive", "inactive_n", "suspended"] as const
 
@@ -203,7 +204,7 @@ export default async function CampusEmployersPage({
                     <StatusBadge value={row.status} />
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {row.created_at ? new Date(row.created_at).toLocaleDateString() : "—"}
+                    {row.created_at ? formatPkDate(row.created_at) : "—"}
                   </TableCell>
                   <TableCell>
                     <CopyInviteLink

@@ -3,6 +3,7 @@ import { requireCampusStaff } from "@/lib/campus/staff-api"
 import { isCampusSuperAdmin } from "@/lib/campus/staff-permissions"
 import { writeCampusAudit } from "@/lib/campus/access"
 import { jobVisibleOnCampus } from "@/lib/jobs/curation"
+import { hasJobErrors, validateJob } from "@/lib/jobs/validate"
 
 export const runtime = "nodejs"
 
@@ -53,7 +54,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ jo
   const { jobId } = await params
   const { data: job } = await staff.admin
     .from("jobs")
-    .select("id, title, recruiter_id, distribution_scope, target_universities")
+    .select("*")
     .eq("id", jobId)
     .maybeSingle()
   if (!job) return NextResponse.json({ error: "Job not found." }, { status: 404 })
@@ -72,6 +73,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ jo
     return NextResponse.json({ error: "Title is required." }, { status: 400 })
   }
   if (!Object.keys(payload).length) return NextResponse.json({ error: "Nothing to update." }, { status: 400 })
+  const errors = validateJob({ ...job, ...payload })
+  if (hasJobErrors(errors)) return NextResponse.json({ error: "Fix the highlighted fields.", errors }, { status: 422 })
   payload.updated_at = new Date().toISOString()
 
   // Older databases lack some targeting columns — drop whichever the DB rejects and retry.

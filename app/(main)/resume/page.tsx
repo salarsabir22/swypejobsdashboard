@@ -22,7 +22,7 @@ export default async function ResumePage({
     supabase
       .from("student_profiles")
       .select(
-        "university, degree, graduation_year, skills, linkedin_url, github_url, portfolio_url, phone, personal_email, resume_document, cover_letters, work_history, projects, certifications"
+        "*"
       )
       .eq("id", user.id)
       .maybeSingle(),

@@ -14,7 +14,7 @@ export default async function EducationHistoryPage() {
     supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     supabase
       .from("student_profiles")
-      .select("academic_history, university, degree, department, graduation_year, cgpa")
+      .select("*")
       .eq("id", user.id)
       .maybeSingle(),
   ])

@@ -13,6 +13,7 @@ import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 export default async function CampusGroupDetailPage({
   params,
@@ -157,7 +158,7 @@ export default async function CampusGroupDetailPage({
             </Table>
             <p className="mt-3 text-[13px] text-muted-foreground">
               Snapshot saved{" "}
-              {new Date(group.createdAt).toLocaleDateString(undefined, {
+              {new Date(group.createdAt).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE,
                 year: "numeric",
                 month: "short",
                 day: "numeric",

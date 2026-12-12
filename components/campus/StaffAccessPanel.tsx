@@ -6,6 +6,7 @@ import { Lock } from "lucide-react"
 import { STAFF_PERMISSIONS } from "@/lib/campus/staff-permissions"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
@@ -45,7 +46,7 @@ function Switch({
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
         checked ? "border-primary bg-primary" : "border-border bg-muted",
-        disabled && "cursor-not-allowed opacity-50"
+        disabled && "cursor-not-allowed opacity-40 saturate-0"
       )}
     >
       <span
@@ -74,6 +75,25 @@ export function StaffAccessPanel({
     () => Object.fromEntries(rows.map((row) => [row.userId, row.grants === null]))
   )
   const [savingId, setSavingId] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<StaffAccessRow | null>(null)
+
+  const removeAccess = async (row: StaffAccessRow) => {
+    setSavingId(row.userId)
+    const res = await fetch("/api/campus/staff-access", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: row.userId }),
+    })
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    setSavingId(null)
+    setRemoving(null)
+    if (!res.ok) {
+      toast({ variant: "destructive", title: "Couldn’t remove access", description: body?.error })
+      return
+    }
+    toast({ title: `Removed ${row.name || "this person"} from CDC staff` })
+    router.refresh()
+  }
 
   const save = async (row: StaffAccessRow, permissions: string[] | null, success: string) => {
     setSavingId(row.userId)
@@ -132,6 +152,7 @@ export function StaffAccessPanel({
               </TableHead>
             ))}
             <TableHead className="text-right">Reset</TableHead>
+            {canManage ? <TableHead className="text-right">Access</TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -182,11 +203,38 @@ export function StaffAccessPanel({
                     </Button>
                   )}
                 </TableCell>
+                {canManage ? (
+                  <TableCell className="text-right">
+                    {row.locked ? (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 rounded-full px-2.5 text-xs text-destructive hover:text-destructive"
+                        disabled={savingId === row.userId}
+                        onClick={() => setRemoving(row)}
+                      >
+                        Remove access
+                      </Button>
+                    )}
+                  </TableCell>
+                ) : null}
               </TableRow>
             )
           })}
         </TableBody>
       </Table>
+      <ConfirmDialog
+        open={Boolean(removing)}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title={`Remove ${removing?.name || "this person"} from CDC staff?`}
+        description="They keep their SwypeJobs account but lose the CDC console on their next page load. You can invite them again later."
+        confirmLabel="Remove access"
+        destructive
+        onConfirm={() => (removing ? removeAccess(removing) : undefined)}
+      />
     </div>
   )
 }

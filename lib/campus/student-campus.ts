@@ -2,7 +2,8 @@ import { announcementTargetsGroup } from "@/lib/campus/announcement-audience"
 import { eventVisibleToViewer, parseEventSummary } from "@/lib/campus/event-meta"
 import { parseAcademicHistory, primaryAcademicFields } from "@/lib/profile/academics"
 import { IOBM_SHORT_NAME, IOBM_UNIVERSITY_NAME } from "@/lib/sso/iobm"
-import { jobCuratedForCampus, jobVisibleOnCampus, reviewKey, sameCampus } from "@/lib/jobs/curation"
+import { jobCuratedForCampus, reviewKey, sameCampus } from "@/lib/jobs/curation"
+import { jobLiveForStudent } from "@/lib/jobs/moderation"
 import { isCampusPartnershipActive } from "@/lib/campus/partnership"
 
 export function canonicalizeUniversity(name: string | null | undefined) {
@@ -44,7 +45,7 @@ export async function readStudentCampusMembership(
     row = { ...row, ...(data as MembershipRow) }
     if (row.university) break
   }
-  let alumniQuery = supabase.from("student_profiles").select("is_alumni").eq("id", user.id)
+  let alumniQuery = supabase.from("student_profiles").select("*").eq("id", user.id)
   if (signal) alumniQuery = alumniQuery.abortSignal(signal)
   const alumni = await alumniQuery.maybeSingle()
   if (signal?.aborted) throw new Error("Campus membership lookup timed out")
@@ -168,18 +169,18 @@ export async function loadStudentCampus(
       .limit(24),
     supabase
       .from("campus_announcements")
-      .select("id, title, body, audience, requires_ack, expires_at, university")
+      .select("*")
       .order("created_at", { ascending: false })
       .limit(24),
     supabase
       .from("job_collection_items")
       .select("job_id, job_collections!inner(name, university, is_active)")
       .eq("job_collections.is_active", true),
-    supabase.from("campus_job_reviews").select("job_id, university, status"),
+    supabase.from("campus_job_reviews").select("job_id, university, status").limit(5000),
     supabase
       .from("jobs")
       .select(
-        "id, title, job_type, location, is_remote, distribution_scope, target_universities, recruiter_id, recruiter_profiles(company_name, is_approved)"
+        "*, recruiter_profiles(company_name, is_approved)"
       )
       .eq("is_active", true)
       .order("created_at", { ascending: false })
@@ -200,8 +201,10 @@ export async function loadStudentCampus(
     .slice(0, 4) as StudentCampusEvent[]
 
   const announcements = ((announcementsRes.error ? [] : announcementsRes.data) || [])
-    .filter((row: { university?: string | null; audience?: string | null; expires_at?: string | null }) => {
+    .filter((row: { university?: string | null; audience?: string | null; expires_at?: string | null; publish_at?: string | null }) => {
       if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) return false
+      // Scheduled notices stay hidden until their publish time (QA FEAT-7).
+      if (row.publish_at && new Date(row.publish_at).getTime() > Date.now()) return false
       if (!belongsToCampus(row.university, opts.university)) return false
       return announcementTargetsGroup(row.audience, viewerGroup)
     })
@@ -228,7 +231,7 @@ export async function loadStudentCampus(
       if (!jobCuratedForCampus(job, opts.university, curated)) return false
       const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
       if (company && company.is_approved === false) return false
-      return jobVisibleOnCampus(job, opts.university, reviews)
+      return jobLiveForStudent(job, opts.university, reviews)
     })
     .slice(0, 8)
     .map((job: {

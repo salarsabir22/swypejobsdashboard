@@ -52,37 +52,68 @@ export function ProfileDetailsEditor({
   completionPercent,
   completionHref,
   nextIncompleteLabel,
+  hasResume = false,
 }: {
   userId: string
   initial: ProfileDetails
   completionPercent: number
   completionHref: string
   nextIncompleteLabel?: string
+  /** A CV on file also counts as the "one link" onboarding asks for. */
+  hasResume?: boolean
 }) {
   const router = useRouter()
   const { toast } = useToast()
   const [details, setDetails] = useState<ProfileDetails>(initial)
   const [skillInput, setSkillInput] = useState("")
   const [saving, setSaving] = useState(false)
+  const [missing, setMissing] = useState<string[]>([])
 
   const set = (patch: Partial<ProfileDetails>) => setDetails((prev) => ({ ...prev, ...patch }))
 
+  // Functional updates so fast clicks never lose a skill or category.
   const addSkill = (value: string) => {
     const skill = value.trim()
-    if (skill && !details.skills.includes(skill) && details.skills.length < MAX_SKILLS) {
-      set({ skills: [...details.skills, skill] })
+    if (skill) {
+      setDetails((prev) =>
+        prev.skills.some((s) => s.toLowerCase() === skill.toLowerCase()) || prev.skills.length >= MAX_SKILLS
+          ? prev
+          : { ...prev, skills: [...prev.skills, skill] }
+      )
     }
     setSkillInput("")
   }
 
   const toggleCategory = (category: string) =>
-    set({
-      categories: details.categories.includes(category)
-        ? details.categories.filter((item) => item !== category)
-        : [...details.categories, category],
-    })
+    setDetails((prev) => ({
+      ...prev,
+      categories: prev.categories.includes(category)
+        ? prev.categories.filter((item) => item !== category)
+        : [...prev.categories, category],
+    }))
+
+  /** Fields the account needs to stay set up. Saving without them would send the student back to onboarding. */
+  const requiredGaps = (d: ProfileDetails) => {
+    const gaps: string[] = []
+    if (!d.university.trim()) gaps.push("University")
+    if (!d.degree.trim()) gaps.push("Degree")
+    if (!d.graduationYear.trim()) gaps.push("Graduation year")
+    if (d.skills.length < 3) gaps.push(`At least 3 skills (${d.skills.length} added)`)
+    if (!d.categories.length) gaps.push("At least one job category")
+    if (!hasResume && !d.linkedin.trim() && !d.github.trim() && !d.portfolio.trim()) {
+      gaps.push("One link (LinkedIn, GitHub or portfolio), or upload a CV under Resume")
+    }
+    return gaps
+  }
 
   const save = async () => {
+    const gaps = requiredGaps(details)
+    setMissing(gaps)
+    if (gaps.length) {
+      // Stay on the page and show what's missing; never reset onboarding.
+      document.getElementById("profile-details-missing")?.scrollIntoView({ behavior: "smooth", block: "center" })
+      return
+    }
     // Contact details are required once the student starts filling them in.
     if (details.phone.trim() || details.personalEmail.trim()) {
       const contactError = contactIssues({ phone: details.phone, personalEmail: details.personalEmail })
@@ -142,9 +173,9 @@ export function ProfileDetailsEditor({
       .eq("id", userId)
       .select("id")
       .maybeSingle()
-    if (error && /cgpa|graduation_year/i.test(error.message)) {
+    if (error && /cgpa/i.test(error.message)) {
+      // Older databases have no cgpa column; keep every other field (graduation year included).
       delete payload.cgpa
-      delete payload.graduation_year
       const retry = await supabase.from("student_profiles").update(payload).eq("id", userId).select("id").maybeSingle()
       savedStudent = retry.data
       error = retry.error
@@ -426,6 +457,17 @@ export function ProfileDetailsEditor({
           </div>
         </CardContent>
       </Card>
+
+      {missing.length ? (
+        <div id="profile-details-missing" role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+          <p className="font-medium text-destructive">Fill these in to save:</p>
+          <ul className="mt-1 list-disc pl-5 text-destructive">
+            {missing.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="sticky bottom-20 z-10 flex justify-end lg:bottom-4">
         <Button type="button" className="h-12 rounded-xl px-6 shadow-lg" onClick={() => void save()} loading={saving} loadingText="Saving…">

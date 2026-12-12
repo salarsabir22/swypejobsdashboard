@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { Bell, Megaphone } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { formatTime, cn } from "@/lib/utils"
+import { formatStamp, cn } from "@/lib/utils"
 import { resolveNotificationPath } from "@/lib/chat-navigation"
 import { useAnnouncementUnread } from "@/lib/hooks/use-announcement-unread"
 import type { Notification } from "@/types"
@@ -40,12 +40,14 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [items, setItems] = useState<Notification[]>([])
+  // The badge is the real unread total, not just the unread share of the 8 rows shown (QA UX-7).
+  const [unreadTotal, setUnreadTotal] = useState(0)
   const [coords, setCoords] = useState<PanelCoords | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
 
   const announcementCount = useAnnouncementUnread()
-  const unreadCount = items.filter((n) => !n.is_read).length + announcementCount
+  const unreadCount = Math.max(unreadTotal, items.filter((n) => !n.is_read).length) + announcementCount
 
   const placePanel = () => {
     const el = buttonRef.current
@@ -62,13 +64,17 @@ export function NotificationBell() {
       return
     }
 
-    const { data } = await supabase
-      .from("notifications")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(8)
+    const [{ data }, { count }] = await Promise.all([
+      supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(8),
+      supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userRes.user.id)
+        .eq("is_read", false),
+    ])
 
     setItems((data || []) as Notification[])
+    setUnreadTotal(count ?? 0)
     setLoading(false)
   }
 
@@ -123,6 +129,7 @@ export function NotificationBell() {
     if (!n.is_read) {
       await supabase.from("notifications").update({ is_read: true }).eq("id", n.id)
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)))
+      setUnreadTotal((prev) => Math.max(0, prev - 1))
     }
 
     setOpen(false)
@@ -221,7 +228,7 @@ export function NotificationBell() {
                             {n.body}
                           </p>
                         ) : null}
-                        <p className="mt-1 font-data text-[9px] text-muted-foreground">{formatTime(n.created_at)}</p>
+                        <p className="mt-1 font-data text-[9px] text-muted-foreground">{formatStamp(n.created_at)}</p>
                       </div>
                       <span
                         className={cn(

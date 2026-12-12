@@ -6,6 +6,7 @@ import { Bookmark, Heart, Plane, Sparkles, X } from "lucide-react"
 import { formatRelativeTime, getInitials } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { createClient } from "@/lib/supabase/client"
 
 export type StudentHomeJob = {
   id: string
@@ -52,13 +53,25 @@ export function StudentHomeDeck({
 }) {
   const [tab, setTab] = useState<TabId>("discover")
   const [index, setIndex] = useState(0)
+  const [passed, setPassed] = useState<Set<string>>(new Set())
 
   const jobs = useMemo(() => {
     if (tab === "saved") return saved
     if (tab === "applied") return applied
-    if (tab === "recommended") return recommended
-    return discover
-  }, [applied, discover, recommended, saved, tab])
+    const list = tab === "recommended" ? recommended : discover
+    return list.filter((job) => !passed.has(job.id))
+  }, [applied, discover, passed, recommended, saved, tab])
+
+  // A pass here is the same as a pass on Discover: saved, so the job doesn't come back.
+  const pass = async (jobId: string) => {
+    setPassed((prev) => new Set(prev).add(jobId))
+    const supabase = createClient()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return
+    await supabase.from("job_swipes").insert({ student_id: user.id, job_id: jobId, direction: "left" })
+  }
 
   const current = jobs[Math.min(index, Math.max(jobs.length - 1, 0))]
   const behind = jobs.slice(index + 1, index + 3)
@@ -171,7 +184,10 @@ export function StudentHomeDeck({
                 size="icon"
                 className="h-12 w-12 rounded-full"
                 aria-label="Pass"
-                onClick={() => setIndex((value) => Math.min(value + 1, Math.max(jobs.length - 1, 0)))}
+                onClick={() => {
+                  if (current && (tab === "discover" || tab === "recommended")) void pass(current.id)
+                  else setIndex((value) => Math.min(value + 1, Math.max(jobs.length - 1, 0)))
+                }}
               >
                 <X className="h-5 w-5" />
               </Button>

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { emailUser } from "@/lib/email/send"
 import { deadlineReminderEmail } from "@/lib/email/templates"
 import { deadlineLabel, todayIso } from "@/lib/jobs/deadline"
+import { deliverDueAnnouncements } from "@/lib/campus/scheduled-announcements"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
@@ -39,6 +40,13 @@ export async function GET(request: Request) {
     admin = createAdminClient()
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "admin client unavailable" }, { status: 500 })
+  }
+
+  // Safety net for scheduled announcements nobody's poll picked up (QA FEAT-7).
+  try {
+    await deliverDueAnnouncements(admin, { force: true, limit: 50 })
+  } catch (e) {
+    console.warn("[cron/deadline-reminders] scheduled announcements", e)
   }
 
   const today = todayIso()

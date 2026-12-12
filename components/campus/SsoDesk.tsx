@@ -6,6 +6,17 @@ import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { isIobmCampusEmail } from "@/lib/sso/iobm"
+import { formatPkDateTime } from "@/lib/datetime"
 
 type Identity = {
   id: string
@@ -25,6 +36,19 @@ type Conflict = {
   requested_portal: string | null
   requested_role: string | null
   status: string
+  provider?: string | null
+  subject?: string | null
+  created_at?: string | null
+}
+
+type Pending = {
+  title: string
+  description: string
+  lines?: string[]
+  confirmLabel: string
+  destructive?: boolean
+  needsReason?: boolean
+  body: Record<string, unknown>
 }
 
 async function post(body: Record<string, unknown>) {
@@ -33,7 +57,7 @@ async function post(body: Record<string, unknown>) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   })
-  const data = (await res.json().catch(() => ({}))) as { error?: string }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: string }
   if (!res.ok) throw new Error(data.error || "Could not update SSO.")
   return data
 }
@@ -54,15 +78,82 @@ export function SsoDesk({
   const [keepUserId, setKeepUserId] = useState("")
   const [absorbUserId, setAbsorbUserId] = useState("")
   const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<Pending | null>(null)
+  const [reason, setReason] = useState("")
 
   const run = async (body: Record<string, unknown>) => {
     setBusy(true)
     try {
       await post(body)
       toast({ title: "SSO updated" })
+      setPending(null)
+      setReason("")
       router.refresh()
     } catch (error) {
       toast({ variant: "destructive", title: error instanceof Error ? error.message : "Could not update SSO" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const rosterEntries = () =>
+    roster
+      .split(/\n+/)
+      .map((line) => line.split(",").map((part) => part.trim()))
+      .filter((parts) => parts[0])
+      .map(([email, subject, affiliation]) => ({
+        email,
+        subject: subject || undefined,
+        affiliation: (affiliation || "student") as "student" | "alumni" | "faculty" | "departed",
+      }))
+
+  const askMerge = async () => {
+    setBusy(true)
+    try {
+      const data = (await post({ action: "merge_preview", keepUserId: keepUserId.trim(), absorbUserId: absorbUserId.trim() })) as {
+        keep: { email: string | null; name: string | null; role: string | null }
+        absorb: { email: string | null; name: string | null; role: string | null }
+      }
+      const label = (row: typeof data.keep) => [row.name, row.email, row.role].filter(Boolean).join(" · ")
+      setPending({
+        title: "Merge these accounts?",
+        description: "The second account is banned and its campus sign-in moves to the first. This cannot be undone from the console.",
+        lines: [`Keep: ${label(data.keep)}`, `Disable: ${label(data.absorb)}`],
+        confirmLabel: "Merge accounts",
+        destructive: true,
+        body: { action: "merge", keepUserId: keepUserId.trim(), absorbUserId: absorbUserId.trim() },
+      })
+    } catch (error) {
+      toast({ variant: "destructive", title: error instanceof Error ? error.message : "Could not preview merge" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const askRoster = async () => {
+    const entries = rosterEntries()
+    if (!strict) {
+      setPending({
+        title: "Sync this roster?",
+        description: `${entries.length} ${entries.length === 1 ? "person" : "people"} will be updated. Nobody outside the list is touched.`,
+        confirmLabel: "Sync roster",
+        body: { action: "roster", entries, strict: false },
+      })
+      return
+    }
+    setBusy(true)
+    try {
+      const data = (await post({ action: "roster_preview", entries })) as { count: number; sample: string[] }
+      setPending({
+        title: `Deprovision ${data.count} ${data.count === 1 ? "account" : "accounts"}?`,
+        description: `${entries.length} listed people are updated, and everyone on IoBM SSO who is not in the list loses access.`,
+        lines: data.sample.length ? [...data.sample, ...(data.count > data.sample.length ? [`…and ${data.count - data.sample.length} more`] : [])] : undefined,
+        confirmLabel: data.count ? `Deprovision ${data.count}` : "Sync roster",
+        destructive: data.count > 0,
+        body: { action: "roster", entries, strict: true },
+      })
+    } catch (error) {
+      toast({ variant: "destructive", title: error instanceof Error ? error.message : "Could not preview roster" })
     } finally {
       setBusy(false)
     }
@@ -85,13 +176,42 @@ export function SsoDesk({
           <ul className="space-y-3">
             {conflicts.map((row) => (
               <li key={row.id} className="space-y-2 rounded-2xl border border-border p-4">
-                <p className="text-sm">
-                  {row.email || row.user_id} · current {row.existing_role} · requested {row.requested_portal}
-                </p>
+                <p className="text-sm font-medium">{row.email || row.user_id}</p>
+                <dl className="grid gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
+                  <div>Current role: <span className="text-foreground">{row.existing_role || "none"}</span></div>
+                  <div>Requested: <span className="text-foreground">{row.requested_portal}{row.requested_role ? ` (${row.requested_role})` : ""}</span></div>
+                  <div>
+                    Email domain:{" "}
+                    <span className={isIobmCampusEmail(row.email) ? "text-foreground" : "font-medium text-destructive"}>
+                      {row.email?.split("@")[1] || "unknown"}
+                      {isIobmCampusEmail(row.email) ? " (campus)" : " (not a campus address)"}
+                    </span>
+                  </div>
+                  <div>Sign-in: <span className="text-foreground">{row.provider || "unknown"}{row.subject ? ` · ${row.subject}` : ""}</span></div>
+                  {row.created_at ? <div>Requested on: <span className="text-foreground">{formatPkDateTime(row.created_at)}</span></div> : null}
+                </dl>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" className="rounded-full" disabled={busy} onClick={() => void run({ action: "override", userId: row.user_id, portal: row.requested_portal, conflictId: row.id })}>
-                    Override to {row.requested_portal}
-                  </Button>
+                  {row.requested_portal === "faculty" && !isIobmCampusEmail(row.email) ? (
+                    <p className="text-xs text-muted-foreground">Faculty and staff access needs a campus email. Ask this person to sign in with their IoBM account.</p>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-full"
+                      disabled={busy}
+                      onClick={() =>
+                        setPending({
+                          title: `Change ${row.email || "this account"} to ${row.requested_portal}?`,
+                          description: "This changes what the person can open. The reason is saved in the activity log.",
+                          confirmLabel: "Override role",
+                          needsReason: true,
+                          body: { action: "override", userId: row.user_id, portal: row.requested_portal, conflictId: row.id },
+                        })
+                      }
+                    >
+                      Override to {row.requested_portal}
+                    </Button>
+                  )}
                 </div>
               </li>
             ))}
@@ -110,9 +230,9 @@ export function SsoDesk({
           size="sm"
           className="rounded-full"
           disabled={busy || !keepUserId || !absorbUserId}
-          onClick={() => void run({ action: "merge", keepUserId, absorbUserId })}
+          onClick={() => void askMerge()}
         >
-          Merge
+          Preview merge
         </Button>
       </section>
 
@@ -135,18 +255,7 @@ export function SsoDesk({
           size="sm"
           className="rounded-full"
           disabled={busy || !roster.trim()}
-          onClick={() => {
-            const entries = roster
-              .split(/\n+/)
-              .map((line) => line.split(",").map((part) => part.trim()))
-              .filter((parts) => parts[0])
-              .map(([email, subject, affiliation]) => ({
-                email,
-                subject: subject || undefined,
-                affiliation: (affiliation || "student") as "student" | "alumni" | "faculty" | "departed",
-              }))
-            void run({ action: "roster", entries, strict })
-          }}
+          onClick={() => void askRoster()}
         >
           Sync roster
         </Button>
@@ -173,7 +282,15 @@ export function SsoDesk({
                       Restore
                     </Button>
                   ) : (
-                    <Button size="sm" variant="outline" className="rounded-full" disabled={busy} onClick={() => void run({ action: "deprovision", userId: row.user_id })}>
+                    <Button size="sm" variant="outline" className="rounded-full" disabled={busy} onClick={() =>
+                        setPending({
+                          title: `Deprovision ${row.email || "this account"}?`,
+                          description: "They lose access until you restore them.",
+                          confirmLabel: "Deprovision",
+                          destructive: true,
+                          body: { action: "deprovision", userId: row.user_id },
+                        })
+                      }>
                       Deprovision
                     </Button>
                   )}
@@ -183,6 +300,42 @@ export function SsoDesk({
           </ul>
         )}
       </section>
+      <Dialog open={Boolean(pending)} onOpenChange={(open) => !busy && !open && (setPending(null), setReason(""))}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{pending?.title}</DialogTitle>
+            <DialogDescription>{pending?.description}</DialogDescription>
+          </DialogHeader>
+          {pending?.lines?.length ? (
+            <ul className="max-h-48 space-y-1 overflow-auto rounded-xl bg-secondary/40 p-3 text-sm">
+              {pending.lines.map((line) => (
+                <li key={line} className="truncate">{line}</li>
+              ))}
+            </ul>
+          ) : null}
+          {pending?.needsReason ? (
+            <label className="space-y-1 text-sm">
+              <span className="font-medium">Reason (required)</span>
+              <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Confirmed with the department head that this person joined CDC." />
+            </label>
+          ) : null}
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button type="button" variant="outline" className="rounded-full" disabled={busy} onClick={() => { setPending(null); setReason("") }}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant={pending?.destructive ? "destructive" : "default"}
+              className="rounded-full"
+              loading={busy}
+              disabled={Boolean(pending?.needsReason) && reason.trim().length < 5}
+              onClick={() => pending && void run(pending.needsReason ? { ...pending.body, note: reason.trim() } : pending.body)}
+            >
+              {pending?.confirmLabel}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { cache } from "react"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import type { CampusAccess, CampusStaffRole } from "@/lib/campus/types"
 
 export async function readCampusAccess(): Promise<CampusAccess | null> {
@@ -64,6 +65,11 @@ export const getCampusAccess = cache(async (): Promise<CampusAccess> => {
   redirect("/discover")
 })
 
+/**
+ * Append to the campus activity log. Written with the service client: RLS used to drop these
+ * inserts silently, which is why approvals left no trace. Callers must already have checked
+ * that actorId is allowed to do the action.
+ */
 export async function writeCampusAudit(
   actorId: string,
   action: string,
@@ -71,13 +77,12 @@ export async function writeCampusAudit(
   entityId?: string,
   meta?: Record<string, unknown>
 ) {
-  const supabase = await createClient()
-  const { error } = await supabase.from("campus_audit_log").insert({
+  const { error } = await createAdminClient().from("campus_audit_log").insert({
     actor_id: actorId,
     action,
     entity: entity || null,
     entity_id: entityId || null,
     meta: meta || null,
   })
-  if (error) return
+  if (error) console.error("campus_audit_log insert failed", error.message)
 }

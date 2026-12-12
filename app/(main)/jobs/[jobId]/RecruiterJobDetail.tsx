@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import Link from "next/link"
 import { ArrowLeft, Pencil } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -34,11 +35,16 @@ export async function RecruiterJobDetail({
 }) {
   const supabase = await createClient()
 
-  const [{ count: matchCount }, { data: recruiter }, { data: me }] = await Promise.all([
+  const [{ count: matchCount }, { data: recruiter }, { data: me }, { data: reviewRows }] = await Promise.all([
     supabase.from("matches").select("id", { count: "exact", head: true }).eq("job_id", jobId),
     supabase.from("recruiter_profiles").select("company_name, calendly_url").eq("id", userId).maybeSingle(),
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
+    // The employer owns this job; read its campus decisions with the service client.
+    createAdminClient().from("campus_job_reviews").select("university, status, reason, reviewed_at").eq("job_id", jobId),
   ])
+  const reviews = (reviewRows || []) as { university: string; status: string; reason: string | null; reviewed_at: string | null }[]
+  const meta = job as unknown as { closed_at?: string | null; moderation_status?: string | null }
+  const liveAnywhere = job.is_active && (meta.moderation_status === "approved" || reviews.some((r) => r.status === "approved"))
 
   const pay = formatSalary({
     min: job.salary_min,
@@ -98,9 +104,13 @@ export async function RecruiterJobDetail({
 
       <Card className="shadow-sm">
         <CardHeader className="flex flex-row flex-wrap items-center gap-2 space-y-0 pb-4">
-          {job.is_active ? (
-            <Badge variant="success" className="font-normal">
-              Active
+          {meta.closed_at ? (
+            <Badge variant="outline" className="font-normal text-muted-foreground">
+              Closed
+            </Badge>
+          ) : job.is_active ? (
+            <Badge variant={liveAnywhere ? "success" : "outline"} className="font-normal">
+              {liveAnywhere ? "Live" : "Waiting for review"}
             </Badge>
           ) : (
             <Badge variant="outline" className="font-normal text-muted-foreground">
@@ -179,7 +189,35 @@ export async function RecruiterJobDetail({
         </CardContent>
       </Card>
 
-      <JobToggleButton jobId={job.id} isActive={job.is_active} />
+      <Card className="shadow-sm">
+        <CardHeader className="pb-3">
+          <h2 className="font-heading text-base font-semibold">Career office review</h2>
+          <p className="text-sm text-muted-foreground">Students at a campus see this job only after that career office approves it.</p>
+        </CardHeader>
+        <CardContent>
+          {!reviews.length ? (
+            <p className="text-sm text-muted-foreground">
+              {meta.moderation_status === "approved" ? "Approved for the whole network." : "No campus has reviewed this job yet."}
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {reviews.map((r) => (
+                <li key={r.university} className="flex flex-wrap items-start justify-between gap-2 rounded-xl bg-secondary/40 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{r.university}</p>
+                    {r.reason ? <p className="text-sm text-muted-foreground">Reason: {r.reason}</p> : null}
+                  </div>
+                  <Badge variant={r.status === "approved" ? "success" : "outline"} className="font-normal">
+                    {r.status === "approved" ? "Approved" : r.status === "pending" ? "Pending" : r.status === "rejected" ? "Declined" : "On hold"}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <JobToggleButton jobId={job.id} isActive={job.is_active} closed={Boolean(meta.closed_at)} />
     </div>
   )
 }

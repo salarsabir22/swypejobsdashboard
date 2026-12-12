@@ -3,8 +3,11 @@ import { canCampus, requireCampusCapability, scopedCampus } from "@/lib/campus/r
 import { createAdminClient } from "@/lib/supabase/admin"
 import { AttentionStudentList } from "@/components/campus/AttentionStudentList"
 import { CampusFrame } from "@/components/campus/CampusFrame"
-import { EventForm, JobReviewButtons, NudgeForm } from "@/components/campus/CampusActions"
+import { EventForm, NudgeForm } from "@/components/campus/CampusActions"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
+import { loadCampusActivity } from "@/lib/campus/activity-log"
+import { formatPkDateTime } from "@/lib/datetime"
+import Link from "next/link"
 
 export default async function CampusActionsPage({
   searchParams,
@@ -16,15 +19,11 @@ export default async function CampusActionsPage({
   const universityScope = scopedCampus(access, params.campus)
   const admin = createAdminClient()
 
-  const [snapshot, jobsRes] = await Promise.all([
+  const [snapshot, activity] = await Promise.all([
     loadCampusSnapshot(access, universityScope, params.range, { from: params.from, to: params.to }),
-    admin
-      .from("jobs")
-      .select("id, title, location, job_type, is_active, recruiter_profiles(company_name)")
-      .eq("is_active", true)
-      .order("created_at", { ascending: false })
-      .limit(12),
+    loadCampusActivity(access.role === "admin" ? universityScope || null : access.university, { limit: 200 }),
   ])
+  void admin
 
   const segment = params.segment
   const canMutate = canCampus(snapshot.access, "mutate")
@@ -35,14 +34,6 @@ export default async function CampusActionsPage({
   const zero = snapshot.engagement.zeroActivity
   const list = segment === "quiet" ? quiet : segment === "zero" ? zero : segment === "seniors" ? seniors : snapshot.attention
 
-  const jobs = jobsRes.data
-  const jobRows = (jobs || []) as {
-    id: string
-    title: string
-    location: string | null
-    job_type: string | null
-    recruiter_profiles?: { company_name?: string } | { company_name?: string }[] | null
-  }[]
 
   const demandEmployers = snapshot.market.supplyGaps
     .filter((g) => g.gap > 0)
@@ -54,9 +45,48 @@ export default async function CampusActionsPage({
       showRange={false}
       showSources
       exportDataset="departments"
-      title="Action tools"
-      description="Alerts, nudges, job moderation, events, and employer outreach — what the office can do, not just see."
+      title="Activity log"
+      description="Who did what, and when: approvals, holds, role changes, merges, roster syncs, exports and equity views."
     >
+      <DashboardPanel title="Recent activity" badge={`${activity.rows.length} entries`}>
+        {activity.missingTable ? (
+          <p className="text-sm text-muted-foreground">The activity log table isn&apos;t set up in this database yet.</p>
+        ) : !activity.rows.length ? (
+          <p className="text-sm text-muted-foreground">Nothing yet. Approvals, role changes and exports will show up here.</p>
+        ) : (
+          <div className="max-h-[32rem] overflow-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+                <tr>
+                  <th className="py-2 pr-4 font-medium">When</th>
+                  <th className="py-2 pr-4 font-medium">Who</th>
+                  <th className="py-2 pr-4 font-medium">What</th>
+                  <th className="py-2 font-medium">Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activity.rows.map((row) => (
+                  <tr key={row.id} className="border-t border-border align-top">
+                    <td className="whitespace-nowrap py-2 pr-4 tabular-nums text-muted-foreground">{formatPkDateTime(row.at)}</td>
+                    <td className="py-2 pr-4">{row.actorName}</td>
+                    <td className="py-2 pr-4">
+                      {row.entity === "job" && row.entityId ? (
+                        <Link className="underline-offset-2 hover:underline" href={`/campus/jobs/${row.entityId}/preview`}>
+                          {row.label}
+                        </Link>
+                      ) : (
+                        row.label
+                      )}
+                    </td>
+                    <td className="py-2 text-muted-foreground">{row.detail || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </DashboardPanel>
+
       <DashboardPanel title="At-risk departments" description="Programmes with no applications or low monthly activity.">
         {snapshot.engagement.atRiskDepartments.length ? (
           <ul className="space-y-2 text-[14px]">
@@ -96,25 +126,6 @@ export default async function CampusActionsPage({
         ) : (
           <p className="text-[14px] text-muted-foreground">No major is oversupplied relative to posted jobs in this snapshot.</p>
         )}
-      </DashboardPanel>
-
-      <DashboardPanel title="Job posting moderation">
-        <ul className="space-y-3">
-          {jobRows.map((job) => {
-            const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
-            return (
-              <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary/40 px-4 py-3">
-                <div>
-                  <p className="text-[14px] font-medium">{job.title}</p>
-                  <p className="text-[12px] text-muted-foreground">
-                    {company?.company_name} · {job.job_type} · {job.location || "Location tbd"}
-                  </p>
-                </div>
-                {canMutate ? <JobReviewButtons jobId={job.id} university={university} /> : null}
-              </li>
-            )
-          })}
-        </ul>
       </DashboardPanel>
 
       <div className="grid gap-4 lg:grid-cols-2">

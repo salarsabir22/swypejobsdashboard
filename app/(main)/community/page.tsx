@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Hash, Users, MessageCircle } from "lucide-react"
@@ -30,9 +31,10 @@ export default async function CommunityPage() {
   if (!user) redirect("/login")
 
   const [{ data: channels }, { data: memberships }, { data: memberRows }] = await Promise.all([
-    supabase.from("community_channels").select("id, name, slug, category, description").order("name").limit(80),
+    supabase.from("community_channels").select("id, name, category, description").order("name").limit(80),
     supabase.from("channel_members").select("channel_id").eq("user_id", user.id).limit(80),
-    supabase.from("channel_members").select("channel_id").limit(2000),
+    // RLS only shows a user their own memberships; counts need every row (ids only, no user data leaves the server).
+    createAdminClient().from("channel_members").select("channel_id").limit(20000),
   ])
 
   const joinedIds = new Set(memberships?.map((m) => m.channel_id) || [])
@@ -85,7 +87,7 @@ export default async function CommunityPage() {
         action={
           joinedCount > 0 ? (
             <Badge variant="secondary" className="rounded-full px-3 py-1 font-data text-[10px] uppercase tracking-wide">
-              {joinedCount} member{joinedCount !== 1 ? "s" : ""}
+              {joinedCount} joined
             </Badge>
           ) : null
         }

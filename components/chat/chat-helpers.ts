@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { formatPkShortDate, formatPkTime, formatPkWeekdayDateTime, pkDayKey } from "@/lib/datetime"
 
 export function useIsDesktop(query = "(min-width: 1024px)") {
   const [matches, setMatches] = useState(false)
@@ -18,46 +19,23 @@ export function formatPreviewTime(date?: string | Date | null) {
   if (!date) return ""
   const d = new Date(date)
   if (Number.isNaN(d.getTime())) return ""
-
-  const now = new Date()
-  if (d.toDateString() === now.toDateString()) {
-    return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-  }
-
-  const yesterday = new Date(now)
-  yesterday.setDate(now.getDate() - 1)
-  if (d.toDateString() === yesterday.toDateString()) return "Yesterday"
-
-  if (d.getFullYear() === now.getFullYear()) {
-    return d.toLocaleDateString(undefined, { month: "numeric", day: "numeric" })
-  }
-
-  return d.toLocaleDateString(undefined, { month: "numeric", day: "numeric", year: "2-digit" })
+  const key = pkDayKey(d)
+  if (key === pkDayKey()) return formatPkTime(d)
+  if (key === pkDayKey(new Date(Date.now() - 86400000))) return "Yesterday"
+  return formatPkShortDate(d)
 }
 
 export function formatDaySeparator(date: Date) {
-  const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-  const now = new Date()
-
-  if (date.toDateString() === now.toDateString()) return `Today ${time}`
-
-  const yesterday = new Date(now)
-  yesterday.setDate(now.getDate() - 1)
-  if (date.toDateString() === yesterday.toDateString()) return `Yesterday ${time}`
-
-  const day = date.toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  })
-  return `${day} at ${time}`
+  const time = formatPkTime(date)
+  const key = pkDayKey(date)
+  if (key === pkDayKey()) return `Today ${time}`
+  if (key === pkDayKey(new Date(Date.now() - 86400000))) return `Yesterday ${time}`
+  return `${formatPkWeekdayDateTime(date).split(",")[0]} at ${time}`
 }
 
 export function shouldShowDaySeparator(current: string, previous?: string) {
   if (!previous) return true
-  const a = new Date(current)
-  const b = new Date(previous)
-  return a.toDateString() !== b.toDateString()
+  return pkDayKey(current) !== pkDayKey(previous)
 }
 
 export const ICEBREAKERS = [

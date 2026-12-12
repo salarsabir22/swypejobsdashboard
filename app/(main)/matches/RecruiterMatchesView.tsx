@@ -45,6 +45,7 @@ type MatchRow = {
   pipeline_status?: string | null
   recruiter_notes?: string | null
   student_id?: string
+  job_id?: string
   jobs?: { title?: string | null; job_type?: string | null } | null
   profiles?: {
     id?: string
@@ -119,14 +120,19 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     })
   }, [])
 
+  // Starring and the Shortlisted column are one thing (QA DATA-7): a star moves a
+  // candidate who is still chatting into Shortlisted, and un-starring moves them back.
   const toggleShortlist = async (matchId: string, current: boolean) => {
     const supabase = createClient()
-    await supabase.from("matches").update({ is_shortlisted: !current }).eq("id", matchId)
+    const { error } = await supabase.from("matches").update({ is_shortlisted: !current }).eq("id", matchId)
+    if (error) {
+      toast({ variant: "destructive", title: "Couldn’t update shortlist", description: error.message })
+      return
+    }
     setMatches((prev) => prev.map((m) => (m.id === matchId ? { ...m, is_shortlisted: !current } : m)))
-    setOverallStats((prev) => ({
-      ...prev,
-      shortlisted: !current ? prev.shortlisted + 1 : prev.shortlisted - 1,
-    }))
+    const status = (matches.find((m) => m.id === matchId)?.pipeline_status || "chatting") as PipelineStatus
+    if (!current && status === "chatting") await updatePipeline(matchId, "shortlisted")
+    else if (current && status === "shortlisted") await updatePipeline(matchId, "chatting")
     toast({ title: current ? "Removed from shortlist" : "Added to shortlist" })
   }
 
@@ -163,7 +169,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
         type: "pipeline_update",
         title: copy.title,
         body: copy.body(jobTitle),
-        data: { match_id: matchId, pipeline_status: status, job_title: match?.jobs?.title ?? null },
+        data: { match_id: matchId, job_id: match?.job_id ?? null, pipeline_status: status, job_title: match?.jobs?.title ?? null },
       })
       requestStudentEmail({ kind: "pipeline", matchId, status })
     }
@@ -423,10 +429,10 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
 
       <div className="hidden gap-3 lg:grid lg:grid-cols-4">
         {[
-          { label: "Total", value: overallStats.totalMatches },
-          { label: "Shortlisted", value: overallStats.shortlisted },
+          { label: "Total", value: matches.length },
+          { label: "Shortlisted", value: stageCounts.shortlisted },
           { label: "In conversation", value: overallStats.inConversation },
-          { label: "Archived", value: overallStats.archived },
+          { label: "Archived", value: archived.length },
         ].map(({ label, value }) => (
           <Card key={label}>
             <CardHeader className="p-4 pb-2">

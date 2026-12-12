@@ -53,6 +53,7 @@ export function MatchModal({
   audience = "student",
   selfContain,
   imageContain,
+  onInvite,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -64,6 +65,8 @@ export function MatchModal({
   audience?: "student" | "recruiter"
   selfContain?: boolean
   imageContain?: boolean
+  /** Recruiter only: offer an interview invite as an explicit choice (never auto-opened after closing). */
+  onInvite?: () => void
 }) {
   const recruiter = audience === "recruiter"
   const title = "You’re connected"
@@ -89,6 +92,11 @@ export function MatchModal({
           {chatHref ? (
             <Button asChild className="w-full rounded-full">
               <Link href={chatHref}>Open conversation</Link>
+            </Button>
+          ) : null}
+          {onInvite ? (
+            <Button type="button" variant="secondary" className="w-full rounded-full" onClick={onInvite}>
+              Invite to interview
             </Button>
           ) : null}
           <Button type="button" variant="outline" className="w-full rounded-full" onClick={() => onOpenChange(false)}>

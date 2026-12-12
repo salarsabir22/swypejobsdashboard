@@ -5,8 +5,17 @@ export const FEED_STORAGE_KEY = "discover.feedMode"
 
 export type DiscoverFeedMode = typeof FEED_CURATED | typeof FEED_ALL
 
+/** Default is every eligible job, with campus-curated roles pinned first (QA UX-2). */
 export function parseFeedMode(value: string | null | undefined): DiscoverFeedMode {
-  return value === FEED_ALL ? FEED_ALL : FEED_CURATED
+  return value === FEED_CURATED ? FEED_CURATED : FEED_ALL
+}
+
+/** Stable sort that puts campus-curated jobs first and keeps the existing order otherwise. */
+export function pinCurated<T extends { cdc_curated?: boolean | null }>(jobs: T[]): T[] {
+  return jobs
+    .map((job, index) => ({ job, index }))
+    .sort((a, b) => Number(b.job.cdc_curated === true) - Number(a.job.cdc_curated === true) || a.index - b.index)
+    .map((row) => row.job)
 }
 
 function campusKey(value: string) {

@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { PASSWORD_MIN_LENGTH, passwordError } from "@/lib/auth/password"
 
 type PasswordStrength = { score: 0 | 1 | 2 | 3 | 4; label: string; color: string }
 
@@ -31,7 +32,7 @@ function getPasswordStrength(pw: string): PasswordStrength {
 }
 
 const REQUIREMENTS = [
-  { label: "At least 8 characters", check: (p: string) => p.length >= 8 },
+  { label: `At least ${PASSWORD_MIN_LENGTH} characters`, check: (p: string) => p.length >= PASSWORD_MIN_LENGTH },
   { label: "One uppercase letter", check: (p: string) => /[A-Z]/.test(p) },
   { label: "One number", check: (p: string) => /[0-9]/.test(p) },
 ]
@@ -64,7 +65,7 @@ export default function ResetPasswordPage() {
     e.preventDefault()
     setError(null)
 
-    if (password.length < 8) { setError("Password must be at least 8 characters"); return }
+    { const pwError = passwordError(password); if (pwError) { setError(pwError); return } }
     if (password !== confirm) { setError("Passwords don't match - please try again"); return }
     if (strength.score < 2) { setError("Choose a stronger password"); return }
 
@@ -274,7 +275,7 @@ export default function ResetPasswordPage() {
             className="h-12 w-full text-[15px] font-semibold"
             loading={loading}
             loadingText="Updating…"
-            disabled={password !== confirm || password.length < 8}
+            disabled={password !== confirm || password.length < PASSWORD_MIN_LENGTH}
           >
             Set password
           </Button>

@@ -95,8 +95,12 @@ export const loadAppShellUser = cache(async (requireOnboarding = false): Promise
         .maybeSingle()
       student = retry.data as typeof student
     }
-    if (requireOnboarding && !isStudentOnboardingComplete(student)) redirect("/onboarding")
-    isAlumni = student?.is_alumni === true
+    // Only first-time students are sent to setup. Anyone who finished it (or chose "Save and leave")
+    // is never bounced back, even if they later clear a field.
+    const setupDone = Boolean(user.user_metadata?.onboarding_completed_at || user.user_metadata?.onboarding_deferred_at)
+    if (requireOnboarding && !setupDone && !isStudentOnboardingComplete(student)) redirect("/onboarding")
+    // Metadata fallback: the SSO alumni portal writes user_metadata.alumni, and the column may be missing (QA FEAT-8).
+    isAlumni = student?.is_alumni === true || user.user_metadata?.alumni === true || user.user_metadata?.portal === "alumni"
     const metaUni = typeof user.user_metadata?.university === "string" ? user.user_metadata.university : ""
     university =
       canonicalizeUniversity(student?.university || metaUni) ||

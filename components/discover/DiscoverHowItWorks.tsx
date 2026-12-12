@@ -77,7 +77,7 @@ export function DiscoverHowItWorks({
               <p className="font-body text-sm leading-relaxed text-muted-foreground">
                 {student ? (
                   <>
-                    Saved roles live in{" "}
+                    Saved jobs live in{" "}
                     <Link href="/saved" className="font-medium text-primary underline-offset-4 hover:underline">
                       Saved
                     </Link>

@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 export const GOOGLE_CALENDAR_SCOPES = [
   "https://www.googleapis.com/auth/calendar.readonly",
@@ -304,7 +305,7 @@ export function openInterviewSlots(busy: CalendarBusy[], days = 5, slotMinutes =
       slots.push({
         start: startDate.toISOString(),
         end: new Date(end).toISOString(),
-        label: startDate.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+        label: startDate.toLocaleString("en-GB", { timeZone: APP_TIMEZONE, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
       })
     }
   }

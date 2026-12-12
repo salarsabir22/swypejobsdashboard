@@ -1,5 +1,47 @@
 import type { CampusCapability } from "@/lib/campus/rbac"
 import type { CampusAccess } from "@/lib/campus/types"
+import { staffRoleOf } from "@/lib/sso/iobm"
+
+export const ALL_CAMPUS_CAPABILITIES: CampusCapability[] = [
+  "view_home",
+  "view_advising",
+  "view_events",
+  "view_reports",
+  "view_equity",
+  "view_actions",
+  "view_international",
+  "view_sso",
+  "export",
+  "mutate",
+]
+
+/**
+ * Least-privilege defaults per staff role (used until a Super Admin sets explicit switches).
+ * - Only the CDC Super Admin (director) and platform admins get Settings (view_sso).
+ * - Equity is never on by default for anyone but the Super Admin; it needs an explicit grant.
+ */
+const ROLE_DEFAULT_CAPS: Record<string, CampusCapability[]> = {
+  director: ALL_CAMPUS_CAPABILITIES,
+  admin: ALL_CAMPUS_CAPABILITIES,
+  advisor: ["view_home", "view_advising", "view_events"],
+  coordinator: ["view_home", "view_advising", "view_events", "view_reports"],
+  dean: ["view_home", "view_reports"],
+  faculty: ["view_home", "view_advising"],
+  auditor: ["view_home", "view_reports"],
+}
+
+/** Capabilities only the Super Admin seat holds; switches can never grant them. */
+const SUPER_ADMIN_ONLY = new Set<CampusCapability>(["view_sso"])
+
+/** Single source of truth for campus capabilities (server guards and nav both use this). */
+export function campusCapsFor(staffRole: string | null | undefined, grants?: string[] | null, isPlatformAdmin = false) {
+  if (isPlatformAdmin || staffRole === "admin" || staffRole === "director") return new Set(ALL_CAMPUS_CAPABILITIES)
+  if (Array.isArray(grants)) {
+    return new Set(capabilitiesFromPermissions(grants).filter((cap) => !SUPER_ADMIN_ONLY.has(cap)))
+  }
+  const id = staffRoleOf(staffRole)
+  return new Set(ROLE_DEFAULT_CAPS[id] || ROLE_DEFAULT_CAPS.faculty)
+}
 
 /**
  * Named CDC access switches shown on Users & access.

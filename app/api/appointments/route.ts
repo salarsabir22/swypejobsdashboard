@@ -11,7 +11,7 @@ import {
 } from "@/lib/campus/appointments"
 import { careerOfficeTitle, readStudentCampusMembership } from "@/lib/campus/student-campus"
 import { withTimeout } from "@/lib/async"
-import { slotStillOpen } from "@/lib/campus/advising-availability"
+import { checkAdvisingTime, slotStillOpen } from "@/lib/campus/advising-availability"
 
 export const runtime = "nodejs"
 
@@ -84,7 +84,22 @@ async function createAppointment(request: Request, signal: AbortSignal) {
     )
   }
 
+  // Free-typed times must still fall inside CDC hours (QA FEAT-6); open slots already do.
+  if (body.from_slot !== true) {
+    const fit = checkAdvisingTime(startsAt)
+    if (!fit.ok) return NextResponse.json({ error: fit.error }, { status: 400 })
+  }
+
   const admin = createAdminClient()
+  // One live booking per student per time.
+  const { data: clash } = await admin
+    .from("campus_appointments")
+    .select("id")
+    .eq("student_id", user.id)
+    .eq("starts_at", startsAt.toISOString())
+    .eq("status", "booked")
+    .limit(1)
+  if (clash?.length) return NextResponse.json({ error: "You already have a session booked at that time." }, { status: 409 })
   // A slot picked from the Google Calendar availability must still be free (someone may have just taken it).
   if (body.from_slot === true && !(await slotStillOpen(admin, membership.university, startsAt.toISOString()))) {
     return NextResponse.json({ error: "That slot was just taken. Pick another time." }, { status: 409 })

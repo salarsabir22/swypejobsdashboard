@@ -58,6 +58,7 @@ export function toAppointmentView(row: AppointmentRecord) {
     note: appointmentNote(row.kind),
     starts_at: row.starts_at || "",
     status: appointmentUiStatus(row.status, row.advisor_id),
+    advisor_id: row.advisor_id,
     created_at: row.created_at,
   }
 }
@@ -77,4 +78,31 @@ export function parseFutureAppointmentTime(value: unknown, now = Date.now()) {
   const startsAt = new Date(value)
   if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() <= now) return null
   return startsAt
+}
+
+export type AppointmentAction = "confirmed" | "completed" | "no_show" | "cancelled"
+
+export const APPOINTMENT_ACTION_LABEL: Record<AppointmentAction, string> = {
+  confirmed: "Confirm",
+  completed: "Mark completed",
+  no_show: "No-show",
+  cancelled: "Cancel",
+}
+
+/**
+ * Only the moves that make sense from a status (QA FEAT-6). A confirmed session whose
+ * time has passed shows as "needs_outcome" and can only be completed or marked no-show.
+ * Finished sessions have no actions.
+ */
+export function appointmentState(status: string, startsAt: string | null | undefined, now = Date.now()) {
+  const started = Boolean(startsAt && new Date(startsAt).getTime() <= now)
+  if (status === "requested") {
+    return { display: started ? "expired" : "requested", actions: (started ? ["cancelled"] : ["confirmed", "cancelled"]) as AppointmentAction[] }
+  }
+  if (status === "confirmed") {
+    return started
+      ? { display: "needs_outcome", actions: ["completed", "no_show"] as AppointmentAction[] }
+      : { display: "confirmed", actions: ["cancelled"] as AppointmentAction[] }
+  }
+  return { display: status, actions: [] as AppointmentAction[] }
 }

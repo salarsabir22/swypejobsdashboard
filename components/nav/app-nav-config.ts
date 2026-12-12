@@ -49,7 +49,7 @@ export const studentMoreLinks: MoreLink[] = [
   { href: "/appointments", label: "CDC advising", icon: Handshake },
   { href: "/announcements", label: "Announcements", icon: MessageSquareText },
   { href: "/community", label: "Community", icon: Users },
-  { href: "/saved", label: "Saved roles", icon: Bookmark },
+  { href: "/saved", label: "Saved jobs", icon: Bookmark },
   { href: "/help", label: "Help", icon: CircleHelp },
   { href: "/feedback", label: "Feedback", icon: MessageSquareText },
 ]
@@ -62,7 +62,7 @@ export const alumniMoreLinks: MoreLink[] = [
 
 export const recruiterMoreLinks: MoreLink[] = [
   { href: "/feed", label: "Feed", icon: Newspaper },
-  { href: "/dashboard", label: "Insights", icon: LayoutDashboard },
+  { href: "/jobs#funnel", label: "Hiring insights", icon: LayoutDashboard },
   { href: "/community", label: "Community", icon: Users },
   { href: "/company", label: "Company", icon: User },
   { href: "/jobs/new", label: "Post a job", icon: Briefcase },
@@ -83,7 +83,7 @@ export const studentNavGroups: NavGroup[] = [
       { href: "/resume", label: "Resume", icon: FileText },
       { href: "/discover", label: "Discover", icon: Layers },
       { href: "/internships", label: "Internships", icon: GraduationCap },
-      { href: "/saved", label: "Saved roles", icon: Bookmark },
+      { href: "/saved", label: "Saved jobs", icon: Bookmark },
     ],
   },
   {
@@ -140,7 +140,7 @@ export const recruiterNavGroups: NavGroup[] = [
     items: [
       { href: "/company", label: "Company", icon: User },
       { href: "/profile", label: "Profile", icon: UserRound },
-      { href: "/dashboard", label: "Insights", icon: LayoutDashboard },
+      { href: "/jobs#funnel", label: "Hiring insights", icon: LayoutDashboard },
       { href: "/partnerships", label: "Campus partnerships", icon: Handshake },
     ],
   },

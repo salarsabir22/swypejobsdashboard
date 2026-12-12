@@ -90,7 +90,7 @@ export function UniversityDecision({
             <Badge variant="outline">Pending</Badge>
           </>
         )}
-        <Badge variant={ferpa ? "secondary" : "outline"}>FERPA {ferpa ? "signed" : "unsigned"}</Badge>
+        <Badge variant={ferpa ? "secondary" : "outline"}>Data agreement {ferpa ? "signed" : "unsigned"}</Badge>
       </div>
 
       <div className="space-y-1.5">
@@ -152,7 +152,7 @@ export function UniversityDecision({
           loadingText="Saving…"
           onClick={() => void run("set_ferpa", { ferpaSigned: !ferpa })}
         >
-          {ferpa ? "Mark FERPA unsigned" : "Mark FERPA signed"}
+          {ferpa ? "Mark data agreement unsigned" : "Mark data agreement signed"}
         </Button>
       </div>
     </div>

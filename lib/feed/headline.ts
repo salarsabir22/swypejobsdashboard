@@ -1,19 +1,13 @@
+/**
+ * Show programme and university names exactly as stored (QA DATA-9). The old title-caser
+ * turned "Bachelor of Business Administration (BBA)" into "Bachelor OF Business
+ * Administration (bba)". Only whitespace is tidied.
+ */
 export function formatFeedHeadline(value: string | null | undefined) {
   if (!value) return ""
-  const small = new Set(["of", "and", "the", "in", "at", "for", "to"])
   return value
     .split(" · ")
-    .map((part) => {
-      const tokens = part.trim().split(/\s+/).filter(Boolean)
-      return tokens
-        .map((token, i) => {
-          if (/^[A-Za-z]{1,4}$/.test(token) || token.length <= 3) return token.toUpperCase()
-          const lower = token.toLowerCase()
-          if (i > 0 && small.has(lower)) return lower
-          return lower.charAt(0).toUpperCase() + lower.slice(1)
-        })
-        .join(" ")
-    })
+    .map((part) => part.trim().replace(/\s+/g, " "))
     .filter(Boolean)
     .join(" · ")
 }

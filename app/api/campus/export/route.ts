@@ -4,7 +4,8 @@ import { readCampusAccess, writeCampusAudit } from "@/lib/campus/access"
 import { canCampus, scopedCampus } from "@/lib/campus/rbac"
 import { buildCampusExport, isCampusExportDataset } from "@/lib/campus/export"
 import { loadCampusSnapshot } from "@/lib/campus/metrics"
-import { toCsvSheets, toExcel, toPdf } from "@/lib/export/formats"
+import { toCsvSheets, toPdf } from "@/lib/export/formats"
+import { toXlsx, XLSX_MIME } from "@/lib/export/xlsx"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unknown dataset." }, { status: 400 })
   }
   const formatParam = url.searchParams.get("format") || "csv"
-  const format = formatParam === "xls" || formatParam === "pdf" ? formatParam : "csv"
+  const format = formatParam === "xls" || formatParam === "xlsx" ? "xls" : formatParam === "pdf" ? "pdf" : "csv"
   const campus = scopedCampus(access, url.searchParams.get("campus"))
   const range = url.searchParams.get("range")
   const from = url.searchParams.get("from")
@@ -41,14 +42,14 @@ export async function GET(request: Request) {
   try {
     const snapshot = await loadCampusSnapshot(access, campus, range, { from, to })
     const result = buildCampusExport(snapshot, dataset)
-    void writeCampusAudit(access.userId, "export", dataset, dataset, { format, sheets: result.sheets.length }).catch(() => undefined)
+    void writeCampusAudit(access.userId, "export", dataset, dataset, { format, sheets: result.sheets.length, university: campus || null, range: range || null }).catch(() => undefined)
 
     if (format === "xls") {
-      return new NextResponse(toExcel(result.sheets), {
+      return new NextResponse(Buffer.from(toXlsx(result.sheets)), {
         status: 200,
         headers: {
-          "Content-Type": "application/vnd.ms-excel; charset=utf-8",
-          "Content-Disposition": `attachment; filename="${result.filename}.xls"`,
+          "Content-Type": XLSX_MIME,
+          "Content-Disposition": `attachment; filename="${result.filename}.xlsx"`,
           "Cache-Control": "no-store",
         },
       })

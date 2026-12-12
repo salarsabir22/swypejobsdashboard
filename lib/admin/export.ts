@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { AdminModule } from "@/lib/admin/modules"
 import { applicationStatus } from "@/lib/match/fit"
 import { currentRole, parseCareerHistory } from "@/lib/profile/career"
+import { pkDayKey } from "@/lib/datetime"
 
 export const EXPORT_DATASETS = ["employers", "jobs", "students", "applications", "placements"] as const
 export type ExportDataset = (typeof EXPORT_DATASETS)[number]
@@ -67,7 +68,7 @@ function rangeSuffix(range: ExportRange) {
   if (range.from && range.to) return `${range.from}_to_${range.to}`
   if (range.from) return `from_${range.from}`
   if (range.to) return `to_${range.to}`
-  return new Date().toISOString().slice(0, 10)
+  return pkDayKey()
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

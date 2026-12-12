@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { parseResumeLibrary } from "@/lib/resume/schema"
 import { redirect } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { getRequestUser, loadAppShellUser } from "@/lib/nav/app-shell-user"
@@ -7,7 +8,7 @@ import { mergeContact } from "@/lib/profile/contact"
 import { parseCareerHistory } from "@/lib/profile/career"
 import { studentCompleteness } from "@/lib/profile/completeness"
 import { ProfileHero } from "@/components/profile/ProfileHero"
-import { signedStorageUrl } from "@/lib/storage/signed-url"
+import { publicStorageUrl } from "@/lib/storage/signed-url"
 import { Button } from "@/components/ui/button"
 
 /** A prefilled profile editor, separate from the first-run onboarding wizard. */
@@ -23,7 +24,7 @@ export default async function ProfileDetailsPage() {
       .maybeSingle(),
     supabase
       .from("student_profiles")
-      .select("university, degree, graduation_year, cgpa, skills, preferred_job_categories, linkedin_url, github_url, portfolio_url, resume_url, work_history, projects, certifications")
+      .select("*")
       .eq("id", user.id)
       .maybeSingle(),
   ])
@@ -43,18 +44,17 @@ export default async function ProfileDetailsPage() {
     university: row?.university,
     skills: row?.skills,
     resume: row?.resume_url,
+    hasResumeDocument: parseResumeLibrary((row as { resume_document?: unknown } | null | undefined)?.resume_document).length > 0,
     video: profile?.profile_video_url,
     linkedin: row?.linkedin_url,
     experience: career.work.length > 0,
     projects: career.projects.length > 0,
   })
   const firstIncomplete = completeness.items.find((item) => !item.done)
-  const avatarUrl = profile?.avatar_url
-    ? (await signedStorageUrl(supabase, "avatars", profile.avatar_url)) || profile.avatar_url
-    : null
-  const coverUrl = profile?.cover_url
-    ? (await signedStorageUrl(supabase, "avatars", profile.cover_url)) || profile.cover_url
-    : null
+  // Same public URLs as the profile page. Falling back to the raw storage path when signing
+  // failed produced a broken image, so Edit details showed initials and the default cover.
+  const avatarUrl = publicStorageUrl(supabase, "avatars", profile?.avatar_url)
+  const coverUrl = publicStorageUrl(supabase, "avatars", profile?.cover_url)
 
   const initial: ProfileDetails = {
     bio: profile?.bio || "",
@@ -118,6 +118,7 @@ export default async function ProfileDetailsPage() {
         completionPercent={completeness.percent}
         completionHref={firstIncomplete?.href || "#about"}
         nextIncompleteLabel={firstIncomplete?.label}
+        hasResume={Boolean(row?.resume_url)}
       />
     </div>
   )

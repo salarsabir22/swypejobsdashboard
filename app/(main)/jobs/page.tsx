@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { DiscoverHeader, DiscoverStatStrip } from "@/components/discover"
@@ -12,6 +13,7 @@ import { ShareButton } from "@/components/share/ShareButton"
 import type { Job } from "@/types"
 
 type JobIdRow = { job_id: string }
+type PairRow = { job_id: string; student_id: string }
 
 function formatJobType(raw: string) {
   return raw.replace(/_/g, " ")
@@ -30,7 +32,7 @@ export default async function JobsPage({
   } = await supabase.auth.getUser()
   if (!user) redirect("/login")
 
-  const [{ data: profile }, { data: recruiterProfile }, { data: jobs }] = await Promise.all([
+  const [{ data: profile }, { data: recruiterProfile }, { data: allJobs }] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", user.id).single(),
     supabase.from("recruiter_profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
@@ -42,17 +44,38 @@ export default async function JobsPage({
   ])
   if (profile?.role !== "recruiter") redirect("/discover")
 
-  const jobIds = (jobs || []).map((j: Job) => j.id)
+  // Deleted jobs disappear from the employer's list too.
+  const jobs = ((allJobs || []) as Array<Job & { deleted_at?: string | null; closed_at?: string | null }>).filter((j) => !j.deleted_at)
+  const jobIds = jobs.map((j: Job) => j.id)
+  const { data: reviewRows } = jobIds.length
+    ? await createAdminClient().from("campus_job_reviews").select("job_id, status").in("job_id", jobIds)
+    : { data: [] as { job_id: string; status: string }[] }
+  const reviewSummary = new Map<string, { approved: number; pending: number; held: number }>()
+  for (const r of reviewRows || []) {
+    const row = reviewSummary.get(r.job_id) || { approved: 0, pending: 0, held: 0 }
+    if (r.status === "approved") row.approved++
+    else if (r.status === "pending") row.pending++
+    else row.held++
+    reviewSummary.set(r.job_id, row)
+  }
+  const statusOf = (job: Job & { closed_at?: string | null; moderation_status?: string | null }) => {
+    if (job.closed_at) return { label: "Closed", tone: "outline" as const }
+    if (!job.is_active) return { label: "Paused", tone: "outline" as const }
+    const r = reviewSummary.get(job.id)
+    if (job.moderation_status === "approved" || r?.approved) return { label: r?.held ? "Live · held at a campus" : "Live", tone: "success" as const }
+    if (r?.held) return { label: "Held by career office", tone: "outline" as const }
+    return { label: "Waiting for review", tone: "outline" as const }
+  }
 
   const [appResult, matchResult, viewResult] = await Promise.all([
     jobIds.length > 0
       ? supabase.from("job_swipes").select("job_id").in("job_id", jobIds).eq("direction", "right").limit(400)
       : Promise.resolve({ data: [] }),
     jobIds.length > 0
-      ? supabase.from("matches").select("job_id").eq("recruiter_id", user.id).limit(400)
+      ? supabase.from("matches").select("job_id, student_id").eq("recruiter_id", user.id).in("job_id", jobIds).limit(2000)
       : Promise.resolve({ data: [] }),
     jobIds.length > 0
-      ? supabase.from("candidate_swipes").select("job_id").eq("recruiter_id", user.id).limit(400)
+      ? supabase.from("candidate_swipes").select("job_id, student_id").eq("recruiter_id", user.id).in("job_id", jobIds).limit(2000)
       : Promise.resolve({ data: [] }),
   ])
 
@@ -65,14 +88,20 @@ export default async function JobsPage({
     if (!perJobStats[m.job_id]) perJobStats[m.job_id] = { applications: 0, matches: 0, views: 0 }
     perJobStats[m.job_id].matches++
   }
-  for (const v of (viewResult.data || []) as JobIdRow[]) {
+  // "Reviewed" = candidates you decided on for a job. A mutual match is always a reviewed
+  // candidate, so union both sources by job + student; reviewed can never trail matches (QA DATA-7).
+  const reviewedKeys = new Set<string>()
+  for (const v of [...((viewResult.data || []) as PairRow[]), ...((matchResult.data || []) as PairRow[])]) {
+    const key = `${v.job_id}:${v.student_id}`
+    if (reviewedKeys.has(key)) continue
+    reviewedKeys.add(key)
     if (!perJobStats[v.job_id]) perJobStats[v.job_id] = { applications: 0, matches: 0, views: 0 }
     perJobStats[v.job_id].views++
   }
 
   const totalApplications = (appResult.data || []).length
   const totalMatches = (matchResult.data || []).length
-  const totalCandidatesViewed = (viewResult.data || []).length
+  const totalCandidatesViewed = reviewedKeys.size
   const activeJobs = (jobs || []).filter((j: Job) => j.is_active).length
   const isApproved =
     recruiterProfile && "is_approved" in recruiterProfile
@@ -130,12 +159,12 @@ export default async function JobsPage({
                 value: totalMatches,
                 sub: totalApplications > 0 ? `${overallMatchRate}% of applications` : undefined,
               },
-              { label: "Profiles reviewed", value: totalCandidatesViewed },
+              { label: "Candidates reviewed", value: totalCandidatesViewed },
             ]}
           />
 
           {totalApplications > 0 ? (
-            <Card className="shadow-sm">
+            <Card id="funnel" className="scroll-mt-24 shadow-sm">
               <CardHeader className="flex flex-row items-baseline justify-between gap-4 space-y-0 pb-4">
                 <CardTitle className="font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Funnel (all roles)
@@ -144,8 +173,8 @@ export default async function JobsPage({
               </CardHeader>
               <CardContent className="space-y-4 pt-0">
                 {[
-                  { label: "Profiles reviewed", value: totalCandidatesViewed },
                   { label: "Applications received", value: totalApplications },
+                  { label: "Candidates reviewed", value: totalCandidatesViewed },
                   { label: "Mutual matches", value: totalMatches },
                 ].map(({ label, value }) => (
                   <div key={label} className="flex items-center gap-3">
@@ -229,15 +258,9 @@ export default async function JobsPage({
                             <h3 className="font-heading text-base font-semibold leading-snug text-foreground">{job.title}</h3>
                             <p className="mt-1.5 font-body text-xs text-muted-foreground">{metaParts.join(" · ")}</p>
                           </div>
-                          {job.is_active ? (
-                            <Badge variant="success" className="shrink-0 font-normal">
-                              Active
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="shrink-0 font-normal text-muted-foreground">
-                              Paused
-                            </Badge>
-                          )}
+                          <Badge variant={statusOf(job).tone} className="shrink-0 font-normal">
+                            {statusOf(job).label}
+                          </Badge>
                         </div>
 
                         {job.required_skills && job.required_skills.length > 0 ? (

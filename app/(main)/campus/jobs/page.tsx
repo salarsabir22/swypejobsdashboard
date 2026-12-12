@@ -2,6 +2,8 @@ import Link from "next/link"
 import { Briefcase } from "lucide-react"
 import { loadCampusPage } from "@/lib/campus/page-data"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { withCampusMatch } from "@/lib/campus/directory"
 import { humanLabel } from "@/lib/status-label"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
@@ -10,6 +12,10 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { isCampusSuperAdmin } from "@/lib/campus/staff-permissions"
+import { canCampus } from "@/lib/campus/rbac"
+import { ReferralStatusSelect } from "@/components/campus/ReferralStatusSelect"
+import type { ReferralStatus } from "@/lib/campus/referrals"
+import { formatPkDate } from "@/lib/datetime"
 
 export default async function CampusJobsPage({ searchParams }: { searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string }> }) {
   const { snapshot } = await loadCampusPage(searchParams, "view_actions")
@@ -23,7 +29,45 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
     .order("created_at", { ascending: false })
     .limit(80)
   const { data: reviews } = await supabase.from("campus_job_reviews").select("job_id, university, status")
-  const { data: matches } = await supabase.from("matches").select("job_id, pipeline_status, is_shortlisted").limit(800)
+  // Counts come from this campus's students only, with the service client (RLS hides other
+  // people's applications). Applied = applications, not matches (QA DATA-5).
+  const admin = createAdminClient()
+  const jobIds = (jobs || []).map((job) => job.id)
+  let campusStudents: Set<string> | null = null
+  if (university) {
+    const { data: studentRows } = await withCampusMatch(admin.from("student_profiles").select("id").limit(10000), university)
+    campusStudents = new Set(((studentRows || []) as { id: string }[]).map((row) => row.id))
+  }
+  // Alumni referral leads (QA FEAT-8). Absent until the migration adds the table.
+  type ReferralRow = { id: string; company: string; role_title: string; link: string | null; note: string | null; status: ReferralStatus; created_at: string; alumni_id: string }
+  let referrals: ReferralRow[] | null = null
+  const referrerNames = new Map<string, string>()
+  if (university) {
+    const res = await withCampusMatch(
+      admin.from("alumni_referrals").select("id, company, role_title, link, note, status, created_at, alumni_id").order("created_at", { ascending: false }).limit(50),
+      university
+    )
+    if (!res.error) {
+      referrals = (res.data || []) as ReferralRow[]
+      const ids = [...new Set(referrals.map((r) => r.alumni_id))]
+      if (ids.length) {
+        const { data: people } = await admin.from("profiles").select("id, full_name").in("id", ids)
+        for (const p of people || []) referrerNames.set(p.id, p.full_name || "Alumnus")
+      }
+    }
+  }
+  const canMutate = canCampus(snapshot.access, "mutate")
+
+  const onCampus = (studentId: string) => !campusStudents || campusStudents.has(studentId)
+  const [{ data: matchRows }, { data: applyRows }] = jobIds.length
+    ? await Promise.all([
+        admin.from("matches").select("job_id, student_id, pipeline_status, is_shortlisted").in("job_id", jobIds).limit(5000),
+        admin.from("job_swipes").select("job_id, student_id").in("job_id", jobIds).eq("direction", "right").limit(10000),
+      ])
+    : [{ data: [] }, { data: [] }]
+  type MatchLite = { job_id: string; student_id: string; pipeline_status: string | null; is_shortlisted: boolean | null }
+  const matches = ((matchRows || []) as MatchLite[]).filter((m) => onCampus(m.student_id))
+  const applications = ((applyRows || []) as { job_id: string; student_id: string }[]).filter((a) => onCampus(a.student_id))
 
   const reviewMap = new Map(
     (reviews || [])
@@ -31,10 +75,15 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
       .map((row) => [row.job_id, row.status as string])
   )
   const byJob = new Map<string, { applied: number; shortlisted: number; interview: number; hired: number }>()
-  for (const match of matches || []) {
-    const bucket = byJob.get(match.job_id) || { applied: 0, shortlisted: 0, interview: 0, hired: 0 }
+  const bucketFor = (jobId: string) => byJob.get(jobId) || { applied: 0, shortlisted: 0, interview: 0, hired: 0 }
+  for (const app of applications) {
+    const bucket = bucketFor(app.job_id)
     bucket.applied += 1
-    if (match.is_shortlisted) bucket.shortlisted += 1
+    byJob.set(app.job_id, bucket)
+  }
+  for (const match of matches) {
+    const bucket = bucketFor(match.job_id)
+    if (match.pipeline_status === "shortlisted" || match.is_shortlisted) bucket.shortlisted += 1
     if (match.pipeline_status === "interview" || match.pipeline_status === "offer") bucket.interview += 1
     if (match.pipeline_status === "hired") bucket.hired += 1
     byJob.set(match.job_id, bucket)
@@ -56,23 +105,24 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
   })
 
   const listedIds = new Set(rows.map((row) => row.id))
-  const listedMatches = (matches || []).filter((match) => listedIds.has(match.job_id))
+  const listedMatches = matches.filter((match) => listedIds.has(match.job_id))
   const stageCounts = [
     {
       label: "Applied",
-      value: listedMatches.length,
+      value: applications.filter((app) => listedIds.has(app.job_id)).length,
     },
     {
       label: "Shortlisted",
-      value: listedMatches.filter((m) => m.is_shortlisted).length,
+      value: listedMatches.filter((m) => m.pipeline_status === "shortlisted" || m.is_shortlisted).length,
     },
     {
       label: "Interview",
       value: listedMatches.filter((m) => m.pipeline_status === "interview" || m.pipeline_status === "offer").length,
     },
     {
-      label: "Hired",
-      value: listedMatches.filter((m) => m.pipeline_status === "hired").length,
+      // A student hired into several roles is still one hire.
+      label: "Students hired",
+      value: new Set(listedMatches.filter((m) => m.pipeline_status === "hired").map((m) => m.student_id)).size,
     },
   ]
 
@@ -99,6 +149,40 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
           ))}
         </div>
       </DashboardPanel>
+      {referrals ? (
+        <div id="referrals" className="scroll-mt-24">
+          <DashboardPanel title="Alumni referral leads" description="Openings your alumni flagged at their companies. Contact the employer to bring the role to students.">
+            {referrals.length ? (
+              <ul className="space-y-2">
+                {referrals.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border px-4 py-3">
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-sm font-medium">
+                        {r.role_title} · {r.company}
+                      </p>
+                      <p className="text-[13px] text-muted-foreground">
+                        From {referrerNames.get(r.alumni_id) || "an alumnus"} · {formatPkDate(r.created_at)}
+                        {r.link ? (
+                          <>
+                            {" · "}
+                            <a href={r.link} target="_blank" rel="noopener noreferrer nofollow" className="text-primary hover:underline">
+                              Job link
+                            </a>
+                          </>
+                        ) : null}
+                      </p>
+                      {r.note ? <p className="text-[13px] text-muted-foreground">{r.note}</p> : null}
+                    </div>
+                    <ReferralStatusSelect id={r.id} status={r.status} disabled={!canMutate} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">No referrals yet. Alumni can share openings from their home page.</p>
+            )}
+          </DashboardPanel>
+        </div>
+      ) : null}
       <DashboardPanel title="Listings">
         <div className="mb-4">
           <Button asChild size="sm" variant="outline" className="rounded-full">

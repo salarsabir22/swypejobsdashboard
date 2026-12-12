@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { interviewFormatFromNote, interviewFormatLabel } from "@/lib/hiring/interview-invite"
 import { Button } from "@/components/ui/button"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 type Proposal = {
   id: string
@@ -50,7 +51,7 @@ export function InterviewRsvpBanner({
 
   if (!proposal) return null
 
-  const when = new Date(proposal.proposed_at).toLocaleString(undefined, {
+  const when = new Date(proposal.proposed_at).toLocaleString("en-GB", { timeZone: APP_TIMEZONE,
     dateStyle: "medium",
     timeStyle: "short",
   })

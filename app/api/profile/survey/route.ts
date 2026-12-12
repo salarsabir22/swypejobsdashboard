@@ -21,7 +21,7 @@ async function requireAlumni() {
 
   const studentPrimary = await supabase
     .from("student_profiles")
-    .select("still_enrolled, graduation_year, is_alumni")
+    .select("*")
     .eq("id", user.id)
     .maybeSingle()
   const studentRes = studentPrimary.error

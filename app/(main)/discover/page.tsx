@@ -1,6 +1,7 @@
 import { readStudentRequirements } from "@/lib/profile/requirements"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { publicStorageUrl } from "@/lib/storage/signed-url"
 import { redirect } from "next/navigation"
 import { readStudentCampusMembership } from "@/lib/campus/student-campus"
 import { StudentDiscoverView } from "./StudentDiscoverView"
@@ -18,6 +19,9 @@ export default async function DiscoverPage() {
     .single()
 
   if (!profile) redirect("/onboarding")
+  // Career office staff and admins never get the student swipe deck (or its Apply button).
+  if (profile.role === "university") redirect("/campus")
+  if (profile.role === "admin") redirect("/admin")
 
   if (profile.role === "recruiter") {
     const { data: company } = await supabase
@@ -28,7 +32,10 @@ export default async function DiscoverPage() {
     return (
       <RecruiterDiscoverView
         userId={user.id}
-        selfImageUrl={company?.logo_url || profile.avatar_url}
+        // Stored values are storage paths; the match dialog needs real URLs.
+        selfImageUrl={
+          publicStorageUrl(supabase, "logos", company?.logo_url) || publicStorageUrl(supabase, "avatars", profile.avatar_url)
+        }
         selfName={company?.company_name || profile.full_name || "You"}
         recruiterName={profile.full_name || "A recruiter"}
         companyName={company?.company_name || "their company"}
@@ -42,7 +49,7 @@ export default async function DiscoverPage() {
     supabase
       .from("student_profiles")
       .select(
-        "skills, preferred_job_categories, still_enrolled, current_semester, degree, graduation_year, cgpa, is_alumni, gender, department, preferred_locations, university"
+        "*"
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -76,7 +83,7 @@ export default async function DiscoverPage() {
   return (
     <StudentDiscoverView
       userId={user.id}
-      profileIncomplete={Boolean(requirements?.missing.length)}
+      profileIncomplete={Boolean(requirements?.applyMissing.length)}
       skills={student?.skills ?? []}
       preferredCategories={student?.preferred_job_categories ?? []}
       stillEnrolled={student?.still_enrolled ?? null}
@@ -90,7 +97,7 @@ export default async function DiscoverPage() {
       preferredLocations={student?.preferred_locations ?? []}
       university={membership.university || student?.university || null}
       campusConnected={membership.campusConnected !== false}
-      selfImageUrl={profile.avatar_url}
+      selfImageUrl={publicStorageUrl(supabase, "avatars", profile.avatar_url)}
       selfName={profile.full_name || "You"}
     />
   )

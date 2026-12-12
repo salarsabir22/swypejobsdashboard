@@ -142,10 +142,19 @@ export function InterestedCandidatesPanel({
 
       const [{ data: profiles }, { data: studentProfiles }, { data: decisions }] = await Promise.all([
         supabase.from("profiles").select("id, full_name, avatar_url, bio").in("id", studentIds),
+        // Explicit columns only (never phone or personal email). Older databases lack cgpa.
         supabase
           .from("student_profiles")
           .select("id, university, degree, graduation_year, cgpa, skills, resume_url, linkedin_url, github_url, portfolio_url")
-          .in("id", studentIds),
+          .in("id", studentIds)
+          .then((res) =>
+            res.error && /cgpa/.test(res.error.message)
+              ? supabase
+                  .from("student_profiles")
+                  .select("id, university, degree, graduation_year, skills, resume_url, linkedin_url, github_url, portfolio_url")
+                  .in("id", studentIds)
+              : res
+          ),
         supabase
           .from("candidate_swipes")
           .select("student_id, direction")

@@ -50,5 +50,5 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
 
   const requirements =
     profile?.role === "student" ? await readStudentRequirements(createAdminClient(), user.id).catch(() => null) : null
-  return <StudentJobDetailView job={row} userId={user.id} profileIncomplete={Boolean(requirements?.missing.length)} />
+  return <StudentJobDetailView job={row} userId={user.id} profileIncomplete={Boolean(requirements?.applyMissing.length)} />
 }

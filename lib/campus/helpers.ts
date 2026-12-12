@@ -37,9 +37,10 @@ export function average(values: number[]) {
   return Math.round(values.reduce((a, b) => a + b, 0) / values.length)
 }
 
+/** Percentage, rounded and capped at 100 — a rate above 100% is always a definition bug (QA DATA-5). */
 export function pct(part: number, whole: number) {
   if (!whole) return null
-  return Math.round((part / whole) * 100)
+  return Math.max(0, Math.min(100, Math.round((part / whole) * 100)))
 }
 
 export function countBy(labels: (string | null | undefined)[]): CountRow[] {

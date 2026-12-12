@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { formatPkDateTime } from "@/lib/datetime"
 
 const MUTE_KEY = "admin_alerts_muted_until"
 const ACK_KEY = "admin_alerts_acked"
@@ -64,7 +65,7 @@ export function AlertMuteBar({ alerts }: { alerts: string[] }) {
     return (
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline">Muted until {new Date(mutedUntil!).toLocaleString()}</Badge>
+          <Badge variant="outline">Muted until {formatPkDateTime(mutedUntil!)}</Badge>
           <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={clearMute}>
             Unmute
           </Button>

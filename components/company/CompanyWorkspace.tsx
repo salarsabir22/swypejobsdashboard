@@ -88,6 +88,21 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
 
   const save = async () => {
     setSaving(true)
+    // One company per name: stop a second "Unilever Pakistan" before it is created.
+    if (!company || name.trim() !== company.name) {
+      const check = await fetch(`/api/company/name-check?name=${encodeURIComponent(name.trim())}`)
+        .then((res) => res.json() as Promise<{ taken?: boolean }>)
+        .catch(() => ({ taken: false }))
+      if (check.taken) {
+        setSaving(false)
+        toast({
+          variant: "destructive",
+          title: "That company is already on SwypeJobs",
+          description: "Ask a recruiter who manages it to invite you, or contact the career office if this is a mistake.",
+        })
+        return
+      }
+    }
     const supabase = createClient()
     const args = {
       p_name: name,
@@ -116,7 +131,7 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
     } else {
       setSaving(false)
     }
-    toast({ title: company ? "Company profile saved" : "Company created" })
+    toast({ title: company || defaults ? "Company profile saved" : "Company created" })
     router.refresh()
   }
 
@@ -175,7 +190,7 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card>
           <CardHeader>
-            <CardTitle className="font-heading text-lg">{company ? "Company profile" : "Create the company profile"}</CardTitle>
+            <CardTitle className="font-heading text-lg">{company || defaults ? "Company profile" : "Create the company profile"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
@@ -250,7 +265,7 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
             ) : null}
             {canEdit ? (
               <Button type="button" className="rounded-full" onClick={() => void save()} disabled={saving || name.trim().length < 2}>
-                {saving ? "Saving…" : company ? "Save profile" : "Create company"}
+                {saving ? "Saving…" : company || defaults ? "Save profile" : "Create company"}
               </Button>
             ) : (
               <p className="text-sm text-muted-foreground">The company owner edits this profile. Your jobs and applications stay in your own portal.</p>

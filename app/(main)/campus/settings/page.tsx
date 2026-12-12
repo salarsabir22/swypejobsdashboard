@@ -19,7 +19,7 @@ export default async function CampusSettingsPage({
       snapshot={snapshot}
       showRange={false}
       title="Settings & integrations"
-      description="SSO, identity conflicts, and approved external connections. Confirm the live IdP protocol with IoBM before changing SAML, OIDC, or JWT settings."
+      description="Campus sign-in, identity conflicts, and connected services."
     >
       <Suspense fallback={null}>
         <FocusAnchor id="sso" />
@@ -39,7 +39,7 @@ export default async function CampusSettingsPage({
         </DashboardPanel>
         <DashboardPanel title="Email and OTP">
           <p className="text-sm text-muted-foreground">
-            Students and alumni enter through campus SSO. Employers register with a work email; OTP verification is listed in the IoBM source and is not enabled until that mail provider is confirmed.
+            Students and alumni sign in through campus SSO. Employers register with a confirmed work email, and their jobs reach students only after your team approves them.
           </p>
         </DashboardPanel>
         <DashboardPanel title="Data ownership">
@@ -49,7 +49,7 @@ export default async function CampusSettingsPage({
         </DashboardPanel>
         <DashboardPanel title="Approved integrations">
           <p className="text-sm text-muted-foreground">
-            LinkedIn, Indeed, and Rozee are Phase 3 in the source. Do not wire them until IoBM signs the integration. The API routes under /api/campus and /api/reports are the extension points.
+            Job board connections (LinkedIn, Indeed, Rozee) are not available yet. Contact SwypeJobs support if your office needs one.
           </p>
         </DashboardPanel>
       </div>

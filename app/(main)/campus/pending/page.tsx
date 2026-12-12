@@ -27,7 +27,7 @@ export default async function CampusPendingPage({ searchParams }: { searchParams
   const rsvpNote = rsvps === null ? "Event RSVPs aren’t on this workspace yet." : "Open Events to review registrations."
 
   const queues = [
-    { href: "/campus/approvals", title: "Job approvals", count: pendingJobs, detail: "Employer listings waiting for CDC review. Approval is optional per the IoBM source." },
+    { href: "/campus/approvals", title: "Job approvals", count: pendingJobs, detail: "Employer listings waiting for your review before students can see them." },
     { href: "/campus/employers", title: "Employer verifications", count: pendingEmployers, detail: "Partnership requests and invited companies." },
     { href: "/campus/jobs", title: "Applications", count: snapshot.engagement.applicationsWeek, detail: "Student applications this week, by hiring stage." },
     { href: "/campus/events", title: "Event registrations", count: snapshot.engagement.rsvps, detail: rsvpNote },

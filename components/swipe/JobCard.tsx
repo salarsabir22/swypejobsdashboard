@@ -9,6 +9,7 @@ import { formatSalary } from "@/lib/jobs/salary"
 import { deadlineLabel, deadlineSoon } from "@/lib/jobs/deadline"
 import { CURATED_BADGE } from "@/lib/jobs/curation"
 import { PhotoHero } from "@/components/swipe/PhotoHero"
+import { publicBucketUrl } from "@/lib/storage/signed-url"
 
 const JOB_TYPE_LABEL: Record<string, string> = {
   internship: "Internship",
@@ -89,7 +90,7 @@ export function JobCard({
       )}
     >
       <PhotoHero
-        src={company?.logo_url}
+        src={publicBucketUrl("logos", company?.logo_url)}
         fit="contain"
         fallback={<Building2 className="h-16 w-16 text-white/70" aria-hidden />}
       >
@@ -108,7 +109,8 @@ export function JobCard({
             </span>
           ) : null}
           {early ? (
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wide text-white ring-1 ring-white/20">
+            // Secondary chips hide on phones so title, company and pay stay above the fold (QA UX-2).
+            <span className="max-sm:hidden rounded-full bg-white/15 px-2.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wide text-white ring-1 ring-white/20">
               Be an early applicant
             </span>
           ) : null}
@@ -118,7 +120,7 @@ export function JobCard({
             </span>
           ) : null}
           {team ? (
-            <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-body text-[10px] font-medium text-white/85 ring-1 ring-white/15">
+            <span className="max-sm:hidden rounded-full bg-white/10 px-2.5 py-0.5 font-body text-[10px] font-medium text-white/85 ring-1 ring-white/15">
               {team}
             </span>
           ) : null}
@@ -156,7 +158,7 @@ export function JobCard({
           )
         ) : null}
         <p className="mt-1.5 font-body text-sm font-medium text-white">{cardLine}</p>
-        <p className="mt-0.5 font-body text-xs text-white/75">Posted {formatRelativeTime(job.created_at)}</p>
+        <p className="mt-0.5 font-body text-xs text-white/75 max-sm:hidden">Posted {formatRelativeTime(job.created_at)}</p>
         {onOpenListing ? (
           <button
             type="button"

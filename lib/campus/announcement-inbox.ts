@@ -1,5 +1,6 @@
 import { announcementTargetsGroup, type AnnouncementAudienceGroup } from "@/lib/campus/announcement-audience"
 import { belongsToCampus, readStudentCampusMembership } from "@/lib/campus/student-campus"
+import { announcementLiveAt, isScheduledForLater } from "@/lib/campus/scheduled-announcements"
 
 /** One campus notice as a student sees it. */
 export type StudentAnnouncementRow = {
@@ -13,7 +14,8 @@ export type StudentAnnouncementRow = {
   university: string | null
 }
 
-const ANNOUNCEMENT_COLUMNS = "id, title, body, audience, requires_ack, expires_at, created_at, university"
+// "*" so publish_at is read where the column exists, without failing where it doesn't yet.
+const ANNOUNCEMENT_COLUMNS = "*"
 
 export type AnnouncementInbox = {
   campusConnected: boolean
@@ -68,11 +70,15 @@ export async function loadAnnouncementInbox(
   const viewerGroup: AnnouncementAudienceGroup = membership.isAlumni ? "alumni" : "students"
   const announcements = ((rowsRes.error ? [] : rowsRes.data) || [])
     .filter(
-      (row: { university?: string | null; audience?: string | null; expires_at?: string | null }) => {
+      (row: { university?: string | null; audience?: string | null; expires_at?: string | null; publish_at?: string | null }) => {
         if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) return false
+        if (isScheduledForLater(row)) return false
         if (!belongsToCampus(row.university, university)) return false
         return announcementTargetsGroup(row.audience, viewerGroup)
       }
+    )
+    .sort((a: { publish_at?: string | null; created_at?: string | null }, b: { publish_at?: string | null; created_at?: string | null }) =>
+      announcementLiveAt(b).localeCompare(announcementLiveAt(a))
     )
     .slice(0, opts.limit ?? 40) as StudentAnnouncementRow[]
 

@@ -6,11 +6,14 @@ import {
   listOpenConflicts,
   mergeSsoAccounts,
   overrideSsoRole,
+  previewMerge,
+  previewRosterDeprovision,
   setSsoStatus,
   syncRoster,
   type SsoAffiliation,
 } from "@/lib/sso/identity"
-import { isIobmPortal } from "@/lib/sso/iobm"
+import { isIobmCampusEmail, isIobmPortal } from "@/lib/sso/iobm"
+import { isCampusSuperAdmin } from "@/lib/campus/staff-permissions"
 
 export const runtime = "nodejs"
 
@@ -28,10 +31,24 @@ export async function GET() {
 export async function POST(request: Request) {
   const staff = await requireCampusSsoAdmin()
   if ("error" in staff) return staff.error
+  // Role changes, merges and roster syncs touch other people's accounts: Super Admin only.
+  if (!isCampusSuperAdmin(staff.access)) {
+    return NextResponse.json({ error: "Only the CDC Super Admin can change accounts." }, { status: 403 })
+  }
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!body?.action) return NextResponse.json({ error: "action is required." }, { status: 400 })
 
   try {
+    if (body.action === "roster_preview" && Array.isArray(body.entries)) {
+      const preview = await previewRosterDeprovision(body.entries as Array<{ email?: string; subject?: string }>)
+      return NextResponse.json({ ok: true, ...preview })
+    }
+    if (body.action === "merge_preview" && typeof body.keepUserId === "string" && typeof body.absorbUserId === "string") {
+      if (body.keepUserId === body.absorbUserId) return NextResponse.json({ error: "Pick two different accounts." }, { status: 400 })
+      const preview = await previewMerge(body.keepUserId, body.absorbUserId)
+      if (!preview.keep || !preview.absorb) return NextResponse.json({ error: "One of those user IDs does not exist." }, { status: 404 })
+      return NextResponse.json({ ok: true, ...preview })
+    }
     if (body.action === "deprovision" && typeof body.userId === "string") {
       await setSsoStatus(body.userId, "deprovisioned")
       await writeCampusAudit(staff.user.id, "sso_deprovision", "user", body.userId)
@@ -45,15 +62,31 @@ export async function POST(request: Request) {
     if (body.action === "override" && typeof body.userId === "string") {
       const portal = String(body.portal)
       if (!isIobmPortal(portal)) return NextResponse.json({ error: "portal is required." }, { status: 400 })
+      const note = typeof body.note === "string" ? body.note.trim() : ""
+      if (note.length < 5) return NextResponse.json({ error: "Give a reason for this override." }, { status: 400 })
+      const target = await staff.admin.auth.admin.getUserById(body.userId)
+      const targetEmail = target.data.user?.email || null
+      if (portal === "faculty" && !isIobmCampusEmail(targetEmail)) {
+        return NextResponse.json(
+          { error: "Only campus email accounts can be given faculty or staff access." },
+          { status: 400 }
+        )
+      }
       const role = await overrideSsoRole({
         userId: body.userId,
         portal,
         staffRole: typeof body.staffRole === "string" ? body.staffRole : undefined,
         actorId: staff.user.id,
         conflictId: typeof body.conflictId === "string" ? body.conflictId : undefined,
-        note: typeof body.note === "string" ? body.note : undefined,
+        note,
       })
-      await writeCampusAudit(staff.user.id, "sso_override", "user", body.userId, { portal: body.portal, role })
+      await writeCampusAudit(staff.user.id, "sso_override", "user", body.userId, {
+        portal: body.portal,
+        role,
+        reason: note,
+        email: targetEmail,
+        conflict_id: body.conflictId || null,
+      })
       return NextResponse.json({ ok: true, role })
     }
     if (body.action === "merge" && typeof body.keepUserId === "string" && typeof body.absorbUserId === "string") {
@@ -74,7 +107,7 @@ export async function POST(request: Request) {
         body.entries as Array<{ email?: string; subject?: string; affiliation?: SsoAffiliation | "departed"; active?: boolean }>,
         { strict: body.strict === true }
       )
-      await writeCampusAudit(staff.user.id, "sso_roster", "sso_identities", "iobm", result)
+      await writeCampusAudit(staff.user.id, "sso_roster", "sso_identities", "iobm", { ...result, strict: body.strict === true })
       return NextResponse.json({ ok: true, ...result })
     }
     return NextResponse.json({ error: "Unknown action." }, { status: 400 })

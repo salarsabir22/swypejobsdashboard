@@ -5,7 +5,7 @@ import Link from "next/link"
 import { parseCoverLetters, parseResumeLibrary } from "@/lib/resume/schema"
 import { parseScreeningQuestions } from "@/lib/jobs/screening"
 import { studentEligibility } from "@/lib/jobs/targeting"
-import { readStudentRequirements } from "@/lib/profile/requirements"
+import { APPLY_GAP_LABEL, readStudentRequirements, type ApplyGap } from "@/lib/profile/requirements"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { deadlinePassed, formatDeadline } from "@/lib/jobs/deadline"
 import { Button } from "@/components/ui/button"
@@ -54,7 +54,7 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
 
   const studentQuery = await supabase
     .from("student_profiles")
-    .select("still_enrolled, current_semester, degree, graduation_year, cgpa, is_alumni, gender, department, preferred_locations, cover_letters, resume_document")
+    .select("*")
     .eq("id", user.id)
     .maybeSingle()
   const student = studentQuery.error
@@ -67,16 +67,30 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
       ).data
     : studentQuery.data
 
-  // CV and gender are mandatory before applying (the banner above lets them add both inline).
+  // Minimum profile before applying: CV, gender, education and 3 skills (QA UX-1).
   const requirements = await readStudentRequirements(createAdminClient(), user.id)
-  if (requirements.missing.length) {
+  if (requirements.applyMissing.length) {
+    const gapHref = (gap: ApplyGap) =>
+      gap === "cv" ? "/resume" : gap === "skills" ? "/profile/details#skills" : gap === "education" ? "/profile/education" : "/profile/details"
     return (
       <div className="mx-auto max-w-xl space-y-4">
         <h1 className="text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.04em]">Finish your profile to apply</h1>
         <p className="text-[15px] text-muted-foreground">
-          Your career office requires {requirements.missing.length === 2 ? "a CV and your gender" : requirements.missing[0] === "cv" ? "a CV" : "your gender"} before
-          you apply to {job.title}. Add {requirements.missing.length === 2 ? "them" : "it"} using the prompt at the top of this page, then come back.
+          {company?.company_name || "The employer"} sees your profile and CV when you apply to {job.title}. Before you apply:
         </p>
+        <ul className="space-y-2">
+          {requirements.applyMissing.map((gap) => (
+            <li key={gap}>
+              <Link
+                href={`${gapHref(gap)}?next=/jobs/${job.id}/apply`}
+                className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-[15px] font-medium hover:border-primary"
+              >
+                {APPLY_GAP_LABEL[gap]}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
         <Button asChild variant="outline">
           <Link href={`/jobs/${job.id}`}>Back to the listing</Link>
         </Button>

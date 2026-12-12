@@ -8,6 +8,7 @@ import type { CampusDirectoryGroup } from "@/lib/campus/groups"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 export function CampusGroupsList({
   groups,
@@ -84,7 +85,7 @@ export function CampusGroupsList({
                 {group.summary.length ? group.summary.join(" · ") : group.mode === "selection" ? "Manual selection" : "Entire directory"}
               </TableCell>
               <TableCell className="whitespace-nowrap text-[13px] text-muted-foreground">
-                {new Date(group.createdAt).toLocaleDateString(undefined, {
+                {new Date(group.createdAt).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE,
                   year: "numeric",
                   month: "short",
                   day: "numeric",

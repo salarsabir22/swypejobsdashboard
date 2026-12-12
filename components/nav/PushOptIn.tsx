@@ -52,7 +52,7 @@ export function PushOptIn() {
   if (status === "unsupported" || status === "blocked") return null
 
   if (status === "on") {
-    return <p className="font-body text-xs text-muted-foreground">Pings are on. We&apos;ll nudge you when something pops off.</p>
+    return <p className="font-body text-xs text-muted-foreground">Push notifications are on. We&apos;ll let you know about matches, messages and application updates.</p>
   }
 
   return (

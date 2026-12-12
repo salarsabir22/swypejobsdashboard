@@ -161,6 +161,9 @@ function AppSidebarNav({
                       return (
                         <li key={child.href}>
                           <Link
+                            // Campus sub-pages are heavy server renders; prefetching all of them on every
+                            // page load caused hundreds of requests (QA PERF-1). They load on click instead.
+                            prefetch={false}
                             href={withCampusFilters(child.href, params)}
                             onClick={onNavigate}
                             aria-current={childActive ? "page" : undefined}

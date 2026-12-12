@@ -16,6 +16,8 @@ import {
   workMode,
 } from "@/lib/campus/helpers"
 import { inCampusRange, inCampusRangeTail, parseCampusRange, type CampusRangeBounds } from "@/lib/campus/range"
+import { suppressSmallCells } from "@/lib/campus/privacy"
+import { programLabel } from "@/lib/campus/programs"
 import { sameCampus } from "@/lib/jobs/curation"
 
 const LIMIT = 400
@@ -282,7 +284,7 @@ async function buildCampusSnapshot(
   const applicationsWeek = apps.filter((a) => inCampusRangeTail(a.created_at, period, 7)).length
   const applicationsMonth = appsInRange.length
   const applicants = new Set(appsInRange.map((a) => a.student_id)).size
-  const applicationsByMajor = countBy(appsInRange.map((a) => studentMap.get(a.student_id)?.degree)).slice(0, 12)
+  const applicationsByMajor = countBy(appsInRange.map((a) => programLabel(studentMap.get(a.student_id)?.degree))).slice(0, 12)
   const applicationsByEmployer = countBy(
     appsInRange.map((a) => recruiterMap.get(jobMap.get(a.job_id)?.recruiter_id || "")?.company_name)
   ).slice(0, 12)
@@ -290,7 +292,7 @@ async function buildCampusSnapshot(
   const applicantsByStudent = new Set(appsInRange.map((a) => a.student_id))
   const deptBuckets = new Map<string, StudentRow[]>()
   for (const student of students) {
-    const department = (student.degree || student.institution_type || "Undeclared").trim() || "Undeclared"
+    const department = programLabel(student.degree) || student.institution_type?.trim() || "Undeclared"
     const list = deptBuckets.get(department) || []
     list.push(student)
     deptBuckets.set(department, list)
@@ -427,7 +429,7 @@ async function buildCampusSnapshot(
     openJobs: jobCatMap.get(row.label) || 0,
   }))
 
-  const studentsByMajor = countBy(students.map((s) => s.degree))
+  const studentsByMajor = countBy(students.map((s) => programLabel(s.degree)))
   const jobsByMajorProxy = countBy(activeJobs.map((j) => j.category))
   const jobMajorMap = new Map(jobsByMajorProxy.map((r) => [r.label.toLowerCase(), r.value]))
   const supplyGaps = studentsByMajor.slice(0, 12).map((row) => {
@@ -647,6 +649,15 @@ async function buildCampusSnapshot(
   )
   const employersActive = new Set([...employersPosted, ...employersWithApps]).size
 
+  // One definition of "placed" for Home, Outcomes and exports: a student counts once.
+  const hiredStudentIds = new Set(hired.map((m) => m.student_id))
+  const placedStudentIds = new Set(hiredStudentIds)
+  for (const raw of outcomes) {
+    const o = raw as { student_id?: string; status?: string }
+    if (o.student_id && (o.status === "employed" || o.status === "grad_school")) placedStudentIds.add(o.student_id)
+  }
+  const placedStudents = placedStudentIds.size
+
   // One row per employer behind the employer numbers, so staff can see who they are.
   const partnerIds = new Set(partners.map((partner) => (partner as { recruiter_id: string }).recruiter_id))
   const jobsByRecruiter = new Map<string, number>()
@@ -697,12 +708,15 @@ async function buildCampusSnapshot(
       },
     },
     outcomes: {
+      placedStudents,
+      hiredStudents: hiredStudentIds.size,
       slices,
       internshipParticipation: sourced(pct(internStudents, students.length), internStudents, "platform"),
-      internshipConversion: sourced(outcomes.length ? pct(converted, internStudents || converted) : null, converted, outcomes.length ? "survey" : "platform", "From first-destination records"),
+      // Converted ÷ survey records: both sides come from first-destination data (was mixing in platform applicants, which gave 130%).
+      internshipConversion: sourced(outcomes.length ? pct(converted, outcomes.length) : null, outcomes.length, outcomes.length ? "survey" : "platform", "From first-destination records"),
       salariesByMajor: salaryGroup((o) => {
         const stu = studentMap.get(String(o.student_id))
-        return stu?.degree || "Unknown major"
+        return programLabel(stu?.degree) || "Unknown major"
       }),
       salariesByCollege: salaryGroup((o) => {
         const stu = studentMap.get(String(o.student_id))
@@ -742,14 +756,15 @@ async function buildCampusSnapshot(
       resumeUploaded: sourced(pct(withResume, signup), withResume, "platform"),
       skillsFilled: sourced(pct(withSkills, signup), withSkills, "platform"),
       swipesPerStudent: signup ? Math.round((swipes.length / signup) * 10) / 10 : 0,
-      appsPerStudent: signup ? Math.round((apps.length / signup) * 10) / 10 : 0,
+      // Same window as the applications number next to it.
+      appsPerStudent: signup ? Math.round((appsInRange.length / signup) * 10) / 10 : 0,
       interviewsPerStudent: signup ? Math.round((interviews.length / signup) * 10) / 10 : 0,
       zeroActivity,
       byYear: countBy(students.map((s) => (s.graduation_year ? String(s.graduation_year) : null))),
       byMajor: studentsByMajor.slice(0, 12),
       byCollege: countBy(students.map((s) => s.institution_type || s.university)),
       activeByYear: countBy(activeStudents.map((s) => (s.graduation_year ? String(s.graduation_year) : null))).slice(0, 12),
-      activeByMajor: countBy(activeStudents.map((s) => s.degree)).slice(0, 12),
+      activeByMajor: countBy(activeStudents.map((s) => programLabel(s.degree))).slice(0, 12),
       activeByCollege: countBy(activeStudents.map((s) => s.institution_type || s.university)).slice(0, 12),
       funnel: [
         { label: "Signup", value: signup },
@@ -771,7 +786,8 @@ async function buildCampusSnapshot(
       atRiskDepartments,
     },
     market: {
-      activeEmployers: recruiters.length,
+      activeEmployers: employersActive,
+      jobPostsInRange: jobsInRange.length,
       newEmployers: recruiters.filter((r) => inCampusRange(r.created_at, period)).length,
       openJobs: activeJobs.filter((j) => j.job_type !== "internship").length,
       internships: internships.length,
@@ -809,10 +825,11 @@ async function buildCampusSnapshot(
     equity: {
       available: equityAvailable,
       consented: consentedDemo.length,
-      byGender: countBy(consentedDemo.map((d) => (d as { gender?: string }).gender)),
-      byRace: countBy(consentedDemo.map((d) => (d as { race_ethnicity?: string }).race_ethnicity)),
-      byDisability: countBy(consentedDemo.map((d) => (demoOf(d).disability == null ? null : demoOf(d).disability ? "Disclosed" : "Not disclosed"))),
-      byIncome: countBy(consentedDemo.map((d) => (demoOf(d).pell_or_low_income == null ? null : demoOf(d).pell_or_low_income ? "Pell / low-income" : "Not flagged"))),
+      // Small cells are folded away before anything leaves the server (QA FEAT-9).
+      byGender: suppressSmallCells(countBy(consentedDemo.map((d) => (d as { gender?: string }).gender))),
+      byRace: suppressSmallCells(countBy(consentedDemo.map((d) => (d as { race_ethnicity?: string }).race_ethnicity))),
+      byDisability: suppressSmallCells(countBy(consentedDemo.map((d) => (demoOf(d).disability == null ? null : demoOf(d).disability ? "Disclosed" : "Not disclosed")))),
+      byIncome: suppressSmallCells(countBy(consentedDemo.map((d) => (demoOf(d).pell_or_low_income == null ? null : demoOf(d).pell_or_low_income ? "Need-based aid / low-income" : "Not flagged")))),
       firstGenPlacement: sourced(pct(firstGenPlaced, firstGenRows.length), firstGenRows.length, "self_reported", "Graduation checkpoint, consented records only"),
       disability: consentedDemo.filter((d) => demoOf(d).disability).length,
       pell: consentedDemo.filter((d) => demoOf(d).pell_or_low_income).length,
@@ -866,7 +883,7 @@ export const loadCampusSnapshot = cache(async (
   const university = universityFilter ?? access.university
   const period = parseCampusRange(rangeId, bounds || undefined)
   const cacheKey = [
-    "campus-snapshot-v3",
+    "campus-snapshot-v4", // v4: market.jobPostsInRange, outcomes.placedStudents/hiredStudents (QA DATA-5)
     university || "all",
     access.staffRole,
     period.id,

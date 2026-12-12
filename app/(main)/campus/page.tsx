@@ -26,6 +26,7 @@ import { CampusTrendChart } from "@/components/campus/CampusTrendChart"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 const PANEL = "campus-raised border-0"
 const ICON = "campus-chip bg-[rgba(34,81,255,0.1)] text-[#2251FF]"
@@ -34,7 +35,7 @@ function eventWhen(iso?: string | null) {
   if (!iso) return null
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric" })
+  return date.toLocaleString("en-GB", { timeZone: APP_TIMEZONE, month: "short", day: "numeric", year: "numeric" })
 }
 
 export default async function CampusHomePage({
@@ -64,9 +65,9 @@ export default async function CampusHomePage({
   ).length
   const pendingEmployers = (invites || []).length
   const atRisk = snapshot.engagement.atRiskDepartments.length
-  const jobPosts = snapshot.market.dailyJobPosts.reduce((sum, row) => sum + row.value, 0)
-  const slice = snapshot.outcomes.slices.find((row) => row.checkpoint === "graduation") || snapshot.outcomes.slices[0]
-  const placed = slice ? slice.employed + slice.gradSchool : null
+  const jobPosts = snapshot.market.jobPostsInRange
+  // Shared definition (QA DATA-5): distinct students placed by survey or hired on the platform.
+  const placed = snapshot.outcomes.placedStudents
   const appsDelta = pctChange(snapshot.engagement.dailyApplications.map((row) => row.value))
   const jobsDelta = pctChange(snapshot.market.dailyJobPosts.map((row) => row.value))
   const prevCohort = snapshot.outcomes.cohorts.length >= 2 ? snapshot.outcomes.cohorts[snapshot.outcomes.cohorts.length - 2] : null
@@ -94,7 +95,7 @@ export default async function CampusHomePage({
   const pending = [
     {
       href: "/campus/jobs",
-      title: "Daily job posts",
+      title: "New job posts",
       count: jobPosts,
       hint: `${fmtNum(snapshot.market.openJobs)} open roles now`,
       icon: Briefcase,
@@ -115,9 +116,10 @@ export default async function CampusHomePage({
     },
     {
       href: "/campus/departments",
-      title: "Low activity departments",
-      count: atRisk,
-      hint: "Programmes below campus activity",
+      // Same unit as the Departments page headline: students, not departments.
+      title: "Students with no activity",
+      count: snapshot.engagement.zeroActivity.length,
+      hint: `${atRisk} programme${atRisk === 1 ? "" : "s"} below campus activity`,
       icon: TriangleAlert,
     },
     {
@@ -198,18 +200,18 @@ export default async function CampusHomePage({
         <CampusHomeKpi
           href={href("/campus/market")}
           icon={Briefcase}
-          label="Total job posts"
+          label="New job posts"
           value={fmtNum(jobPosts)}
           delta={jobsDelta}
-          detail={`${fmtNum(snapshot.market.openJobs)} open · ${fmtNum(snapshot.market.internships)} internships`}
+          detail={`In ${windowLabel} · ${fmtNum(snapshot.market.openJobs)} jobs and ${fmtNum(snapshot.market.internships)} internships live now`}
           tone="navy"
         />
         <CampusHomeKpi
           href={href("/campus/market#employers")}
           icon={Users}
           label="Active employers"
-          value={fmtNum(snapshot.market.activeEmployers ?? snapshot.kpis.employersEngaged.value)}
-          detail={`${fmtNum(snapshot.market.newEmployers)} new this window · ${fmtNum(snapshot.market.repeatEmployers)} repeat`}
+          value={fmtNum(snapshot.market.activeEmployers)}
+          detail={`Posted or got applications in ${windowLabel} · ${fmtNum(snapshot.market.newEmployers)} new`}
           tone="white"
         />
         <CampusHomeKpi
@@ -225,13 +227,9 @@ export default async function CampusHomePage({
           href={href("/campus/outcomes#placements")}
           icon={Handshake}
           label="Placements"
-          value={placed != null ? fmtNum(placed) : fmtSourced(snapshot.kpis.placementRate, "pct")}
+          value={fmtNum(placed)}
           delta={placeDelta}
-          detail={
-            placed != null
-              ? `${fmtSourced(snapshot.kpis.placementRate, "pct")} placement rate · ${fmtNum(slice?.n)} records`
-              : snapshot.kpis.placementRate.note || "Employed + graduate school"
-          }
+          detail={`Students placed (each counted once) · ${fmtNum(snapshot.outcomes.hiredStudents)} hired on SwypeJobs · ${fmtSourced(snapshot.kpis.placementRate, "pct")} survey rate`}
           tone="wash"
         />
       </div>

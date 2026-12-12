@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
+import { publicStorageUrl } from "@/lib/storage/signed-url"
 import { SwipeCard } from "@/components/swipe/SwipeCard"
 import { CandidateCard } from "@/components/swipe/CandidateCard"
 import { ConfettiBurst } from "@/components/motion/ConfettiBurst"
@@ -305,7 +306,7 @@ export function RecruiterDiscoverView({
           const conv = Array.isArray(match.conversations) ? match.conversations[0] : match.conversations
           setMatchName(candidate.profile.full_name || "this candidate")
           setMatchHref(conv?.id ? `/chat/${conv.id}` : `/chat/${match.id}`)
-          setMatchImage(candidate.profile.avatar_url ?? null)
+          setMatchImage(publicStorageUrl(supabase, "avatars", candidate.profile.avatar_url))
           setMatchOpen(true)
           setCelebrate(true)
           setTimeout(() => setCelebrate(false), 1200)
@@ -579,10 +580,16 @@ export function RecruiterDiscoverView({
         <DiscoverHowItWorks audience="recruiter" />
         <MatchModal
           open={matchOpen}
-          onOpenChange={(open) => {
-            setMatchOpen(open)
-            if (!open && inviteTarget) setInviteOpen(true)
-          }}
+          onOpenChange={setMatchOpen}
+          onInvite={
+            inviteTarget
+              ? () => {
+                  // One dialog at a time (QA A11Y-1): close the match card, then open the invite.
+                  setMatchOpen(false)
+                  setInviteOpen(true)
+                }
+              : undefined
+          }
           audience="recruiter"
           name={matchName}
           chatHref={matchHref}
@@ -613,7 +620,7 @@ export function RecruiterDiscoverView({
             <ConfettiBurst show={celebrate} />
             <div className="relative min-h-0 w-full flex-1 overflow-hidden max-lg:max-w-none max-w-[26rem] lg:max-w-none">
               {nextCandidate ? (
-                <div className="pointer-events-none absolute inset-0 -translate-y-3 scale-[0.96] overflow-hidden rounded-3xl opacity-50">
+                <div aria-hidden="true" inert className="pointer-events-none absolute inset-0 -translate-y-3 scale-[0.96] overflow-hidden rounded-3xl opacity-50">
                   <CandidateCard
                     profile={nextCandidate.profile}
                     studentProfile={nextCandidate.studentProfile}
@@ -705,10 +712,16 @@ export function RecruiterDiscoverView({
       />
       <MatchModal
         open={matchOpen}
-        onOpenChange={(open) => {
-          setMatchOpen(open)
-          if (!open && inviteTarget) setInviteOpen(true)
-        }}
+        onOpenChange={setMatchOpen}
+        onInvite={
+          inviteTarget
+            ? () => {
+                // One dialog at a time (QA A11Y-1): close the match card, then open the invite.
+                setMatchOpen(false)
+                setInviteOpen(true)
+              }
+            : undefined
+        }
         audience="recruiter"
         name={matchName}
         chatHref={matchHref}

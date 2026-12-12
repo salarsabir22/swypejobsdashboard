@@ -31,6 +31,20 @@ export function publicStorageUrl(
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
 }
 
+/**
+ * Same as publicStorageUrl, without a Supabase client: for components that only have a
+ * stored value, which may be a full URL or a bare storage path.
+ */
+export function publicBucketUrl(bucket: string, urlOrPath: string | null | undefined): string | null {
+  if (!urlOrPath) return null
+  if (urlOrPath.startsWith("blob:") || urlOrPath.startsWith("data:")) return urlOrPath
+  if (urlOrPath.startsWith("http://") || urlOrPath.startsWith("https://")) return urlOrPath
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")
+  const path = extractStoragePath(bucket, urlOrPath)
+  if (!base || !path) return null
+  return `${base}/storage/v1/object/public/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`
+}
+
 export async function signedStorageUrl(
   supabase: SupabaseClient,
   bucket: string,

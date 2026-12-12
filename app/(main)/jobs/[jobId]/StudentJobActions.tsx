@@ -123,7 +123,7 @@ export function StudentJobActions({
       <Card className="border-border bg-muted/30 shadow-none">
         <CardContent className="space-y-3 p-5">
           <CardDescription className="text-foreground/90">
-            Saved for later. Open Saved roles when you’re ready to apply.
+            Saved for later. Open Saved jobs when you’re ready to apply.
           </CardDescription>
           <div className="flex flex-wrap gap-3">
             <Button variant="link" className="h-auto p-0 text-primary" asChild>

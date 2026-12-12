@@ -10,6 +10,13 @@ import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { humanLabel } from "@/lib/status-label"
+import { formatPkDateTime } from "@/lib/datetime"
+
+/** Started events move to Past (most recent first) and lose the RSVP button (QA FEAT-5). */
+function splitByStart<T extends { starts_at: string | null }>(rows: T[], now = Date.now()) {
+  const started = (row: T) => Boolean(row.starts_at && new Date(row.starts_at).getTime() <= now)
+  return { upcoming: rows.filter((row) => !started(row)), past: rows.filter(started).reverse() }
+}
 
 export default async function EventsPage() {
   const { supabase, user } = await getRequestUser()
@@ -50,6 +57,53 @@ export default async function EventsPage() {
     for (const row of rsvpRows || []) countByEvent.set(row.event_id, (countByEvent.get(row.event_id) || 0) + 1)
   }
 
+  const { upcoming, past: pastRows } = splitByStart(rows)
+
+  const renderList = (list: typeof rows, past: boolean) => (
+      <ul className="space-y-3">
+        {list.map((row) => {
+          const { description, meta } = parseEventSummary(row.summary)
+          const registration = registrationState(meta, { count: countByEvent.get(row.id) || 0, startsAt: row.starts_at })
+          return (
+            <li
+              key={row.id}
+              id={row.id}
+              className="flex scroll-mt-24 flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4 target:ring-2 target:ring-primary"
+            >
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap gap-2">
+                  <StatusBadge value={row.kind} />
+                  <StatusBadge value={eventFormatLabel(meta.format)} />
+                  {meta.registration.required ? <StatusBadge value="Registration required" /> : null}
+                </div>
+                <h2 className="font-heading text-lg font-semibold">{row.title}</h2>
+                {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+                <p className="text-sm text-muted-foreground">
+                  {[row.location, row.starts_at ? formatPkDateTime(row.starts_at) : null].filter(Boolean).join(" · ") ||
+                    "Date to be announced"}
+                </p>
+                {meta.registration.capacity !== null || meta.registration.closesAt ? (
+                  <p className="text-[13px] text-muted-foreground">{registration.label}</p>
+                ) : null}
+                <AttachmentList attachments={meta.attachments} className="pt-1" />
+                {going.has(row.id) ? (
+                    <p className="text-sm font-medium text-primary">{past ? "You registered" : humanLabel("going")}</p>
+                  ) : null}
+              </div>
+              {isStudent && !past ? (
+                <EventRsvpButton
+                  eventId={row.id}
+                  going={going.has(row.id)}
+                  canRegister={registration.open}
+                  closedLabel={registration.label}
+                />
+              ) : null}
+            </li>
+          )
+        })}
+      </ul>
+  )
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <DashboardPageHeader
@@ -78,51 +132,33 @@ export default async function EventsPage() {
       ) : !rows.length ? (
         <DashboardEmptyState
           icon={Calendar}
-          title="No upcoming events"
+          title="No events yet"
           description="When your career office publishes a fair or workshop, it will show up here."
           primaryAction={{ href: "/discover", label: "Browse roles" }}
         />
       ) : (
-        <ul className="space-y-3">
-          {rows.map((row) => {
-            const { description, meta } = parseEventSummary(row.summary)
-            const registration = registrationState(meta, { count: countByEvent.get(row.id) || 0, startsAt: row.starts_at })
-            return (
-              <li
-                key={row.id}
-                id={row.id}
-                className="flex scroll-mt-24 flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4 target:ring-2 target:ring-primary"
-              >
-                <div className="min-w-0 space-y-1.5">
-                  <div className="flex flex-wrap gap-2">
-                    <StatusBadge value={row.kind} />
-                    <StatusBadge value={eventFormatLabel(meta.format)} />
-                    {meta.registration.required ? <StatusBadge value="Registration required" /> : null}
-                  </div>
-                  <h2 className="font-heading text-lg font-semibold">{row.title}</h2>
-                  {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-                  <p className="text-sm text-muted-foreground">
-                    {[row.location, row.starts_at ? new Date(row.starts_at).toLocaleString() : null].filter(Boolean).join(" · ") ||
-                      "Date to be announced"}
-                  </p>
-                  {meta.registration.capacity !== null || meta.registration.closesAt ? (
-                    <p className="text-[13px] text-muted-foreground">{registration.label}</p>
-                  ) : null}
-                  <AttachmentList attachments={meta.attachments} className="pt-1" />
-                  {going.has(row.id) ? <p className="text-sm font-medium text-primary">{humanLabel("going")}</p> : null}
-                </div>
-                {isStudent ? (
-                  <EventRsvpButton
-                    eventId={row.id}
-                    going={going.has(row.id)}
-                    canRegister={registration.open}
-                    closedLabel={registration.label}
-                  />
-                ) : null}
-              </li>
-            )
-          })}
-        </ul>
+        <div className="space-y-8">
+          <section className="space-y-3" aria-labelledby="events-upcoming">
+            <h2 id="events-upcoming" className="font-heading text-base font-semibold">
+              Upcoming <span className="font-data text-sm text-muted-foreground">{upcoming.length}</span>
+            </h2>
+            {upcoming.length ? (
+              renderList(upcoming, false)
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+                No upcoming events right now. New fairs and workshops will show up here.
+              </p>
+            )}
+          </section>
+          {pastRows.length ? (
+            <section className="space-y-3" aria-labelledby="events-past">
+              <h2 id="events-past" className="font-heading text-base font-semibold text-muted-foreground">
+                Past <span className="font-data text-sm">{pastRows.length}</span>
+              </h2>
+              <div className="opacity-80">{renderList(pastRows, true)}</div>
+            </section>
+          ) : null}
+        </div>
       )}
     </div>
   )

@@ -34,6 +34,16 @@ export async function resolveNotificationPath(
     return "/chat"
   }
 
+  // "You're shortlisted / moved to interview": open that application (QA UX-7).
+  if (n.type === "pipeline_update" || n.type === "application_status") {
+    if (jobId) return `/jobs/${jobId}`
+    if (matchId) {
+      const { data } = await supabase.from("matches").select("job_id").eq("id", matchId).maybeSingle()
+      if (data?.job_id) return `/jobs/${data.job_id}`
+    }
+    return "/matches"
+  }
+
   if (n.type === "candidate_interested" && studentId) {
     return jobId ? `/candidates/${studentId}?job=${jobId}` : `/candidates/${studentId}`
   }

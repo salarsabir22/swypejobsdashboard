@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react"
+import { parseResumeLibrary } from "@/lib/resume/schema"
 import { redirect } from "next/navigation"
 import { getRequestUser, loadAppShellUser } from "@/lib/nav/app-shell-user"
 import {
@@ -64,7 +65,7 @@ export default async function ProfilePage() {
       ? supabase
           .from("student_profiles")
           .select(
-            "id, university, degree, department, graduation_year, skills, resume_url, linkedin_url, github_url, still_enrolled, current_semester, cgpa, is_alumni, gender, mentorship_opt_in, preferred_locations, work_history, projects, certifications",
+            "*",
           )
           .eq("id", user.id)
           .maybeSingle()
@@ -153,6 +154,7 @@ export default async function ProfilePage() {
         university: sp?.university,
         skills: sp?.skills,
         resume: sp?.resume_url,
+        hasResumeDocument: parseResumeLibrary((sp as { resume_document?: unknown } | null | undefined)?.resume_document).length > 0,
         video: profile?.profile_video_url,
         linkedin: sp?.linkedin_url,
         experience: career.work.length > 0,
@@ -611,7 +613,7 @@ export default async function ProfilePage() {
               <Card id="saved" className="shadow-sm">
                 <CardContent className="space-y-3 p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Saved roles</h2>
+                    <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Saved jobs</h2>
                     <Button asChild variant="outline" size="sm" className="rounded-full">
                       <Link href="/saved">Open saved</Link>
                     </Button>

@@ -18,6 +18,7 @@ export function CampusNav({ staffRole }: { staffRole?: string }) {
         group.items.length === 1 ? (
           <Link
             key={group.label}
+            prefetch={false}
             href={withCampusFilters(group.items[0].href, params)}
             className={cn(
               "inline-flex h-8 items-center rounded-full px-3 text-sm font-medium",

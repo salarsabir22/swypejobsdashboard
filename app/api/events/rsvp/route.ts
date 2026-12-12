@@ -41,6 +41,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This event isn’t open to you." }, { status: 403 })
   }
 
+  const started = Boolean(event.starts_at && new Date(event.starts_at).getTime() <= Date.now())
+  if (started) {
+    return NextResponse.json({ error: "This event has already started." }, { status: 409 })
+  }
+
   if (body?.going === false) {
     const { error } = await admin.from("campus_event_rsvps").delete().eq("event_id", eventId).eq("student_id", user.id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })

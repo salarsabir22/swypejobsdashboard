@@ -5,6 +5,7 @@ import {
   type AnnouncementAudienceGroup,
 } from "@/lib/campus/announcement-audience"
 import { sanitizeAttachments, type CampusAttachment } from "@/lib/campus/attachments"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 export type EventFormat = "virtual" | "onsite"
 
@@ -161,7 +162,7 @@ export function registrationState(
       : remaining !== null
         ? `${remaining} seat${remaining === 1 ? "" : "s"} left`
         : closesAt
-          ? `Register by ${new Date(closesAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
+          ? `Register by ${new Date(closesAt).toLocaleString("en-GB", { timeZone: APP_TIMEZONE, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
           : "Open"
   return { open: !closed && !full, full, closed, remaining, label }
 }

@@ -17,8 +17,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react"
-import { campusNavScope } from "@/lib/campus/staff-roles"
-import { capabilitiesFromPermissions } from "@/lib/campus/staff-permissions"
+import { campusCapsFor } from "@/lib/campus/staff-permissions"
 
 type CampusCapability =
   | "view_home"
@@ -80,7 +79,7 @@ export const CAMPUS_NAV: CampusNavItem[] = [
   },
   { href: "/campus/users", label: "Users & Access", icon: Shield, capability: "view_actions" },
   { href: "/campus/communication", label: "Communication", icon: MessageCircle, capability: "view_actions" },
-  { href: "/campus/actions", label: "Actions & Activity Log", icon: ScrollText, capability: "view_actions" },
+  { href: "/campus/actions", label: "Activity log", icon: ScrollText, capability: "view_actions" },
   { href: "/campus/settings", label: "Settings & Integrations", icon: Settings, capability: "view_sso" },
 ]
 
@@ -90,18 +89,8 @@ function allowed(caps: Set<CampusCapability>, capability: CampusCapability) {
   return caps.has(capability)
 }
 
-const SCOPE_CAPS: Record<string, CampusCapability[]> = {
-  full: ["view_home", "view_advising", "view_events", "view_reports", "view_equity", "view_actions", "view_international", "view_sso", "export", "mutate"],
-  department: ["view_home", "view_advising", "view_events", "view_reports", "view_equity", "view_actions", "view_international", "export", "mutate"],
-  reports: ["view_home", "view_reports", "view_equity", "export"],
-  faculty: ["view_home", "view_advising", "view_events"],
-}
-
 export function campusNavForRole(staffRole?: string | null, grants?: string[] | null): CampusNavItem[] {
-  const scope = staffRole === "admin" ? "full" : campusNavScope(staffRole) || "full"
-  const caps = Array.isArray(grants) && staffRole !== "admin"
-    ? new Set(capabilitiesFromPermissions(grants))
-    : new Set(SCOPE_CAPS[scope] || SCOPE_CAPS.full)
+  const caps = campusCapsFor(staffRole, grants)
   return CAMPUS_NAV.flatMap((item) => {
     const children = (item.children || []).filter((child) => allowed(caps, child.capability))
     if (!allowed(caps, item.capability) && !children.length) return []

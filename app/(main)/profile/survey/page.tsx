@@ -17,7 +17,7 @@ export default async function CareerSurveyPage() {
 
   let studentRes = await supabase
     .from("student_profiles")
-    .select("still_enrolled, graduation_year, is_alumni")
+    .select("*")
     .eq("id", user.id)
     .maybeSingle()
   if (studentRes.error) {

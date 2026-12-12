@@ -137,7 +137,7 @@ export async function POST(request: Request) {
           const chunk = requested.slice(i, i + 200)
           const { data, error } = await admin
             .from("student_profiles")
-            .select("id, university, is_alumni")
+            .select("*")
             .in("id", chunk)
           if (error) return NextResponse.json({ error: error.message }, { status: 400 })
           for (const row of data || []) {

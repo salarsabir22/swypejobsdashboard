@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
+import { deliverDueAnnouncements } from "@/lib/campus/scheduled-announcements"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { loadAnnouncementInbox } from "@/lib/campus/announcement-inbox"
 import { createClient } from "@/lib/supabase/server"
 
@@ -19,6 +21,15 @@ export async function GET() {
         { headers: { "Cache-Control": "private, max-age=60" } }
       )
     }
+
+    // Every online student polls this, so it doubles as the trigger for scheduled notices (throttled).
+    after(async () => {
+      try {
+        await deliverDueAnnouncements(createAdminClient())
+      } catch (e) {
+        console.warn("[api/announcements/unread] scheduled delivery", e)
+      }
+    })
 
     const inbox = await loadAnnouncementInbox(supabase, user, { limit: 40 })
 

@@ -245,7 +245,7 @@ export function EventCreateForm({ university }: { university: string }) {
   }
 
   return (
-    <form onSubmit={(e) => void save(e)} className="space-y-4">
+    <form onSubmit={(e) => void save(e)} noValidate className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="event-title">Event title</Label>
         <Input

@@ -24,7 +24,8 @@
     "test:live": "node scripts/live-batch-smoke.mjs",
     "test:live:cdc": "node scripts/live-batch-smoke.mjs --role=cdc --deep",
     "test:live:all-deep": "node scripts/live-batch-smoke.mjs --role=all --deep --max-clicks=30",
-    "test:filters": "node scripts/test-campus-filters.mjs"
+    "test:filters": "node scripts/test-campus-filters.mjs",
+    "test:rls": "node --env-file=.env.local scripts/rls-audit.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -57,6 +58,7 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.1.0",
     "emoji-picker-react": "^4.18.0",
+    "fflate": "^0.8.4",
     "framer-motion": "^12.38.0",
     "lucide-react": "^0.577.0",
     "next": "16.1.6",

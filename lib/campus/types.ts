@@ -92,6 +92,10 @@ export type CampusSnapshot = {
     equityGapFlag: { flagged: boolean; detail: string; source: DataSource }
   }
   outcomes: {
+    /** Distinct students placed: survey employed / grad school, or hired on the platform. Each student counts once. */
+    placedStudents: number
+    /** Distinct students marked Hired on the platform (one hire per student, however many offers). */
+    hiredStudents: number
     slices: OutcomeSlice[]
     internshipParticipation: SourcedNumber
     internshipConversion: SourcedNumber
@@ -149,7 +153,10 @@ export type CampusSnapshot = {
     atRiskDepartments: DepartmentRisk[]
   }
   market: {
+    /** Employers that posted a job or received an application in the window. */
     activeEmployers: number
+    /** Jobs created in the window (the "job posts" number everywhere). */
+    jobPostsInRange: number
     newEmployers: number
     openJobs: number
     internships: number

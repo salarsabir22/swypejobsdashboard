@@ -636,6 +636,12 @@ export function ChatThread({
       ) : null}
 
       <div className="jm-chat-thread min-h-0 flex-1 overflow-y-auto px-2 py-3 sm:px-4">
+        {matchId ? (
+          // Disclosure (QA FEAT-2): the student's career office can read job conversations.
+          <p className="mx-auto mb-3 max-w-md rounded-full bg-muted/60 px-3 py-1 text-center text-[11px] text-muted-foreground">
+            Job chats on SwypeJobs are visible to the student’s university career office.
+          </p>
+        ) : null}
         {messages.length === 0 ? (
           <ChatEmptyConversation onPick={(text) => void sendMessage(text)} />
         ) : (

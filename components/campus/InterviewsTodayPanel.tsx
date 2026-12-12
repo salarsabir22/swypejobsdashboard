@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { BriefcaseBusiness, CalendarDays, MapPin, Video } from "lucide-react"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 type InterviewRow = {
   id: string
@@ -54,7 +55,7 @@ export function InterviewsTodayPanel() {
   }, [])
 
   const dayLabel = day
-    ? new Date(`${day}T12:00:00`).toLocaleDateString(undefined, {
+    ? new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC",
         weekday: "long",
         month: "short",
         day: "numeric",
@@ -84,7 +85,7 @@ export function InterviewsTodayPanel() {
                 <div className="space-y-1">
                   <p className="font-medium">{row.student_name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {new Date(row.proposed_at).toLocaleTimeString(undefined, {
+                    {new Date(row.proposed_at).toLocaleTimeString("en-GB", { timeZone: APP_TIMEZONE,
                       hour: "numeric",
                       minute: "2-digit",
                     })}

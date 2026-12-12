@@ -7,6 +7,7 @@ import { CALENDAR_KIND_LABEL, type CalendarItem, type CalendarItemKind } from "@
 import { humanLabel } from "@/lib/status-label"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 const KINDS: CalendarItemKind[] = ["event", "advising", "interview"]
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -95,7 +96,7 @@ export function UnifiedCalendar({
             </Link>
           </Button>
           <h2 className="min-w-[10rem] text-center font-heading text-lg font-semibold">
-            {first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+            {first.toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE, month: "long", year: "numeric" })}
           </h2>
           <Button asChild variant="outline" size="icon" className="size-9 rounded-full">
             <Link href={href(shiftMonth(monthKey, 1))} aria-label="Next month">
@@ -173,7 +174,7 @@ export function UnifiedCalendar({
                   </span>
                   {dayItems.slice(0, 3).map((item) => (
                     <span key={item.id} className={cn("truncate rounded-md border px-1.5 py-0.5 text-[11px] leading-tight", MARKER[item.kind])}>
-                      {new Date(item.start).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} {item.title}
+                      {new Date(item.start).toLocaleTimeString("en-GB", { timeZone: APP_TIMEZONE, hour: "numeric", minute: "2-digit" })} {item.title}
                     </span>
                   ))}
                   {dayItems.length > 3 ? <span className="text-[11px] text-muted-foreground">+{dayItems.length - 3} more</span> : null}
@@ -186,7 +187,7 @@ export function UnifiedCalendar({
         <aside className="space-y-4">
           <section className="space-y-2 rounded-2xl border border-border p-4">
             <h3 className="text-sm font-semibold">
-              {new Date(`${selected}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+              {new Date(`${selected}T12:00:00`).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE, weekday: "long", month: "long", day: "numeric" })}
             </h3>
             {agenda.length ? <AgendaList items={agenda} /> : <p className="text-sm text-muted-foreground">Nothing scheduled.</p>}
           </section>
@@ -214,7 +215,7 @@ function AgendaList({ items, showDate = false }: { items: CalendarItem[]; showDa
               <span className="block truncate text-sm font-medium">{item.title}</span>
               <span className="block text-[12px] text-muted-foreground">
                 {showDate
-                  ? `${new Date(item.start).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · `
+                  ? `${new Date(item.start).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE, weekday: "short", month: "short", day: "numeric" })} · `
                   : ""}
                 {timeLabel(item)}
                 {item.subtitle ? ` · ${item.subtitle}` : ""}

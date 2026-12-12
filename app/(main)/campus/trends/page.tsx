@@ -19,7 +19,7 @@ export default async function CampusTrendsPage({
       showSources
       exportDataset="overview"
       title="Comparisons and trends"
-      description="Year-over-year and cohort views. Peer benchmarks stay anonymous and only unlock after enough partner campuses share NACE files."
+      description="Year-over-year and cohort views. Peer benchmarks stay anonymous and only unlock after enough partner campuses share first-destination files."
     >
       <DashboardPanel title="This year’s seniors — projected placement">
         <p className="text-[2.4rem] font-semibold tabular-nums tracking-[-0.04em]">{fmtSourced(snapshot.kpis.placementRate, "pct")}</p>

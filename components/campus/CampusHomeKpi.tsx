@@ -63,6 +63,7 @@ export function CampusHomeKpi({
 
   return (
     <Link
+      prefetch={false}
       href={href}
       className={cn(
         "relative flex min-h-[11.25rem] flex-col justify-between overflow-hidden rounded-[2rem] p-5 transition-transform hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2251FF] focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-6",

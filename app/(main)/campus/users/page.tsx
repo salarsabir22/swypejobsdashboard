@@ -1,6 +1,7 @@
 import { Shield } from "lucide-react"
 import { loadCampusPage } from "@/lib/campus/page-data"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { formatIobmStaffRole } from "@/lib/sso/iobm"
 import { campusCapabilities } from "@/lib/campus/rbac"
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/lib/campus/staff-permissions"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { StaffAccessPanel, type StaffAccessRow } from "@/components/campus/StaffAccessPanel"
+import { StaffInviteButton } from "@/components/campus/StaffInviteButton"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 
@@ -30,7 +32,9 @@ export default async function CampusUsersPage({
   const access = snapshot.access
   const university = access.university
   const canManage = canManageStaffAccess(access)
-  const supabase = await createClient()
+  // RLS only lets staff read their own campus_staff row. The Super Admin needs the whole
+  // campus roster, so read it with the service client, always scoped to their campus.
+  const supabase = canManage && university ? createAdminClient() : await createClient()
 
   const baseQuery = () => {
     let query = supabase.from("campus_staff").select("user_id, university, staff_role, access_grants")
@@ -91,9 +95,10 @@ export default async function CampusUsersPage({
       <DashboardPanel
         title="CDC staff access"
         badge={`${rows.length} ${rows.length === 1 ? "person" : "people"}`}
+        action={canManage ? <StaffInviteButton /> : undefined}
         description={
           canManage
-            ? "Turn on job approvals for an advisor, or limit someone to international programs. Switches override the IoBM staff-role default for that person only."
+            ? "Turn on job approvals for an advisor, or limit someone to international programs. Switches override the staff-role default for that person only."
             : "Read-only. Only the CDC Super Admin (director) or a platform admin can change these switches."
         }
       >
@@ -101,7 +106,7 @@ export default async function CampusUsersPage({
           <DashboardEmptyState
             icon={Shield}
             title="No staff roster yet"
-            description="Campus SSO assigns director, advisor, coordinator, dean, faculty, or auditor when someone signs in through the faculty portal."
+            description={canManage ? "Invite your first colleague, or ask them to sign in through the faculty portal." : "Staff appear here once they sign in through the faculty portal."}
           />
         ) : (
           <StaffAccessPanel rows={rows} canManage={canManage} />

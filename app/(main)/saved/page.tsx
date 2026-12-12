@@ -76,7 +76,7 @@ export default async function SavedJobsPage() {
     <div className="mx-auto max-w-3xl space-y-8">
       <DashboardPageHeader
         eyebrow="Discover"
-        title="Saved roles"
+        title="Saved jobs"
         description={
           rows.length
             ? `${rows.length} role${rows.length === 1 ? "" : "s"} bookmarked from Discover. Apply when you’re ready.`

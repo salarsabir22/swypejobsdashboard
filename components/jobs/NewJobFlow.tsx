@@ -39,7 +39,7 @@ export function NewJobFlow() {
         </Button>
         <div className="min-w-0">
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-[2.25rem]">Post a job</h1>
-          <p className="text-sm text-muted-foreground">Free for the base posting workflow. Reachable from Overview in under three clicks.</p>
+          <p className="text-sm text-muted-foreground">Free to post. Each campus career office reviews a job before students see it.</p>
         </div>
       </div>
 

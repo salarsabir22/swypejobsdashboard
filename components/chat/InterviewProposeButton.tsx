@@ -19,6 +19,7 @@ import { DateTimePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { APP_TIMEZONE } from "@/lib/datetime"
 
 type CalendarStatus = {
   configured: boolean
@@ -166,7 +167,7 @@ export function InterviewProposeButton({
       return
     }
 
-    const whenLabel = new Date(when).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    const whenLabel = new Date(when).toLocaleString("en-GB", { timeZone: APP_TIMEZONE, dateStyle: "medium", timeStyle: "short" })
     const formatLabel = format === "virtual" ? "Virtual" : "On-site"
     const text = `Interview proposed for ${whenLabel} · ${formatLabel}${locationOrLink ? ` · ${locationOrLink}` : ""}`
     await supabase.from("messages").insert({

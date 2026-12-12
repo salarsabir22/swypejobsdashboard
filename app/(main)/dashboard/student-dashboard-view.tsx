@@ -1,6 +1,8 @@
 import Link from "next/link"
+import { parseResumeLibrary } from "@/lib/resume/schema"
 import { AlertTriangle, Bookmark, Briefcase, Building2, Calendar, FileText, Globe, Handshake, Send, Users } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
+import { jobLiveForStudent, loadCampusReviews, type ReviewableJob } from "@/lib/jobs/moderation"
 import { DashboardKpiCard } from "@/components/dashboard/DashboardKpiCard"
 import { EventRsvpButton } from "@/components/portal/EventRsvpButton"
 import { StudentHomeDeck, type StudentHomeJob } from "@/components/student/StudentHomeDeck"
@@ -13,7 +15,9 @@ import { parseCareerHistory } from "@/lib/profile/career"
 import { formatRelativeTime, getInitials } from "@/lib/utils"
 import { one } from "@/components/feed/types"
 import { Button } from "@/components/ui/button"
+import { ReferralDialog } from "@/components/alumni/ReferralDialog"
 import { Card, CardContent } from "@/components/ui/card"
+import { APP_TIMEZONE, pkGreeting } from "@/lib/datetime"
 
 type JobJoin = {
   id: string
@@ -47,8 +51,7 @@ function toHomeJob(job: JobJoin | undefined, fallbackDate?: string): StudentHome
 }
 
 function greeting(name?: string | null) {
-  const hour = new Date().getHours()
-  const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
+  const hello = pkGreeting()
   return name ? `${hello}, ${name}!` : hello
 }
 
@@ -92,15 +95,15 @@ export async function StudentDashboardView({
       .limit(24),
     supabase
       .from("jobs")
-      .select("id, title, description, job_type, category, location, is_remote, created_at, recruiter_profiles(company_name, logo_url)")
+      .select("*, recruiter_profiles(company_name, logo_url, is_approved)")
       .eq("is_active", true)
       .order("created_at", { ascending: false })
-      .limit(12),
+      .limit(40),
     supabase.from("profile_views").select("created_at").eq("student_id", userId).limit(200),
     supabase.from("profiles").select("avatar_url, bio, profile_video_url").eq("id", userId).maybeSingle(),
     supabase
       .from("student_profiles")
-      .select("university, skills, preferred_job_categories, resume_url, linkedin_url, work_history, projects, certifications")
+      .select("*")
       .eq("id", userId)
       .maybeSingle(),
     supabase.from("matches").select("created_at, pipeline_status, is_archived").eq("student_id", userId).limit(200),
@@ -129,7 +132,22 @@ export async function StudentDashboardView({
     .map((row) => toHomeJob(coalesceRelation(row.jobs), row.created_at))
     .filter(Boolean) as StudentHomeJob[]
   const seen = new Set([...savedJobs, ...appliedJobs].map((job) => job.id))
-  const discoverJobs = ((featuredRes.data || []) as JobJoin[])
+  // Same rule as Discover: only jobs this student's campus approved, from verified companies,
+  // and not ones the student already passed on.
+  const featuredRows = (featuredRes.data || []) as Array<JobJoin & ReviewableJob & { recruiter_profiles?: { is_approved?: boolean | null } | null }>
+  const [reviews, passedRes] = await Promise.all([
+    loadCampusReviews(supabase, studentRes.data?.university, featuredRows.map((job) => job.id)),
+    supabase.from("job_swipes").select("job_id").eq("student_id", userId).eq("direction", "left").limit(1000),
+  ])
+  const passed = new Set((passedRes.data || []).map((row) => row.job_id as string))
+  const liveFeatured = featuredRows.filter((job) => {
+    const rp = (job as { recruiter_profiles?: unknown }).recruiter_profiles
+    const company = (Array.isArray(rp) ? rp[0] : rp) as { is_approved?: boolean | null } | null | undefined
+    if (company?.is_approved !== true) return false
+    if (passed.has(job.id)) return false
+    return jobLiveForStudent(job, studentRes.data?.university, reviews)
+  })
+  const discoverJobs = (liveFeatured as JobJoin[])
     .map((job) => toHomeJob(job))
     .filter((job): job is StudentHomeJob => Boolean(job && !seen.has(job.id)))
   const preferred = new Set(studentRes.data?.preferred_job_categories || [])
@@ -142,6 +160,7 @@ export async function StudentDashboardView({
     university: studentRes.data?.university,
     skills: studentRes.data?.skills,
     resume: studentRes.data?.resume_url,
+    hasResumeDocument: parseResumeLibrary((studentRes.data as { resume_document?: unknown } | null | undefined)?.resume_document).length > 0,
     video: profileRes.data?.profile_video_url,
     linkedin: studentRes.data?.linkedin_url,
     experience: career.work.length > 0,
@@ -174,7 +193,9 @@ export async function StudentDashboardView({
             {greeting(firstName)}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-            Discover opportunities, grow your skills, and kickstart your career.
+            {isAlumni
+              ? "Find your next role, mentor students, and stay close to your campus."
+              : "Discover opportunities, grow your skills, and kickstart your career."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -190,6 +211,45 @@ export async function StudentDashboardView({
           </Button>
         </div>
       </header>
+
+      {isAlumni ? (
+        // Alumni home (QA FEAT-8): ways to give back sit above the job tools.
+        <section aria-labelledby="alumni-give-back" className="rounded-2xl border border-border bg-card p-5">
+          <h2 id="alumni-give-back" className="font-heading text-lg font-semibold">
+            Give back to your campus
+          </h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {[
+              { href: "/mentorship", title: "Mentor students", body: "Answer questions and share how you got your role." },
+              { href: "/events", title: "Campus events", body: "Join fairs and alumni sessions from your career office." },
+            ]
+              .map((tile) => (
+                <Link
+                  key={tile.href}
+                  href={tile.href}
+                  className="rounded-xl border border-border p-4 transition-colors hover:border-primary"
+                >
+                  <p className="text-sm font-medium">{tile.title}</p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">{tile.body}</p>
+                </Link>
+              ))}
+            <ReferralDialog>
+              <button type="button" className="rounded-xl border border-border p-4 text-left transition-colors hover:border-primary">
+                <span className="block text-sm font-medium">Refer from your company</span>
+                <span className="mt-1 block text-[13px] text-muted-foreground">
+                  Share an opening and your career office brings it to students.
+                </span>
+              </button>
+            </ReferralDialog>
+          </div>
+          <p className="mt-3 text-[13px] text-muted-foreground">
+            <Link href="/profile/experience" className="text-primary hover:underline">
+              Update your employment history
+            </Link>{" "}
+            so your career office can count your outcome.
+          </p>
+        </section>
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
         <StudentHomeDeck
@@ -252,7 +312,7 @@ export async function StudentDashboardView({
                       <p className="font-medium">{event.title}</p>
                       <p className="text-sm text-muted-foreground">
                         {event.starts_at
-                          ? new Date(event.starts_at).toLocaleString(undefined, {
+                          ? new Date(event.starts_at).toLocaleString("en-GB", { timeZone: APP_TIMEZONE,
                               month: "short",
                               day: "numeric",
                               year: "numeric",

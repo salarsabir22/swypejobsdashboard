@@ -28,6 +28,14 @@ async function applyOne(
 
   if (error) throw new Error(error.message)
   if (!updated) throw new Error("Job not found.")
+  // Platform approval makes the job live network-wide; reject/remove takes it out everywhere.
+  const moderation = action === "approve" || action === "featured" ? "approved" : action === "reject" ? "rejected" : null
+  if (moderation) {
+    await admin.from("jobs").update({ moderation_status: moderation }).eq("id", jobId).then(
+      () => undefined,
+      () => undefined
+    )
+  }
 
   // Email the posting employer when moderation changes visibility.
   if (updated.recruiter_id) {

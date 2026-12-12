@@ -60,15 +60,19 @@ export function isIobmStaffRole(value: string | null | undefined): value is Iobm
 }
 
 export function staffRoleOf(value: string | null | undefined): IobmStaffRoleId {
-  return isIobmStaffRole(value) ? value : "advisor"
+  return isIobmStaffRole(value) ? value : "faculty"
 }
 
 /** Roles a person may claim on the faculty/staff login. CDC Super Admin is assigned, not self-selected. */
 export const IOBM_SELF_STAFF_ROLES = IOBM_STAFF_ROLES.filter((role) => role.id !== "director")
 
+/**
+ * A role someone claims at sign-in is only a request. New staff always start as Faculty
+ * (least privilege); the CDC Super Admin turns on more access in Users & access.
+ */
 export function selfAssignableStaffRole(value: string | null | undefined): IobmStaffRoleId {
-  const id = staffRoleOf(value)
-  return id === "director" ? "faculty" : id
+  void value
+  return "faculty"
 }
 
 export function formatIobmStaffRole(id: string | null | undefined) {

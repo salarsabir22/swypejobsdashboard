@@ -12,7 +12,8 @@ const outfit = Outfit({
 })
 
 export const metadata: Metadata = {
-  title: "swypejobs - Swipe Right on Your Dream Career",
+  // Distinct from the marketing site; AppChrome refines it per page (e.g. "Discover · SwypeJobs").
+  title: { default: "SwypeJobs Dashboard", template: "%s · SwypeJobs" },
   description:
     "The Tinder-style job platform connecting students and recruiters through mutual swipe-based matching, real-time chat, and community channels.",
   openGraph: {
