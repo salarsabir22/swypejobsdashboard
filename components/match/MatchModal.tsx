@@ -80,7 +80,7 @@ export function MatchModal({
         <DialogHeader className="items-center space-y-3 text-center sm:text-center">
           <div className="flex items-center justify-center pt-1">
             <Face src={selfImageUrl} name={selfName} contain={selfContain} />
-            <div className="relative z-10 -mx-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm ring-2 ring-background">
+            <div className="relative z-10 -mx-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background">
               <Heart className="h-3.5 w-3.5" fill="currentColor" aria-hidden />
             </div>
             <Face src={imageUrl} name={name} contain={imageContain} />

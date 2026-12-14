@@ -39,7 +39,7 @@ export function DiscoverStage({
 }
 
 export function DiscoverKeysHint({ children }: { children: ReactNode }) {
-  return <p className="hidden text-center font-data text-[10px] uppercase tracking-wide text-muted-foreground lg:block">{children}</p>
+  return <p className="hidden text-center text-xs text-muted-foreground lg:block">{children}</p>
 }
 
 function RailShell({ children }: { children: ReactNode }) {
@@ -73,7 +73,7 @@ export function DiscoverJobRail({
       <Card>
         <CardContent className="space-y-4 p-6">
           <div className="space-y-1">
-            <p className="font-data text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">This role</p>
+            <p className="text-xs font-medium text-muted-foreground">This role</p>
             <h2 className="font-heading text-xl font-semibold tracking-tight">{job.title}</h2>
             {job.cdc_curated ? (
               <Badge className="mt-2 font-normal">{job.collection_label || CURATED_BADGE}</Badge>
@@ -170,7 +170,7 @@ export function DiscoverCandidateRail({
       <Card>
         <CardContent className="space-y-4 p-6">
           <div className="space-y-1">
-            <p className="font-data text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+            <p className="text-xs font-medium text-muted-foreground">
               {applied ? "Applied to this role" : "Candidate"}
             </p>
             <h2 className="font-heading text-xl font-semibold tracking-tight">{profile.full_name}</h2>

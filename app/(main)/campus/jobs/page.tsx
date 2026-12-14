@@ -130,7 +130,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Jobs & applications"
+      title="Jobs"
       description={
         canEdit
           ? "Active, expired, and archived jobs and internships. Preview any listing as students see it, or edit it as CDC super admin."

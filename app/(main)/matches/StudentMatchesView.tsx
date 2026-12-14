@@ -157,7 +157,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
   if (loading && !data) {
     return (
       <div aria-busy="true" className="space-y-6">
-        <DashboardPageHeader eyebrow="Your job search" title="Applications" description="Loading your applications…" />
+        <DashboardPageHeader title="Applications" description="Loading your applications…" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-24 rounded-2xl" />)}
         </div>
@@ -169,7 +169,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
   if (error) {
     return (
       <div className="space-y-6">
-        <DashboardPageHeader eyebrow="Your job search" title="Applications" description="Your applications could not be loaded." />
+        <DashboardPageHeader title="Applications" description="Your applications could not be loaded." />
         <Card role="alert">
           <CardContent className="flex flex-col items-start gap-4 p-6">
             <p className="text-sm text-muted-foreground">{error}</p>
@@ -196,7 +196,6 @@ export function StudentMatchesView({ userId }: { userId: string }) {
   }
 
   const { matches, applications, passed, appliedCount, savedCount } = data
-  const matchRate = appliedCount > 0 ? Math.round((matches.length / appliedCount) * 100) : 0
   const withChat = matches.filter((m) => conversationId(m)).length
   const viewedAtByRecruiter = new Map<string, string>()
   for (const row of data.profileViews) {
@@ -228,70 +227,59 @@ export function StudentMatchesView({ userId }: { userId: string }) {
   return (
     <div className="space-y-8">
       <DashboardPageHeader
-        eyebrow="Your job search"
         title="Applications"
-        description={
-          applications.length === 0
-            ? "Apply from Discover. Status moves from applied to chatting when a recruiter likes you back."
-            : `${applications.length} application${applications.length !== 1 ? "s" : ""} · ${matches.length} mutual match${matches.length !== 1 ? "es" : ""}.`
-        }
+        description="Every job you applied to, and where it stands. Statuses change when the employer acts."
         action={
-          withChat > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {withChat > 0 ? (
+              <Button asChild variant="outline">
+                <Link href="/chat">Open messages</Link>
+              </Button>
+            ) : null}
             <Button asChild>
-              <Link href="/chat">Open inbox</Link>
+              <Link href="/discover">Find more jobs</Link>
             </Button>
-          ) : undefined
+          </div>
         }
       />
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          { label: "Applied", value: appliedCount },
-          { label: "Matches", value: matches.length },
-          { label: "Match rate", value: `${matchRate}%` },
-          { label: "Active chats", value: withChat },
-        ].map(({ label, value }) => (
-          <Card key={label}>
-            <CardHeader className="p-4 pb-2">
-              <CardDescription>{label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">{value}</CardTitle>
-            </CardHeader>
-          </Card>
-        ))}
+      <div className="-mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <Link href="/notifications" className="font-semibold text-sj-ink underline-offset-2 hover:underline">
+          Notifications →
+        </Link>
+        <Link href="/saved" className="font-semibold text-sj-ink underline-offset-2 hover:underline">
+          Saved jobs{savedCount ? ` · ${savedCount}` : ""} →
+        </Link>
       </div>
 
-      {appliedCount > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your pipeline</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-end gap-x-6 gap-y-4">
-            {(
-              [
-                { label: "Applied", value: appliedCount },
-                { label: "Saved", value: savedCount, href: "/saved" },
-                { label: "Viewed", value: statusCounts.Viewed },
-                { label: "Chatting", value: statusCounts.Chatting },
-                { label: "Shortlisted", value: statusCounts.Shortlisted },
-                { label: "Interview", value: statusCounts.Interview },
-                { label: "Offer", value: statusCounts.Offer },
-                { label: "Hired", value: statusCounts.Hired },
-              ] as Array<{ label: string; value: number; href?: string }>
-            ).map(({ label, value, href }) => (
-              <div key={label} className="min-w-[4.5rem]">
-                <p className="font-heading text-lg font-semibold tabular-nums text-foreground">{value}</p>
-                {href ? (
-                  <Link href={href} className="font-body mt-0.5 text-[11px] text-primary hover:underline">
-                    {label}
-                  </Link>
-                ) : (
-                  <p className="font-body mt-0.5 text-[11px] text-muted-foreground">{label}</p>
-                )}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+      {appliedCount > 0 ? (
+        <ol aria-label="How an application moves" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {(() => {
+            const reached = (names: string[]) => rows.filter((r) => names.includes(r.status)).length
+            const offer = reached(["Offer", "Hired"])
+            const interview = offer + reached(["Interview"])
+            const shortlisted = interview + reached(["Shortlisted", "Chatting"])
+            const viewed = shortlisted + reached(["Viewed"])
+            return [
+              { n: appliedCount, label: "Applied", hint: "Employer has your profile" },
+              { n: viewed, label: "Viewed", hint: "They opened it" },
+              { n: shortlisted, label: "Shortlisted", hint: "It is a match: chat is open" },
+              { n: interview, label: "Interview", hint: "A time is booked" },
+              { n: offer, label: "Offer", hint: "You got the job" },
+            ]
+          })().map((step, i) => (
+            <li key={step.label} className="rounded-2xl border border-sj-line bg-white p-4">
+              <span className="font-display text-[28px] font-bold leading-none tabular-nums text-sj-ink">{step.n}</span>
+              <span className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-sj-ink">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sj-stone text-[11px] text-sj-ink-2">
+                  {i + 1}
+                </span>
+                {step.label}
+              </span>
+              <span className="mt-0.5 block text-[13px] text-sj-muted">{step.hint}</span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
 
       {!applications.length ? (
         <Card className="px-6 py-14 text-center">
@@ -322,7 +310,6 @@ export function StudentMatchesView({ userId }: { userId: string }) {
         </Card>
       ) : (
         <>
-          <p className="font-body text-sm text-muted-foreground">Stage updates when a recruiter views you, matches, or moves you in their pipeline.</p>
           <StudentApplicationList
             items={rows.map(({ app, match, status, viewedAt }) => {
               const job = app.jobs

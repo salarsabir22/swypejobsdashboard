@@ -20,7 +20,7 @@ export default async function CampusEquityPage({
     <CampusFrame
       snapshot={snapshot}
       showSources
-      title="Equity and inclusion"
+      title="Fair access"
       description="Consent-based: only records students agreed to share (PECA 2016; draft Personal Data Protection Bill). Groups under 5 are hidden. Views of this page are written to the campus activity log."
     >
       {!snapshot.equity.available ? (

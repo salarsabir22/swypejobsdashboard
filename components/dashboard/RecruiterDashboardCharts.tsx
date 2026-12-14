@@ -49,7 +49,7 @@ export function RecruiterDashboardCharts({
       <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
         <Card className="min-w-0 overflow-hidden lg:col-span-2">
           <CardHeader className="pb-2">
-            <CardDescription className="font-data text-[10px] uppercase tracking-[0.16em]">Pipeline trend</CardDescription>
+            <CardDescription className="text-xs">Pipeline trend</CardDescription>
             <CardTitle className="font-body text-sm font-medium">Applications vs matches · 30 days</CardTitle>
           </CardHeader>
           <CardContent>
@@ -108,7 +108,7 @@ export function RecruiterDashboardCharts({
 
         <Card className="min-w-0 overflow-hidden lg:col-span-3">
           <CardHeader className="pb-2">
-            <CardDescription className="font-data text-[10px] uppercase tracking-[0.16em]">Volume by role</CardDescription>
+            <CardDescription className="text-xs">Volume by role</CardDescription>
             <CardTitle className="font-body text-sm font-medium">Applications per posting</CardTitle>
           </CardHeader>
           <CardContent>

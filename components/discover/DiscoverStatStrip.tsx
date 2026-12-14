@@ -30,9 +30,9 @@ export function DiscoverStatStrip({ items, caption, className, columns = 3 }: Di
   return (
     <div className={cn("space-y-2", className)}>
       {caption ? (
-        <p className="font-data text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{caption}</p>
+        <p className="text-xs font-medium text-muted-foreground">{caption}</p>
       ) : null}
-      <Card className="overflow-hidden p-0 shadow-sm">
+      <Card className="overflow-hidden p-0">
         <div className={gridClass}>
           {items.map(({ label, value, hint, sub, icon: Icon }) => (
             <div

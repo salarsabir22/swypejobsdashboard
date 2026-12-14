@@ -39,7 +39,7 @@ export default async function CampusAnnouncementsPage({ searchParams }: { search
   }
 
   return (
-    <CampusFrame snapshot={snapshot} showRange={false} title="Announcements" description="Target any mix of students, alumni, and employers — or everyone. Required acknowledgement is tracked per person.">
+    <CampusFrame snapshot={snapshot} showRange={false} title="Notices" description="Target any mix of students, alumni, and employers — or everyone. Required acknowledgement is tracked per person.">
       <DashboardPanel title="Publish">
         <AnnouncementForm university={university} />
       </DashboardPanel>

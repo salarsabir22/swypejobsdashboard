@@ -357,7 +357,7 @@ export function FeedPostCard({
                   </Link>
                   <span
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 font-data text-[10px] font-medium uppercase tracking-wide",
+           "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium",
                       isRecruiter ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                     )}
                   >

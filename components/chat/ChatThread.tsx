@@ -669,7 +669,7 @@ export function ChatThread({
               <div key={msg.id}>
                 {showDay ? (
                   <div className="my-3 flex justify-center" role="separator">
-                    <span className="rounded-full bg-muted/80 px-3 py-1 font-data text-[11px] text-muted-foreground shadow-sm">
+                    <span className="rounded-full bg-muted/80 px-3 py-1 font-data text-[11px] text-muted-foreground">
                       {formatDaySeparator(new Date(msg.created_at))}
                     </span>
                   </div>

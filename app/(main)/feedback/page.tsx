@@ -60,7 +60,7 @@ export default function FeedbackPage() {
         </p>
       </div>
 
-      <Card className="shadow-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle className="font-heading text-lg">What do you think?</CardTitle>
         </CardHeader>

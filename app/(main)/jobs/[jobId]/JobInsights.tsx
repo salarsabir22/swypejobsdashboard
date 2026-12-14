@@ -6,7 +6,7 @@ function MixList({ title, slices }: { title: string; slices: MixSlice[] }) {
   if (!slices.length) return null
   return (
     <div>
-      <p className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">{title}</p>
+      <p className="text-xs text-muted-foreground">{title}</p>
       <ul className="mt-2 space-y-1.5">
         {slices.map((slice) => (
           <li key={slice.label} className="flex items-center gap-2 text-[13px]">
@@ -63,7 +63,7 @@ export async function JobInsights({ jobId, matches }: { jobId: string; matches: 
   ]
 
   return (
-    <Card className="shadow-sm">
+    <Card className="">
       <CardContent className="space-y-5 p-5">
         <div>
           <h2 className="font-heading text-lg font-semibold">Posting insights</h2>

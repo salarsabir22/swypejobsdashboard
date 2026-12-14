@@ -89,7 +89,7 @@ export default async function CampusUsersPage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Users & access"
+      title="Team and access"
       description="Every CDC staff profile on this campus, with on/off switches for what each person can open. Directors keep full access; only the CDC Super Admin can flip these."
     >
       <DashboardPanel

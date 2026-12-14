@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
+import { Logo } from "@/components/brand/Logo"
 import { createClient } from "@/lib/supabase/client"
 import {
   Loader2, X, Plus, GraduationCap, Building2, CheckCircle2,
@@ -114,7 +115,7 @@ function BrowserFrame({ children }: { children: React.ReactNode }) {
       </div>
       {/* Omnibox */}
       <div className="border-b border-border bg-muted/30 px-2 py-2">
-        <div className="flex h-8 items-center gap-2 rounded-lg border border-border bg-background px-2.5 shadow-sm">
+        <div className="flex h-8 items-center gap-2 rounded-lg border border-border bg-background px-2.5">
           <Lock className="size-3 shrink-0 text-emerald-600" aria-hidden />
           <span className="min-w-0 flex-1 truncate font-data text-[10px] text-muted-foreground tabular-nums">
             https://swypejobs.app/discover
@@ -183,7 +184,7 @@ function StudentSwipeScreen({ cardIdx }: { cardIdx: number }) {
       <div className="flex-1 relative mx-4 mb-3">
         {/* Back card (peeking) */}
         <div
-          className="absolute inset-x-3 top-2 bottom-0 z-[1] overflow-hidden rounded-3xl border border-border"
+          className="absolute inset-x-3 top-2 bottom-0 z-[1] overflow-hidden rounded-2xl border border-border"
           style={{ background: back.accentBg, transform: "scale(0.95) translateY(6px)" }}
         >
           <div className="p-4 pt-5">
@@ -197,7 +198,7 @@ function StudentSwipeScreen({ cardIdx }: { cardIdx: number }) {
         </div>
 
         {/* Front card */}
-        <div className="absolute inset-0 z-[2] flex flex-col overflow-hidden rounded-3xl border border-border"
+        <div className="absolute inset-0 z-[2] flex flex-col overflow-hidden rounded-2xl border border-border"
           style={{ background: card.accentBg, boxShadow: `0 20px 40px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.06), 0 0 32px -12px ${card.accent}35` }}>
 
           {/* Card top accent bar */}
@@ -258,7 +259,7 @@ function StudentSwipeScreen({ cardIdx }: { cardIdx: number }) {
             <Button
               type="button"
               size="icon"
-              className="h-14 w-14 shadow-md ring-2 ring-primary/20"
+              className="h-14 w-14 ring-2 ring-primary/20"
             >
               <Heart className="h-6 w-6 fill-current" />
             </Button>
@@ -309,12 +310,12 @@ function StudentMatchScreen() {
           <div className="w-9 h-9 rounded-full bg-neutral-200 border-2 border-border flex items-center justify-center -mx-1 z-20 shadow-[0_0_16px_-4px_rgba(255,255,255,0.8)]">
             <Heart className="h-4 w-4 text-black fill-white" />
           </div>
-          <div className="w-16 h-16 rounded-full bg-neutral-700 border-[3px] border-border flex items-center justify-center shadow-md z-10">
+          <div className="w-16 h-16 rounded-full bg-neutral-700 border-[3px] border-border flex items-center justify-center z-10">
             <Building2 className="h-8 w-8 text-black" />
           </div>
         </div>
 
-        <div className="font-data text-[10px] tracking-[0.2em] uppercase text-neutral-900 mb-1.5 bg-[#FAFAFA]/10 border border-[#FAFAFA]/20 rounded-full px-3 py-0.5">
+        <div className="text-xs text-neutral-900 mb-1.5 bg-[#FAFAFA]/10 border border-[#FAFAFA]/20 rounded-full px-3 py-0.5">
           New Match
         </div>
         <h3 className="font-heading font-bold text-2xl text-black mb-1">Match</h3>
@@ -396,7 +397,7 @@ function StudentChatScreen() {
       <div className="px-3 pb-6 pt-2">
         <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2.5">
           <span className="flex-1 font-body text-[11px] text-muted-foreground">Write a message…</span>
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Send className="h-3.5 w-3.5" />
           </div>
         </div>
@@ -410,7 +411,7 @@ function StudentProfileScreen() {
     <div className="h-full flex flex-col bg-background">
       <div className="h-28 relative bg-neutral-100">
         <div className="absolute inset-x-0 top-8 flex items-center justify-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-border bg-primary text-primary-foreground shadow-md">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-border bg-primary text-primary-foreground">
             <GraduationCap className="h-8 w-8" />
           </div>
         </div>
@@ -433,7 +434,7 @@ function StudentProfileScreen() {
             </div>
           ))}
         </div>
-        <p className="mb-2 font-data text-[9px] uppercase tracking-wider text-muted-foreground">Activity</p>
+        <p className="mb-2 text-xsr text-muted-foreground">Activity</p>
         <div className="space-y-1.5">
           {[
             { icon: Heart, text: "Systems Limited liked your profile", t: "2m ago", c: "text-foreground", bg: "bg-primary/10" },
@@ -496,7 +497,7 @@ function RecruiterSwipeScreen({ cardIdx }: { cardIdx: number }) {
 
       <div className="flex-1 relative mx-4 mb-3">
         {/* Back card */}
-        <div className="absolute inset-x-3 top-2 bottom-0 rounded-3xl border border-border bg-muted overflow-hidden"
+        <div className="absolute inset-x-3 top-2 bottom-0 rounded-2xl border border-border bg-muted overflow-hidden"
           style={{ transform: "scale(0.95) translateY(6px)", zIndex: 1 }}>
           <div className="h-16 bg-muted" />
           <div className="px-3 -mt-6">
@@ -510,7 +511,7 @@ function RecruiterSwipeScreen({ cardIdx }: { cardIdx: number }) {
 
         {/* Front card */}
         <div
-          className="absolute inset-0 z-[2] flex flex-col overflow-hidden rounded-3xl border border-border bg-card"
+          className="absolute inset-0 z-[2] flex flex-col overflow-hidden rounded-2xl border border-border bg-card"
           style={{ boxShadow: `0 20px 40px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.06), 0 0 32px -12px ${card.accent}35` }}
         >
 
@@ -527,7 +528,7 @@ function RecruiterSwipeScreen({ cardIdx }: { cardIdx: number }) {
           {/* Avatar overlapping cover */}
           <div className="mb-2 -mt-7 flex items-end gap-3 px-4">
             <div
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-[3px] border-card shadow-md"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-[3px] border-card"
               style={{ background: `${card.accent}35` }}
             >
               <span className="font-heading font-bold text-xl text-black">{card.name[0]}</span>
@@ -581,7 +582,7 @@ function RecruiterSwipeScreen({ cardIdx }: { cardIdx: number }) {
             <Button
               type="button"
               size="icon"
-              className="h-14 w-14 shadow-md ring-2 ring-primary/20"
+              className="h-14 w-14 ring-2 ring-primary/20"
             >
               <Heart className="h-6 w-6 fill-current" />
             </Button>
@@ -614,18 +615,18 @@ function RecruiterMatchScreen() {
 
       <div className="flex-1 flex flex-col items-center justify-center px-5 relative z-10">
         <div className="mb-4 flex items-center gap-0">
-          <div className="z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-border bg-primary/15 shadow-sm">
+          <div className="z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-border bg-primary/15">
             <span className="font-heading text-xl font-bold text-primary">A</span>
           </div>
-          <div className="z-20 -mx-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-border bg-primary text-primary-foreground shadow-md">
+          <div className="z-20 -mx-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-border bg-primary text-primary-foreground">
             <Heart className="h-4 w-4 fill-current" />
           </div>
-          <div className="z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-border bg-muted shadow-sm">
+          <div className="z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-border bg-muted">
             <Building2 className="h-8 w-8 text-foreground" />
           </div>
         </div>
 
-        <div className="font-data text-[10px] tracking-[0.2em] uppercase text-neutral-400 mb-1.5 bg-neutral-500/10 border border-neutral-500/20 rounded-full px-3 py-0.5">
+        <div className="text-xs text-neutral-400 mb-1.5 bg-neutral-500/10 border border-neutral-500/20 rounded-full px-3 py-0.5">
           Candidate Match
         </div>
         <h3 className="font-heading font-bold text-2xl text-black mb-1">Match</h3>
@@ -683,7 +684,7 @@ function RecruiterPipelineScreen() {
       </div>
 
       <div className="flex-1 space-y-2 overflow-hidden px-4">
-        <p className="font-data text-[9px] uppercase tracking-wider text-muted-foreground">Candidates</p>
+        <p className="text-xsr text-muted-foreground">Candidates</p>
         {candidates.map((c) => (
           <div key={c.name} className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted font-heading text-sm font-bold text-muted-foreground">
@@ -769,7 +770,7 @@ function RecruiterChatScreen() {
       <div className="px-3 pb-6 pt-2">
         <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2.5">
           <span className="flex-1 font-body text-[11px] text-muted-foreground">Message…</span>
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Send className="h-3.5 w-3.5" />
           </div>
         </div>
@@ -798,7 +799,7 @@ function DesktopDiscoverSplit({
       </div>
       <div className="min-h-0 min-w-0 flex-1 basis-0 overflow-y-auto bg-muted/25 p-3 sm:p-4">
         {variant === "student" ? (
-          <div className="flex h-full min-h-[12rem] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm ring-1 ring-black/[0.04]">
+          <div className="flex h-full min-h-[12rem] flex-col overflow-hidden rounded-xl border border-border bg-card ring-1 ring-black/[0.04]">
             <div className="apple-vibrancy-header flex h-[7.5rem] shrink-0 items-end px-5 pb-4">
               <div className="min-w-0 pb-0.5">
                 <h2 className="font-heading text-base font-semibold leading-snug tracking-tight text-white sm:text-lg">{job.title}</h2>
@@ -808,11 +809,11 @@ function DesktopDiscoverSplit({
             </div>
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
               <div>
-                <p className="mb-1 font-data text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Compensation</p>
+                <p className="mb-1 text-xs font-medium text-muted-foreground">Compensation</p>
                 <p className="font-body text-sm font-semibold text-foreground">{job.salary}</p>
               </div>
               <div>
-                <p className="mb-1.5 font-data text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Role</p>
+                <p className="mb-1.5 text-xs font-medium text-muted-foreground">Role</p>
                 <ul className="space-y-1.5">
                   {job.perks.map((p) => (
                     <li key={p} className="flex items-start gap-2 font-body text-xs leading-relaxed text-muted-foreground">
@@ -825,7 +826,7 @@ function DesktopDiscoverSplit({
             </div>
           </div>
         ) : (
-          <div className="flex h-full min-h-[12rem] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm ring-1 ring-black/[0.04]">
+          <div className="flex h-full min-h-[12rem] flex-col overflow-hidden rounded-xl border border-border bg-card ring-1 ring-black/[0.04]">
             <div className="apple-vibrancy-header flex h-28 shrink-0 items-end px-5 pb-4">
               <div className="flex min-w-0 items-end gap-3">
                 <div
@@ -845,7 +846,7 @@ function DesktopDiscoverSplit({
             </div>
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
               <div>
-                <p className="mb-1.5 font-data text-[10px] font-medium uppercase tracking-wide text-muted-foreground">About</p>
+                <p className="mb-1.5 text-xs font-medium text-muted-foreground">About</p>
                 <p className="font-body text-xs leading-relaxed text-muted-foreground">{cand.highlight}</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -941,7 +942,7 @@ function ProductDemo({ role }: { role: UserRole | null }) {
       <div className="relative z-10 w-full max-w-[1728px] space-y-1 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/[0.06] px-3 py-1">
           <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary" />
-          <span className="font-data text-[10px] font-medium uppercase tracking-[0.18em] text-primary">{screen.tag}</span>
+          <span className="text-xs font-medium text-primary">{screen.tag}</span>
           <span className="text-muted-foreground/40" aria-hidden>
             ·
           </span>
@@ -1035,7 +1036,7 @@ const inputFieldClass =
   "h-11 rounded-xl border-border px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring/40"
 const textareaFieldClass =
   "min-h-[100px] resize-none rounded-xl border-border px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring/40"
-const labelClass = "mb-1.5 block font-data text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+const labelClass = "mb-1.5 block text-sm font-semibold text-sj-ink"
 
 function HelpText({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
@@ -1079,7 +1080,7 @@ function OnboardingGuidancePanel({
         <div className="mx-auto max-w-xl space-y-5">
           <Card className="rounded-2xl border-border bg-card">
             <CardContent className="space-y-3 p-6">
-              <p className="font-data text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Onboarding guidance
               </p>
               <h3 className="font-heading text-xl font-semibold text-foreground">
@@ -1093,7 +1094,7 @@ function OnboardingGuidancePanel({
 
           <Card className="rounded-2xl border-border bg-card">
             <CardContent className="space-y-3 p-6">
-              <p className="font-data text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Quality tips</p>
+              <p className="text-xs text-muted-foreground">Quality tips</p>
               <div className="space-y-2">
                 {roleTips.map((tip) => (
                   <div key={tip} className="flex items-start gap-2">
@@ -1107,7 +1108,7 @@ function OnboardingGuidancePanel({
 
           <Card className="rounded-2xl border-border bg-card">
             <CardContent className="space-y-3 p-6">
-              <p className="font-data text-[10px] uppercase tracking-[0.14em] text-muted-foreground">What happens next</p>
+              <p className="text-xs text-muted-foreground">What happens next</p>
               <div className="space-y-2">
                 {nextUp.map((item) => (
                   <Badge key={item} variant="secondary" className="mr-2 rounded-full px-3 py-1 text-xs font-normal">
@@ -1965,11 +1966,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden apple-grouped-bg text-foreground">
-      {/* Background glows */}
-      <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-50" />
-      <div className="pointer-events-none absolute right-0 top-0 h-[600px] w-[600px] rounded-full bg-muted opacity-[0.35] blur-[160px]" />
-      <div className="pointer-events-none absolute bottom-0 left-0 h-[400px] w-[400px] rounded-full bg-muted opacity-[0.25] blur-[120px]" />
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-sj-page text-sj-ink">
 
       <ConfirmDialog
         open={leaveOpen}
@@ -1986,7 +1983,7 @@ export default function OnboardingPage() {
       />
 
       {/* ── Top bar ── */}
-      <header className="relative z-10 flex items-center justify-between gap-4 border-b border-border bg-card/90 px-4 py-3.5 backdrop-blur-md sm:px-6">
+      <header className="relative z-10 flex items-center justify-between gap-4 border-b border-sj-line bg-white px-4 py-3.5 sm:px-8">
         <Link
           href="/"
           aria-label="swypejobs home"
@@ -1996,14 +1993,16 @@ export default function OnboardingPage() {
             setLeaveOpen(true)
           }}
         >
-          <span className="font-heading text-base font-semibold tracking-tight text-foreground">swypejobs</span>
-          <p className="truncate font-data text-[10px] uppercase tracking-wide text-muted-foreground">Set up your account</p>
+          <Logo size={22} />
         </Link>
 
-        <Badge variant="outline" className="flex shrink-0 items-center gap-2 rounded-full border-primary/15 bg-primary/5 px-3 py-1.5">
-          <span className="font-data text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Progress</span>
-          <span className="font-heading text-sm font-semibold tabular-nums text-primary">{progress}%</span>
-        </Badge>
+        <button
+          type="button"
+          onClick={() => setLeaveOpen(true)}
+          className="shrink-0 text-sm font-semibold text-sj-ink underline-offset-2 hover:underline"
+        >
+          Save and finish later
+        </button>
       </header>
 
       {/* ── Main two-column layout ── */}
@@ -2016,21 +2015,21 @@ export default function OnboardingPage() {
             <div className="mb-6 space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 space-y-1">
-                  <p className="font-data text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                    Step {step + 1} of {totalSteps}
+                  <p className="text-[13px] font-medium text-sj-muted">
+                    Step {step + 1} of {totalSteps} · {progress}% done
                   </p>
-                  <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-[1.65rem]">
+                  <h1 className="font-display text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-sj-ink sm:text-[34px]">
                     {currentStep.title}
                   </h1>
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     {!currentStep.required ? (
-                      <Badge variant="secondary" className="rounded-md px-2 py-0.5 font-data text-[10px] font-medium uppercase tracking-wide">
+                      <Badge variant="secondary" className="rounded-md px-2 py-0.5 text-xs font-medium">
                         Optional
                       </Badge>
                     ) : (
                       <Badge
                         variant="outline"
-                        className="rounded-md border-primary/20 bg-primary/5 px-2 py-0.5 font-data text-[10px] font-medium uppercase tracking-wide text-primary"
+                        className="rounded-md border-primary/20 bg-primary/5 px-2 py-0.5 text-xs font-medium text-primary"
                       >
                         Required
                       </Badge>
@@ -2038,16 +2037,18 @@ export default function OnboardingPage() {
                   </div>
                 </div>
               </div>
-              <p className="font-body text-sm leading-relaxed text-muted-foreground">{currentStep.description}</p>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
-                  style={{ width: `${progress}%` }}
-                />
+              <p className="text-[15px] leading-relaxed text-sj-muted">{currentStep.description}</p>
+              <div className="flex gap-1.5" aria-hidden>
+                {Array.from({ length: totalSteps }, (_, i) => (
+                  <div
+                    key={i}
+                    className={cn("h-1.5 flex-1 rounded-full transition-colors", i <= step ? "bg-sj-violet" : "bg-sj-line")}
+                  />
+                ))}
               </div>
               <div className="rounded-xl border border-border bg-card p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="font-data text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                  <p className="text-xs font-medium text-muted-foreground">
                     Step checklist
                   </p>
                   <p className="font-data text-[10px] text-muted-foreground">
@@ -2067,7 +2068,7 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <Card className="overflow-hidden rounded-2xl shadow-md">
+            <Card className="overflow-hidden rounded-2xl">
               <CardContent className="space-y-5 px-5 pb-6 pt-6 sm:px-6">
               {/* ── STUDENT STEP 0: Photo & Bio ── */}
               {role === "student" && step === 0 && (
@@ -2076,14 +2077,14 @@ export default function OnboardingPage() {
                     <Label className={labelClass}>Profile photo</Label>
                     <label className="group relative mt-1.5 flex cursor-pointer flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-border bg-muted/30 p-5 transition-colors hover:border-primary/30 hover:bg-muted/50 sm:flex-row sm:items-center sm:gap-5">
                       <div className="relative shrink-0">
-                        <div className="flex size-24 aspect-square shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-border bg-background shadow-sm">
+                        <div className="flex size-24 aspect-square shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-border bg-background">
                           {avatarPreview ? (
                             <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
                           ) : (
                             <ImageIcon className="h-9 w-9 text-muted-foreground/80" />
                           )}
                         </div>
-                        <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-2 ring-card transition-transform group-hover:scale-105">
+                        <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-card transition-transform group-hover:scale-105">
                           <Plus className="h-4 w-4" />
                         </span>
                         <input
@@ -2864,7 +2865,7 @@ export default function OnboardingPage() {
                   <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-4">
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                     <div>
-                      <p className="mb-1 font-data text-[10px] uppercase tracking-wider text-foreground">Admin review</p>
+                      <p className="mb-1 text-xsr text-foreground">Admin review</p>
                       <p className="font-body text-xs leading-relaxed text-muted-foreground">
                         New recruiter accounts are reviewed before listings go live. You can still use the product while pending; we will email you when approved.
                       </p>

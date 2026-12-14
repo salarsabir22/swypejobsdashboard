@@ -228,7 +228,7 @@ export function MultiSelectControl({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(100vw-2rem,18rem)] space-y-1 p-2">
-        <p className="px-2 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <p className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
           Select one or more
         </p>
         <div className="max-h-64 space-y-0.5 overflow-y-auto">
@@ -353,7 +353,7 @@ function FilterGrid({ fields, idPrefix }: { fields: DiscoverFilterField[]; idPre
         const id = `${idPrefix}-${field.id}`
         return (
           <div key={field.id} className="min-w-0 space-y-1.5">
-            <Label htmlFor={id} className="font-data text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
               {field.label}
             </Label>
             <FieldControl field={field} id={id} />
@@ -416,7 +416,7 @@ function DiscoverSearchBar({
       <Command
         shouldFilter={false}
         label={field.label}
-        className="h-11 overflow-hidden rounded-full border border-input bg-white shadow-sm"
+        className="h-11 overflow-hidden rounded-full border border-input bg-white"
       >
         <CommandInput
           value={draft}
@@ -523,11 +523,11 @@ export function DiscoverFilters({
 
   return (
     <div className="space-y-2">
-      <div className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-border bg-card lg:block">
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <p className="font-data text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{title}</p>
+            <p className="text-xs font-medium text-muted-foreground">{title}</p>
             {count > 0 ? (
               <Badge variant="secondary" className="h-5 px-1.5 font-data text-[10px] font-medium">
                 {count} active

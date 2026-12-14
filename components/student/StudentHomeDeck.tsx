@@ -77,7 +77,7 @@ export function StudentHomeDeck({
   const behind = jobs.slice(index + 1, index + 3)
 
   return (
-    <section className="rounded-[28px] border border-border/70 bg-card/80 p-4 shadow-[0_18px_40px_-28px_rgba(90,72,255,0.45)] sm:p-5">
+    <section className="rounded-2xl border border-border/70 bg-card/80 p-4 shadow-[0_18px_40px_-28px_rgba(90,72,255,0.45)] sm:p-5">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Job lists">
         {TABS.map((item) => {
           const selected = tab === item.id
@@ -107,7 +107,7 @@ export function StudentHomeDeck({
 
       <div className="relative mx-auto mt-6 min-h-[360px] max-w-lg">
         {!current ? (
-          <div className="flex min-h-[360px] flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 text-center">
+          <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 text-center">
             <p className="font-heading text-lg font-semibold">Nothing here yet</p>
             <p className="mt-2 max-w-sm text-sm text-muted-foreground">
               {tab === "saved"
@@ -126,7 +126,7 @@ export function StudentHomeDeck({
               <article
                 key={job.id}
                 aria-hidden
-                className="absolute inset-x-4 top-4 overflow-hidden rounded-3xl border border-border bg-card shadow-sm"
+                className="absolute inset-x-4 top-4 overflow-hidden rounded-2xl border border-border bg-card"
                 style={{ transform: `translateY(${(i + 1) * 10}px) scale(${1 - (i + 1) * 0.04})`, zIndex: 2 - i }}
               >
                 <div className="h-28 bg-secondary/70" />
@@ -136,7 +136,7 @@ export function StudentHomeDeck({
                 </div>
               </article>
             ))}
-            <article className="relative z-10 overflow-hidden rounded-3xl border border-border bg-card shadow-[0_22px_48px_-28px_rgba(14,14,16,0.35)]">
+            <article className="relative z-10 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_22px_48px_-28px_rgba(14,14,16,0.35)]">
               <div className="relative h-40 bg-gradient-to-br from-[#0E0E10] to-[#6D4AFF]">
                 {current.logo ? (
                   // eslint-disable-next-line @next/next/no-img-element

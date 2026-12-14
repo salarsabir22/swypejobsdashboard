@@ -73,7 +73,7 @@ export function RecruiterIntegrationsCard({
   }
 
   return (
-    <Card className="shadow-sm">
+    <Card className="">
       <CardContent className="space-y-6 p-5">
         <div className="space-y-5">
           <div>

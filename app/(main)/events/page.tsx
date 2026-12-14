@@ -8,6 +8,7 @@ import { AttachmentList } from "@/components/campus/AttachmentList"
 import { EventRsvpButton } from "@/components/portal/EventRsvpButton"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { humanLabel } from "@/lib/status-label"
 import { formatPkDateTime } from "@/lib/datetime"
@@ -107,14 +108,14 @@ export default async function EventsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <DashboardPageHeader
-        eyebrow="Campus"
-        title="Events"
+        title={profile?.role === "recruiter" ? "Campus events" : "Career center"}
         description={
           profile?.role === "recruiter"
             ? "Career fairs, employer sessions, and workshops. Request a booth from Partnerships after you’re connected to a campus."
             : "Career fairs, employer sessions, and workshops from your career office."
         }
       />
+      {profile?.role === "recruiter" ? null : <CareerCenterTabs />}
       {error ? (
         <DashboardEmptyState
           icon={Calendar}

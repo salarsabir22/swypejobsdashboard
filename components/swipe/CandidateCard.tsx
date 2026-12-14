@@ -1,9 +1,6 @@
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { cn, getInitials } from "@/lib/utils"
 import { skillOverlap } from "@/lib/match/fit"
 import type { Profile, StudentProfile } from "@/types"
-import { PhotoHero } from "@/components/swipe/PhotoHero"
 import { publicBucketUrl } from "@/lib/storage/signed-url"
 import { CredentialLink } from "@/components/storage/SignedFileLink"
 
@@ -41,112 +38,124 @@ export function CandidateCard({
   const shownOther = otherSkills.slice(0, Math.max(0, 5 - shownMatched.length))
   const hiddenCount = matched.length + otherSkills.length - shownMatched.length - shownOther.length
 
+  const avatar = publicBucketUrl("avatars", profile.avatar_url)
+  const asked = (jobSkills || []).slice(0, 6)
+  const facts = [
+    { label: "CGPA", value: studentProfile.cgpa != null ? Number(studentProfile.cgpa).toFixed(2) : "—" },
+    { label: "Graduates", value: studentProfile.graduation_year ? String(studentProfile.graduation_year) : "—" },
+    { label: "Status", value: applied ? "Applied" : "Open to work" },
+  ]
+
   return (
-    <div
+    <article
       className={cn(
-        "flex h-auto min-h-0 w-full select-none flex-col overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-lg ring-1 ring-black/[0.04] max-lg:h-full",
+        "flex h-auto min-h-0 w-full select-none flex-col gap-4 overflow-hidden rounded-[20px] border border-sj-line bg-white p-5 text-sj-ink shadow-[0_24px_48px_-28px_rgba(14,14,16,0.25)] sm:p-6 max-lg:h-full",
         className
       )}
     >
-      <PhotoHero
-        src={publicBucketUrl("avatars", profile.avatar_url)}
-        fit="contain"
-        fallback={
-          <span className="font-heading text-4xl font-semibold text-white/80">
-            {getInitials(profile.full_name || "?")}
-          </span>
-        }
-      >
-        {applied ? (
-          <span className="mb-2 inline-flex rounded-full bg-white/15 px-2.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wide text-white ring-1 ring-white/20">
-            Applied
+      <div className="flex items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sj-ink text-sm font-bold text-white">
+          {avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatar} alt="" className="h-full w-full object-cover" draggable={false} />
+          ) : (
+            getInitials(profile.full_name || "?")
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">{profile.full_name}</h2>
+          {school ? <p className="truncate text-[13px] text-sj-muted">{school}</p> : null}
+        </div>
+        {asked.length ? (
+          <span className="shrink-0 rounded-full bg-sj-green-bg px-2.5 py-1 text-[13px] font-semibold text-sj-green">
+            {matched.length}/{asked.length} skills
           </span>
         ) : null}
-        <h2 className="font-heading text-lg font-semibold leading-snug text-white sm:text-xl">{profile.full_name}</h2>
-        {school ? <p className="mt-1 font-body text-sm text-white/85">{school}</p> : null}
-        {studentProfile.graduation_year ? (
-          <p className="mt-0.5 font-body text-xs text-white/70">Class of {studentProfile.graduation_year}</p>
-        ) : null}
+      </div>
+
+      <dl className="grid grid-cols-3 gap-2">
+        {facts.map((f) => (
+          <div key={f.label} className="min-w-0 rounded-xl bg-sj-sand px-3 py-2.5">
+            <dt className="text-xs text-sj-muted">{f.label}</dt>
+            <dd className="mt-0.5 truncate text-sm font-semibold">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {asked.length ? (
+        <div>
+          <p className="text-[13px] font-semibold text-sj-muted">Skills you asked for</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {asked.map((sk) => {
+              const has = matchedSet.has(sk.trim().toLowerCase())
+              return (
+                <span
+                  key={sk}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-xs font-medium",
+                    has ? "bg-sj-green-bg text-sj-green" : "bg-sj-stone text-sj-muted"
+                  )}
+                >
+                  {has ? "✓ " : ""}
+                  {sk}
+                </span>
+              )
+            })}
+          </div>
+        </div>
+      ) : matched.length + otherSkills.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {[...shownMatched, ...shownOther].slice(0, 5).map((sk) => (
+            <span key={sk} className="rounded-full bg-sj-stone px-2.5 py-1 text-xs font-medium text-sj-ink-2">
+              {sk}
+            </span>
+          ))}
+          {hiddenCount > 0 ? <span className="px-1 py-1 text-xs text-sj-muted">+{hiddenCount}</span> : null}
+        </div>
+      ) : null}
+
+      {profile.bio ? (
+        <div className="min-h-0">
+          <p className="text-[13px] font-semibold text-sj-muted">About</p>
+          <p className="mt-1 line-clamp-3 text-[15px] leading-relaxed text-sj-ink-2 lg:line-clamp-4">{profile.bio}</p>
+        </div>
+      ) : null}
+
+      {reasons && reasons.length > 0 ? (
+        <div className="hidden flex-wrap gap-1.5 lg:flex">
+          {reasons.map((reason) => (
+            <span key={reason} className="rounded-full border border-sj-lav-line bg-sj-lav-2 px-2.5 py-0.5 text-xs text-sj-violet-deep">
+              {reason}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1">
+        {links.map(({ href, label }) => (
+          <CredentialLink
+            key={label}
+            href={href}
+            label={label === "Resume" ? "Open CV" : label}
+            className="text-sm font-semibold text-sj-ink underline underline-offset-2"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          />
+        ))}
         {onOpenProfile ? (
           <button
             type="button"
-            className="mt-1 font-body text-xs font-medium text-white/90 underline-offset-2 hover:underline lg:hidden"
+            className="text-sm font-semibold text-sj-ink underline underline-offset-2"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation()
               onOpenProfile()
             }}
           >
-            View profile
+            Full profile
           </button>
         ) : null}
-      </PhotoHero>
-
-      <div className="shrink-0 space-y-1.5 p-2 max-lg:py-2 sm:space-y-3 sm:p-4 lg:p-5">
-        {profile.bio ? (
-          <p className="hidden font-body text-sm leading-relaxed text-muted-foreground lg:line-clamp-4 lg:block">{profile.bio}</p>
-        ) : null}
-
-        {reasons && reasons.length > 0 ? (
-          <div className="hidden flex-wrap gap-1.5 lg:flex">
-            {reasons.map((reason) => (
-              <Badge key={reason} variant="outline" className="font-normal text-primary">
-                {reason}
-              </Badge>
-            ))}
-          </div>
-        ) : null}
-
-        {matched.length + otherSkills.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {shownMatched.slice(0, 4).map((s) => (
-              <Badge key={`m-${s}`} className="text-[11px] font-normal">
-                {s}
-              </Badge>
-            ))}
-            {shownOther.slice(0, Math.max(0, 4 - shownMatched.slice(0, 4).length)).map((s) => (
-              <Badge key={s} variant="secondary" className="text-[11px] font-normal">
-                {s}
-              </Badge>
-            ))}
-            {hiddenCount > 0 ? (
-              <Badge variant="outline" className="border-transparent text-[11px] font-normal text-muted-foreground">
-                +{hiddenCount}
-              </Badge>
-            ) : null}
-          </div>
-        ) : null}
-
-        {links.length > 0 ? (
-          <div className="hidden flex-wrap gap-x-3 gap-y-1 lg:flex">
-            {links.map(({ href, label }) => (
-              <CredentialLink
-                key={label}
-                href={href}
-                label={label}
-                className="font-body text-xs font-medium text-primary underline-offset-4 hover:underline"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => e.stopPropagation()}
-              />
-            ))}
-          </div>
-        ) : null}
-
-        {onOpenProfile ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className="hidden h-8 w-full rounded-full text-xs lg:flex"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation()
-              onOpenProfile()
-            }}
-          >
-            Open full profile
-          </Button>
-        ) : null}
       </div>
-    </div>
+    </article>
   )
 }

@@ -6,7 +6,7 @@ import { DiscoverHeader, DiscoverStatStrip } from "@/components/discover"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDate } from "@/lib/utils"
 import { formatSalary } from "@/lib/jobs/salary"
 import { ShareButton } from "@/components/share/ShareButton"
@@ -114,9 +114,8 @@ export default async function JobsPage({
   return (
     <div className="space-y-10">
       <DiscoverHeader
-        eyebrow="Listings"
         title="Jobs"
-        description={`${activeJobs} active · ${jobs?.length || 0} total listing${(jobs?.length || 0) === 1 ? "" : "s"}`}
+        description={`Each job goes live at a campus once its career center approves it · ${activeJobs} active of ${jobs?.length || 0}.`}
         action={
           <div className="flex w-full flex-wrap items-center gap-2">
             <Button asChild variant="outline" className="rounded-full">
@@ -133,9 +132,9 @@ export default async function JobsPage({
       <div className="space-y-10">
 
       {!isApproved ? (
-        <Card className="border-amber-200/80 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/20">
+        <Card className="border-[#F1DDB0] bg-sj-amber-bg">
           <CardHeader className="pb-2">
-            <CardTitle className="font-data text-[10px] font-semibold uppercase tracking-wide text-amber-900 dark:text-amber-100">
+            <CardTitle className="text-sm font-semibold text-sj-amber">
               Pending admin approval
             </CardTitle>
             <CardDescription className="text-foreground/80">
@@ -164,9 +163,9 @@ export default async function JobsPage({
           />
 
           {totalApplications > 0 ? (
-            <Card id="funnel" className="scroll-mt-24 shadow-sm">
+            <Card id="funnel" className="scroll-mt-24">
               <CardHeader className="flex flex-row items-baseline justify-between gap-4 space-y-0 pb-4">
-                <CardTitle className="font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <CardTitle className="text-lg">
                   Funnel (all roles)
                 </CardTitle>
                 <span className="font-body text-xs text-muted-foreground">All time</span>
@@ -181,7 +180,7 @@ export default async function JobsPage({
                     <p className="w-24 shrink-0 font-body text-xs text-muted-foreground sm:w-36">{label}</p>
                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-primary transition-all"
+                        className="h-full rounded-full bg-sj-violet transition-all"
                         style={{ width: `${Math.min(100, Math.round((value / funnelMax) * 100))}%` }}
                       />
                     </div>
@@ -208,9 +207,9 @@ export default async function JobsPage({
             <Button asChild className="rounded-full">
               <Link href="/jobs/new">Post your first job</Link>
             </Button>
-            <Card className="mx-auto max-w-md text-left shadow-sm">
+            <Card className="mx-auto max-w-md text-left">
               <CardHeader className="pb-2">
-                <CardTitle className="font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <CardTitle className="font-heading text-xs font-semibold text-muted-foreground">
                   Tips
                 </CardTitle>
               </CardHeader>
@@ -226,81 +225,67 @@ export default async function JobsPage({
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-4">
-          <p className="font-body text-sm text-muted-foreground">Open a job to review applicants and the top 10 picks.</p>
-          <ul className="m-0 list-none space-y-3 p-0">
-            {(jobs || []).map((job: Job) => {
-              const stats = perJobStats[job.id] || { applications: 0, matches: 0, views: 0 }
-              const matchRate = stats.applications > 0 ? Math.round((stats.matches / stats.applications) * 100) : 0
-              const pay = formatSalary({
-                min: job.salary_min,
-                max: job.salary_max,
-                currency: job.salary_currency,
-                note: job.compensation_note,
-              })
-              const metaParts = [
-                formatJobType(job.job_type),
-                job.is_remote ? "Remote" : job.location || null,
-                pay,
-                `Posted ${formatDate(job.created_at)}`,
-              ].filter(Boolean)
-
-              return (
-                <li key={job.id}>
-                  <Link
-                    href={`/jobs/${job.id}`}
-                    className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <Card className="transition-colors hover:border-primary/25 hover:bg-muted/20">
-                      <CardContent className="p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <h3 className="font-heading text-base font-semibold leading-snug text-foreground">{job.title}</h3>
-                            <p className="mt-1.5 font-body text-xs text-muted-foreground">{metaParts.join(" · ")}</p>
-                          </div>
-                          <Badge variant={statusOf(job).tone} className="shrink-0 font-normal">
-                            {statusOf(job).label}
-                          </Badge>
-                        </div>
-
-                        {job.required_skills && job.required_skills.length > 0 ? (
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {job.required_skills.slice(0, 5).map((s: string) => (
-                              <Badge key={s} variant="secondary" className="text-[11px] font-normal">
-                                {s}
-                              </Badge>
-                            ))}
-                            {job.required_skills.length > 5 ? (
-                              <Badge variant="outline" className="border-transparent text-[11px] font-normal text-muted-foreground">
-                                +{job.required_skills.length - 5}
-                              </Badge>
-                            ) : null}
-                          </div>
-                        ) : null}
-
-                        <Separator className="my-4" />
-
-                        <div className="grid grid-cols-3 gap-4">
-                          <div>
-                            <p className="font-heading text-lg font-semibold tabular-nums text-foreground">{stats.applications}</p>
-                            <p className="mt-0.5 font-body text-[11px] text-muted-foreground">Applications</p>
-                          </div>
-                          <div>
-                            <p className="font-heading text-lg font-semibold tabular-nums text-foreground">{stats.matches}</p>
-                            <p className="mt-0.5 font-body text-[11px] text-muted-foreground">Matches</p>
-                          </div>
-                          <div>
-                            <p className="font-heading text-lg font-semibold tabular-nums text-foreground">{matchRate}%</p>
-                            <p className="mt-0.5 font-body text-[11px] text-muted-foreground">Match rate</p>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+        <div className="overflow-x-auto rounded-[14px] border border-sj-line bg-white">
+          <Table className="min-w-[44rem]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-[38%]">Job</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Applications</TableHead>
+                <TableHead className="text-right">Matches</TableHead>
+                <TableHead>Closes</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(jobs || []).map((job: Job) => {
+                const stats = perJobStats[job.id] || { applications: 0, matches: 0, views: 0 }
+                const pay = formatSalary({
+                  min: job.salary_min,
+                  max: job.salary_max,
+                  currency: job.salary_currency,
+                  note: job.compensation_note,
+                })
+                const meta = [formatJobType(job.job_type), job.is_remote ? "Remote" : job.location || null, pay]
+                  .filter(Boolean)
+                  .join(" · ")
+                const status = statusOf(job)
+                return (
+                  <TableRow key={job.id}>
+                    <TableCell className="py-3.5">
+                      <Link href={`/jobs/${job.id}`} className="font-semibold text-sj-ink hover:underline">
+                        {job.title}
+                      </Link>
+                      <p className="mt-0.5 text-[13px] text-sj-muted">{meta || `Posted ${formatDate(job.created_at)}`}</p>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={status.tone} className="font-semibold">
+                        {status.label}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{stats.applications}</TableCell>
+                    <TableCell className="text-right tabular-nums">{stats.matches}</TableCell>
+                    <TableCell className="text-sj-ink-2">
+                      {job.application_deadline ? formatDate(job.application_deadline) : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <span className="flex gap-3 text-sm font-semibold">
+                        <Link href={`/jobs/${job.id}`} className="text-sj-ink hover:underline">
+                          Review
+                        </Link>
+                        <Link href="/matches" className="text-sj-ink hover:underline">
+                          Pipeline
+                        </Link>
+                        <Link href={`/jobs/${job.id}/edit`} className="text-sj-muted hover:text-sj-ink hover:underline">
+                          Edit
+                        </Link>
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
         </div>
       )}
       </div>

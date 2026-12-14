@@ -128,7 +128,7 @@ function FeedIdentityCard({
           <div className="absolute -bottom-10 -left-8 h-20 w-20 rounded-full border border-white/10" aria-hidden />
         </div>
         <div className="px-3.5 pb-3.5">
-          <Avatar className="-mt-8 h-[4.25rem] w-[4.25rem] border-[3px] border-card shadow-sm">
+          <Avatar className="-mt-8 h-[4.25rem] w-[4.25rem] border-[3px] border-card">
             <AvatarImage src={currentUser.avatarUrl || undefined} alt="" />
             <AvatarFallback className="text-sm">{getInitials(currentUser.fullName)}</AvatarFallback>
           </Avatar>
@@ -138,7 +138,7 @@ function FeedIdentityCard({
           <p className="mt-1 line-clamp-2 font-body text-xs leading-snug text-muted-foreground">{headline}</p>
           <span
             className={cn(
-              "mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-data text-[10px] font-medium uppercase tracking-wide",
+       "mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
               hiring ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
             )}
           >

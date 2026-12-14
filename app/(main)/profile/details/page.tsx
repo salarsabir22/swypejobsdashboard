@@ -89,7 +89,7 @@ export default async function ProfileDetailsPage() {
           </Link>
         </Button>
         <div className="min-w-0">
-          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">Edit details</h1>
+          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">Settings</h1>
           <p className="font-body text-sm text-muted-foreground">
             Edit your profile directly. Your existing details and photos are prefilled; onboarding progress is unchanged.
           </p>

@@ -393,7 +393,7 @@ export default async function CampusHomePage({
         <article className="relative min-h-[13.5rem] overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#6D4AFF_0%,#4B2BD9_100%)] text-white">
           <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.18)_0%,rgba(255,255,255,0)_70%)]" />
           <div className="relative flex h-full min-h-[13.5rem] flex-col justify-end p-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">
+            <p className="text-[11px] font-semibold text-white/55">
               {event?.kind ? event.kind.replace(/_/g, " ") : "Upcoming event"}
             </p>
             <p className="mt-2 font-heading text-xl font-semibold">{event?.title || "Career fair"}</p>

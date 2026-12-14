@@ -19,7 +19,7 @@ export function ChartTooltip({
   return (
     <div className="rounded-xl border border-border bg-popover px-3 py-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.4)]">
       {label ? (
-        <p className="font-data mb-1.5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+        <p className="mb-1.5 text-xs text-muted-foreground">{label}</p>
       ) : null}
       <ul className="space-y-1">
         {payload.map((item) => (

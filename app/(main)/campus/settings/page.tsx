@@ -18,7 +18,7 @@ export default async function CampusSettingsPage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Settings & integrations"
+      title="Integrations"
       description="Campus sign-in, identity conflicts, and connected services."
     >
       <Suspense fallback={null}>

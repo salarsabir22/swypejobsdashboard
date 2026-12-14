@@ -387,11 +387,10 @@ export function RecruiterDiscoverView({
     return (
       <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto lg:h-auto lg:overflow-visible">
         <DiscoverHeader
-          eyebrow="Discover"
           title="Shortlist candidates"
           description="Discover is tied to an open job so a shortlist actually maps to a role."
         />
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card/40 px-4 py-16 text-center">
+        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-16 text-center">
           <p className="font-heading text-xl font-semibold">Post a role first</p>
           <p className="mt-2 max-w-sm font-body text-sm text-muted-foreground">
             Once a listing is live, candidates show up here for that job.
@@ -495,7 +494,6 @@ export function RecruiterDiscoverView({
     <div className="space-y-1.5 lg:space-y-3">
       <DiscoverHeader
         className="hidden lg:flex"
-        eyebrow="Discover"
         title="Shortlist candidates"
         description={
           selectedTitle
@@ -535,7 +533,6 @@ export function RecruiterDiscoverView({
   const emptyChrome = (
     <div className="space-y-3">
       <DiscoverHeader
-        eyebrow="Discover"
         title="Shortlist candidates"
         description={
           selectedTitle
@@ -556,7 +553,7 @@ export function RecruiterDiscoverView({
     return (
       <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto lg:h-auto lg:overflow-visible">
         {emptyChrome}
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card/40 px-4 py-16 text-center">
+        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-16 text-center">
           <p className="font-heading text-xl font-semibold">
             {allCandidates.length === 0 ? "That’s everyone for this role" : "Nothing matches these filters"}
           </p>
@@ -620,7 +617,7 @@ export function RecruiterDiscoverView({
             <ConfettiBurst show={celebrate} />
             <div className="relative min-h-0 w-full flex-1 overflow-hidden max-lg:max-w-none max-w-[26rem] lg:max-w-none">
               {nextCandidate ? (
-                <div aria-hidden="true" inert className="pointer-events-none absolute inset-0 -translate-y-3 scale-[0.96] overflow-hidden rounded-3xl opacity-50">
+                <div aria-hidden="true" inert className="pointer-events-none absolute inset-0 -translate-y-3 scale-[0.96] overflow-hidden rounded-2xl opacity-50">
                   <CandidateCard
                     profile={nextCandidate.profile}
                     studentProfile={nextCandidate.studentProfile}
@@ -648,53 +645,46 @@ export function RecruiterDiscoverView({
               </SwipeCard>
             </div>
 
-            <DiscoverKeysHint>← Pass · → Shortlist · Z Undo</DiscoverKeysHint>
+            <DiscoverKeysHint>← Not a fit · → Shortlist · Z Undo</DiscoverKeysHint>
 
-            <div className="flex shrink-0 flex-wrap items-end justify-center gap-5 pb-1 max-lg:mb-[var(--discover-filters-fab)] sm:gap-6">
-              <div className="flex flex-col items-center gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => void handleUndo()}
-                  disabled={swiping || !lastSwipe || lastSwipe.jobId !== selectedJobId}
-                  loading={pendingAction === "undo"}
-                  className="h-10 w-10 rounded-full sm:h-12 sm:w-12 [&_svg]:size-5 sm:[&_svg]:size-6"
-                  aria-label="Undo last swipe"
-                >
-                  <RotateCcw className="h-5 w-5" strokeWidth={1.75} />
-                </Button>
-                <span className="font-body text-[10px] font-semibold uppercase tracking-wide text-muted-foreground sm:text-[11px]">Undo</span>
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => void handleSwipe("left")}
-                  disabled={swiping}
-                  loading={pendingAction === "left"}
-                  className="h-10 w-10 rounded-full sm:h-12 sm:w-12 [&_svg]:size-5 sm:[&_svg]:size-6"
-                  aria-label="Pass"
-                >
-                  <X className="h-5 w-5" strokeWidth={1.75} />
-                </Button>
-                <span className="font-body text-[10px] font-semibold uppercase tracking-wide text-muted-foreground sm:text-[11px]">Pass</span>
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <Button
-                  type="button"
-                  size="icon"
-                  onClick={() => void handleSwipe("right")}
-                  disabled={swiping}
-                  loading={pendingAction === "right"}
-                  className="h-10 w-10 rounded-full sm:h-12 sm:w-12 [&_svg]:size-5 sm:[&_svg]:size-6"
-                  aria-label="Shortlist"
-                >
-                  <Star className="h-5 w-5" fill="currentColor" strokeWidth={1.5} />
-                </Button>
-                <span className="font-body text-[10px] font-semibold uppercase tracking-wide text-primary sm:text-[11px]">Shortlist</span>
-              </div>
+            <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 pb-1 max-lg:mb-[var(--discover-filters-fab)]">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => void handleUndo()}
+                disabled={swiping || !lastSwipe || lastSwipe.jobId !== selectedJobId}
+                loading={pendingAction === "undo"}
+                className="h-12 w-12 shrink-0 rounded-full [&_svg]:size-5"
+                aria-label="Undo last swipe"
+                title="Undo (Z)"
+              >
+                <RotateCcw strokeWidth={1.8} />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void handleSwipe("left")}
+                disabled={swiping}
+                loading={pendingAction === "left"}
+                className="h-12 min-w-[7.5rem] flex-1 rounded-full text-[15px] font-semibold sm:max-w-[10rem]"
+                aria-label="Not a fit"
+              >
+                <X className="h-4 w-4" strokeWidth={2} />
+                Not a fit
+              </Button>
+              <Button
+                type="button"
+                variant="gradient"
+                onClick={() => void handleSwipe("right")}
+                disabled={swiping}
+                loading={pendingAction === "right"}
+                className="h-12 min-w-[9rem] flex-[1.4] rounded-full text-[15px] font-bold sm:max-w-[16rem]"
+                aria-label="Shortlist"
+              >
+                <Star className="h-4 w-4" fill="currentColor" strokeWidth={1.5} />
+                Shortlist
+              </Button>
             </div>
           </>
         }

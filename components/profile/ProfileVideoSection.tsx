@@ -154,7 +154,7 @@ export function ProfileVideoSection({ userId, profileVideoUrl, onUpdate }: Profi
       <Card>
         <CardHeader className="flex-row items-center gap-2 space-y-0 border-b border-border p-4">
           <Video className="h-4 w-4 text-muted-foreground" />
-          <CardTitle className="font-data text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          <CardTitle className="text-xs font-medium text-muted-foreground">
             Profile video
           </CardTitle>
         </CardHeader>

@@ -217,7 +217,7 @@ export default async function ProfilePage() {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[240px_1fr]">
         <div className="space-y-4">
-          <Card className="shadow-sm">
+          <Card className="">
             <CardContent className="p-4">
               {isRecruiter ? (
                 rp?.is_approved ? (
@@ -254,9 +254,9 @@ export default async function ProfilePage() {
 
         <div className="space-y-4">
           {isRecruiter ? (
-            <Card className="shadow-sm">
+            <Card className="">
               <CardContent className="space-y-4 p-5">
-                <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Company</h2>
+                <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Company</h2>
                 <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <dt className="text-[11px] text-muted-foreground">Name</dt>
@@ -306,10 +306,10 @@ export default async function ProfilePage() {
             />
           ) : null}
 
-          <Card id="about" className="shadow-sm">
+          <Card id="about" className="">
             <CardContent className="p-5">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">About</h2>
+                <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">About</h2>
                 {isStudent ? (
                   <Link href="/profile/details#about" className="font-body text-xs text-primary hover:underline">
                     Edit
@@ -321,10 +321,10 @@ export default async function ProfilePage() {
           </Card>
 
           {isStudent ? (
-            <Card id="contact" className="shadow-sm">
+            <Card id="contact" className="">
               <CardContent className="space-y-3 p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Contact</h2>
+                  <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Contact</h2>
                   <Link href="/profile/details#contact" className="font-body text-xs text-primary hover:underline">
                     Edit
                   </Link>
@@ -378,10 +378,10 @@ export default async function ProfilePage() {
 
           {isStudent ? (
             <>
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardContent className="p-5">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Education</h2>
+                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Education</h2>
                     <span className="flex flex-wrap items-center gap-2">
                       {alumni ? (
                         <>
@@ -420,7 +420,7 @@ export default async function ProfilePage() {
                       ) : null}
                       {alumni ? (
                         <div className="mt-3 rounded-xl border border-border bg-muted/30 p-3">
-                          <p className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Currently</p>
+                          <p className="text-xs text-muted-foreground">Currently</p>
                           {nowRole ? (
                             <>
                               <p className="mt-1 font-heading text-sm font-semibold">
@@ -455,10 +455,10 @@ export default async function ProfilePage() {
                 </CardContent>
               </Card>
 
-              <Card id="experience" className="shadow-sm">
+              <Card id="experience" className="">
                 <CardContent className="p-5">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Experience</h2>
+                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Experience</h2>
                     <span className="flex gap-3">
                       <Link href="/profile/experience" className="font-body text-xs text-primary hover:underline">
                         {career.work.length || career.projects.length || career.certifications.length ? "Edit" : "Add"}
@@ -495,7 +495,7 @@ export default async function ProfilePage() {
                       ) : null}
                       {career.projects.length ? (
                         <div>
-                          <p className="mb-2 font-data text-[10px] uppercase tracking-wide text-muted-foreground">Projects</p>
+                          <p className="mb-2 text-xs text-muted-foreground">Projects</p>
                           <ul className="space-y-2">
                             {career.projects.map((p) => (
                               <li key={p.id}>
@@ -514,7 +514,7 @@ export default async function ProfilePage() {
                       ) : null}
                       {career.certifications.length ? (
                         <div>
-                          <p className="mb-2 font-data text-[10px] uppercase tracking-wide text-muted-foreground">Certifications</p>
+                          <p className="mb-2 text-xs text-muted-foreground">Certifications</p>
                           <div className="flex flex-wrap gap-2">
                             {career.certifications.map((c) => (
                               <Badge key={c.id} variant="outline" className="font-normal">
@@ -530,10 +530,10 @@ export default async function ProfilePage() {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardContent className="p-5">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Skills</h2>
+                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Skills</h2>
                     <Link href="/profile/details#skills" className="font-body text-xs text-primary hover:underline">
                       Edit
                     </Link>
@@ -549,10 +549,10 @@ export default async function ProfilePage() {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardContent className="space-y-2 p-5">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Links</h2>
+                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Links</h2>
                     <Link href="/profile/details#links" className="font-body text-xs text-primary hover:underline">
                       Edit
                     </Link>
@@ -586,9 +586,9 @@ export default async function ProfilePage() {
                 </CardContent>
               </Card>
 
-              <Card id="applied" className="shadow-sm">
+              <Card id="applied" className="">
                 <CardContent className="p-5">
-                  <h2 className="mb-3 font-data text-[10px] uppercase tracking-wide text-muted-foreground">Recent applications</h2>
+                  <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Recent applications</h2>
                   {(appliedRes.data || []).length === 0 ? (
                     <p className="font-body text-sm text-muted-foreground">Nothing applied yet. Discover is waiting.</p>
                   ) : (
@@ -610,10 +610,10 @@ export default async function ProfilePage() {
                 </CardContent>
               </Card>
 
-              <Card id="saved" className="shadow-sm">
+              <Card id="saved" className="">
                 <CardContent className="space-y-3 p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Saved jobs</h2>
+                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Saved jobs</h2>
                     <Button asChild variant="outline" size="sm" className="rounded-full">
                       <Link href="/saved">Open saved</Link>
                     </Button>
@@ -653,9 +653,9 @@ export default async function ProfilePage() {
           ) : null}
 
           {isRecruiter ? (
-            <Card className="shadow-sm">
+            <Card className="">
               <CardContent className="space-y-3 p-5">
-                <h2 className="font-data text-[10px] uppercase tracking-wide text-muted-foreground">Share a job</h2>
+                <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Share a job</h2>
                 {(recruiterJobs.data || []).length === 0 ? (
                   <Link href="/jobs/new" className="font-body text-sm text-primary hover:underline">
                     Post your first role

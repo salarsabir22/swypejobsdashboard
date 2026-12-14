@@ -33,8 +33,8 @@ export default async function CampusGroupsPage({
       <CampusFrame
         snapshot={snapshot}
         showRange={false}
-        title="Partners & stakeholders"
-        description="Campus directory groups."
+        title="Groups"
+        description="Saved lists of students for notices, events and reports."
       >
         <DashboardEmptyState
           icon={UsersRound}

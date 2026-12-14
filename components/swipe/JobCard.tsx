@@ -3,12 +3,9 @@ import type { Job } from "@/types"
 import { cn, formatRelativeTime } from "@/lib/utils"
 import { skillOverlap, jobFitScore } from "@/lib/match/fit"
 import { fitEncouragement, isEarlyApplicant, jobRequiresVideo, skillMatchPercent } from "@/lib/jobs/badges"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { formatSalary } from "@/lib/jobs/salary"
 import { deadlineLabel, deadlineSoon } from "@/lib/jobs/deadline"
 import { CURATED_BADGE } from "@/lib/jobs/curation"
-import { PhotoHero } from "@/components/swipe/PhotoHero"
 import { publicBucketUrl } from "@/lib/storage/signed-url"
 
 const JOB_TYPE_LABEL: Record<string, string> = {
@@ -56,7 +53,6 @@ export function JobCard({
       ? company.employee_count
       : `${company.employee_count} team`
     : null
-  const cardLine = [pay || "Pay on request", locationOrRemote || "Location TBA", team || "Team size TBA"].join(" · ")
   const matched = skillOverlap(studentSkills, job.required_skills)
   const matchedSet = new Set(matched.map((s) => s.toLowerCase()))
   const otherSkills = (job.required_skills || []).filter((s) => !matchedSet.has(s.trim().toLowerCase()))
@@ -82,150 +78,145 @@ export function JobCard({
   })
   const encouragement = fitEncouragement({ fitScore, skillPercent })
 
+  const logo = publicBucketUrl("logos", company?.logo_url)
+  const companyName: string = company?.company_name || "Company"
+  const initials = companyName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w: string) => w[0])
+    .join("")
+    .toUpperCase()
+  const matchPct = typeof fitScore === "number" && studentSkills?.length ? Math.round(fitScore) : null
+  const facts = [
+    { label: "Pay", value: pay || "Pay on request" },
+    { label: "Where", value: locationOrRemote || "Location TBA" },
+    { label: "Apply by", value: deadlineText || "Open until filled" },
+  ]
+  const stop = (fn?: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation()
+    fn?.()
+  }
+
   return (
-    <div
+    <article
       className={cn(
-        "flex h-auto min-h-0 w-full select-none flex-col overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-lg ring-1 ring-black/[0.04] max-lg:h-full",
+        "flex h-auto min-h-0 w-full select-none flex-col gap-4 overflow-hidden rounded-[20px] border border-sj-line bg-white p-5 text-sj-ink shadow-[0_24px_48px_-28px_rgba(14,14,16,0.25)] sm:p-6 max-lg:h-full",
         className
       )}
     >
-      <PhotoHero
-        src={publicBucketUrl("logos", company?.logo_url)}
-        fit="contain"
-        fallback={<Building2 className="h-16 w-16 text-white/70" aria-hidden />}
-      >
-        <div className="mb-2 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wide text-white ring-1 ring-white/20">
-            {typeLabel}
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sj-lav text-sm font-bold text-sj-violet-deep">
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt="" className="h-full w-full object-contain" draggable={false} />
+          ) : company ? (
+            initials
+          ) : (
+            <Building2 className="h-5 w-5" aria-hidden />
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          {onOpenCompany ? (
+            <button
+              type="button"
+              className="block max-w-full truncate text-left font-semibold hover:underline"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={stop(onOpenCompany)}
+            >
+              {companyName}
+            </button>
+          ) : (
+            <span className="block truncate font-semibold">{companyName}</span>
+          )}
+          <span className="block truncate text-[13px] text-sj-muted">
+            {[company?.is_approved ? "Verified" : null, company?.industry, team].filter(Boolean).join(" · ") || "Employer"}
           </span>
+        </span>
+        {matchPct != null ? (
+          <span className="shrink-0 rounded-full bg-sj-green-bg px-2.5 py-1 text-[13px] font-semibold text-sj-green">
+            {matchPct}% match
+          </span>
+        ) : null}
+      </div>
+
+      <div>
+        <div className="mb-2 flex flex-wrap gap-1.5">
           {job.cdc_curated ? (
-            <span className="rounded-full bg-white px-2.5 py-0.5 font-body text-[10px] font-semibold uppercase tracking-wide text-black">
+            <span className="rounded-full bg-sj-lav px-2.5 py-0.5 text-xs font-semibold text-sj-violet-deep">
               {job.collection_label || CURATED_BADGE}
             </span>
           ) : null}
           {requiresVideo ? (
-            <span className="rounded-full bg-white px-2.5 py-0.5 font-body text-[10px] font-semibold uppercase tracking-wide text-black">
-              *Requires video
-            </span>
+            <span className="rounded-full bg-sj-amber-bg px-2.5 py-0.5 text-xs font-semibold text-sj-amber">Requires video</span>
           ) : null}
           {early ? (
-            // Secondary chips hide on phones so title, company and pay stay above the fold (QA UX-2).
-            <span className="max-sm:hidden rounded-full bg-white/15 px-2.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wide text-white ring-1 ring-white/20">
+            <span className="max-sm:hidden rounded-full bg-sj-stone px-2.5 py-0.5 text-xs font-medium text-sj-ink-2">
               Be an early applicant
             </span>
           ) : null}
-          {locationOrRemote ? (
-            <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-body text-[10px] font-medium text-white/85 ring-1 ring-white/15">
-              {locationOrRemote}
-            </span>
-          ) : null}
-          {team ? (
-            <span className="max-sm:hidden rounded-full bg-white/10 px-2.5 py-0.5 font-body text-[10px] font-medium text-white/85 ring-1 ring-white/15">
-              {team}
-            </span>
-          ) : null}
-          {deadlineText ? (
-            <span
-              className={cn(
-                "rounded-full px-2.5 py-0.5 font-body text-[10px] font-medium ring-1",
-                closingSoon ? "bg-white text-black ring-white" : "bg-white/10 text-white/85 ring-white/15"
-              )}
-            >
-              {deadlineText}
-            </span>
+          {closingSoon ? (
+            <span className="rounded-full bg-sj-red-bg px-2.5 py-0.5 text-xs font-semibold text-sj-red">Closing soon</span>
           ) : null}
         </div>
-        {encouragement ? (
-          <p className="mb-2 font-body text-xs font-semibold text-white">{encouragement}</p>
-        ) : null}
-        <h2 className="font-heading text-lg font-semibold leading-snug tracking-tight text-white sm:text-xl">{job.title}</h2>
-        {company?.company_name ? (
-          onOpenCompany ? (
-            <Button
-              type="button"
-              variant="link"
-              className="mt-1 h-auto p-0 font-body text-sm text-white/90"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation()
-                onOpenCompany()
-              }}
-            >
-              {company.company_name} →
-            </Button>
-          ) : (
-            <p className="mt-1 font-body text-sm text-white/80">{company.company_name}</p>
-          )
-        ) : null}
-        <p className="mt-1.5 font-body text-sm font-medium text-white">{cardLine}</p>
-        <p className="mt-0.5 font-body text-xs text-white/75 max-sm:hidden">Posted {formatRelativeTime(job.created_at)}</p>
-        {onOpenListing ? (
-          <button
-            type="button"
-            className="mt-1 font-body text-xs font-medium text-white/90 underline-offset-2 hover:underline lg:hidden"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation()
-              onOpenListing()
-            }}
-          >
-            View listing
-          </button>
-        ) : null}
-      </PhotoHero>
-
-      <div className="shrink-0 space-y-1.5 p-2.5 sm:space-y-3 sm:p-4 lg:p-5">
-        {reasons && reasons.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {reasons.map((reason) => (
-              <Badge key={reason} variant="outline" className="font-normal text-primary">
-                {reason}
-              </Badge>
-            ))}
-          </div>
-        ) : null}
-
-        {job.description ? (
-          <p className="line-clamp-4 font-body text-sm leading-relaxed text-muted-foreground">{job.description}</p>
-        ) : (
-          <p className="font-body text-sm text-muted-foreground">Open the listing for the full brief.</p>
-        )}
-
-        {matched.length + otherSkills.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {shownMatched.slice(0, 4).map((s) => (
-              <Badge key={`m-${s}`} className="text-[11px] font-normal">
-                {s}
-              </Badge>
-            ))}
-            {shownOther.slice(0, Math.max(0, 4 - shownMatched.slice(0, 4).length)).map((s) => (
-              <Badge key={s} variant="secondary" className="text-[11px] font-normal">
-                {s}
-              </Badge>
-            ))}
-            {hiddenCount > 0 ? (
-              <Badge variant="outline" className="border-transparent text-[11px] font-normal text-muted-foreground">
-                +{hiddenCount}
-              </Badge>
-            ) : null}
-          </div>
-        ) : null}
-
-        {onOpenListing ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className="hidden h-8 w-full rounded-full text-xs lg:flex"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation()
-              onOpenListing()
-            }}
-          >
-            Open full listing
-          </Button>
-        ) : null}
+        <h2 className="font-display text-[24px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[28px]">{job.title}</h2>
+        <p className="mt-1.5 text-sm text-sj-muted">
+          {typeLabel} · posted {formatRelativeTime(job.created_at)}
+        </p>
+        {encouragement ? <p className="mt-1 text-[13px] font-semibold text-sj-violet-deep">{encouragement}</p> : null}
       </div>
-    </div>
+
+      <dl className="grid grid-cols-3 gap-2">
+        {facts.map((f) => (
+          <div key={f.label} className="min-w-0 rounded-xl bg-sj-sand px-3 py-2.5">
+            <dt className="text-xs text-sj-muted">{f.label}</dt>
+            <dd className="mt-0.5 truncate text-sm font-semibold" title={f.value}>
+              {f.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      {reasons && reasons.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {reasons.map((reason) => (
+            <span key={reason} className="rounded-full border border-sj-lav-line bg-sj-lav-2 px-2.5 py-0.5 text-xs text-sj-violet-deep">
+              {reason}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      <p className="line-clamp-3 min-h-0 text-[15px] leading-relaxed text-sj-ink-2 sm:line-clamp-4">
+        {job.description || "Open the listing for the full brief."}
+      </p>
+
+      {matched.length + otherSkills.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {shownMatched.slice(0, 4).map((sk) => (
+            <span key={`m-${sk}`} className="rounded-full bg-sj-green-bg px-2.5 py-1 text-xs font-medium text-sj-green">
+              {sk}
+            </span>
+          ))}
+          {shownOther.slice(0, Math.max(0, 4 - shownMatched.slice(0, 4).length)).map((sk) => (
+            <span key={sk} className="rounded-full bg-sj-stone px-2.5 py-1 text-xs font-medium text-sj-ink-2">
+              {sk}
+            </span>
+          ))}
+          {hiddenCount > 0 ? <span className="px-1 py-1 text-xs text-sj-muted">+{hiddenCount}</span> : null}
+        </div>
+      ) : null}
+
+      {onOpenListing ? (
+        <button
+          type="button"
+          className="mt-auto w-fit text-sm font-semibold text-sj-ink underline underline-offset-2"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={stop(onOpenListing)}
+        >
+          Read the full listing
+        </button>
+      ) : null}
+    </article>
   )
 }

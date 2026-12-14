@@ -61,10 +61,10 @@ export function StudentJobDetailView({
           </Link>
         </Button>
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground sm:text-[26px]">{job.title}</h1>
+          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-sj-ink sm:text-[32px]">{job.title}</h1>
           {company?.company_name ? (
             <p className="font-body text-sm text-muted-foreground">
-              <Link href={`/company/${job.recruiter_id}`} className="text-primary underline-offset-4 hover:underline">
+              <Link href={`/company/${job.recruiter_id}`} className="font-semibold text-sj-ink underline-offset-4 hover:underline">
                 {company.company_name}
               </Link>
             </p>
@@ -73,48 +73,25 @@ export function StudentJobDetailView({
         {preview ? null : <ShareButton path={`/jobs/${job.id}`} title={job.title} label="Share job" />}
       </div>
 
-      <Card className="overflow-hidden shadow-lg ring-1 ring-black/[0.04]">
-        <div className="relative h-40 overflow-hidden sm:h-48">
-          {company?.logo_url ? (
-            <>
-              <img
-                src={company.logo_url}
-                alt=""
-                className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl opacity-50"
-              />
-              <img
-                src={company.logo_url}
-                alt=""
-                className="absolute inset-0 h-full w-full object-contain p-10"
-              />
-            </>
-          ) : (
-            <div className="apple-vibrancy-header absolute inset-0" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-end gap-3 px-4 pb-4 sm:gap-4 sm:px-6 sm:pb-5">
+      <Card className="overflow-hidden">
+        <div className="flex min-w-0 items-center gap-3 border-b border-sj-line px-5 py-4 sm:px-8">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sj-lav">
             {company?.logo_url ? (
-              <img
-                src={company.logo_url}
-                alt=""
-                className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-white/20"
-              />
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={company.logo_url} alt="" className="h-full w-full object-contain" />
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
-                <Building2 className="h-6 w-6 text-white/80" aria-hidden />
-              </div>
+              <Building2 className="h-5 w-5 text-sj-violet-deep" aria-hidden />
             )}
-            <div className="min-w-0 pb-0.5">
-              <p className="truncate font-heading text-lg font-semibold leading-snug text-white">{job.title}</p>
-              {company?.company_name ? (
-                <Link
-                  href={`/company/${job.recruiter_id}`}
-                  className="mt-1 truncate font-body text-sm text-white/80 underline-offset-4 hover:underline"
-                >
-                  {company.company_name}
-                </Link>
-              ) : null}
-            </div>
+          </span>
+          <div className="min-w-0">
+            {company?.company_name ? (
+              <Link href={`/company/${job.recruiter_id}`} className="block truncate font-semibold text-sj-ink hover:underline">
+                {company.company_name}
+              </Link>
+            ) : null}
+            <p className="truncate text-[13px] text-sj-muted">
+              {[company?.is_approved ? "Verified employer" : null, company?.industry].filter(Boolean).join(" · ") || "Employer"}
+            </p>
           </div>
         </div>
 
@@ -149,7 +126,7 @@ export function StudentJobDetailView({
 
           {job.description ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 Role
               </h2>
               <p className="whitespace-pre-line font-body text-sm leading-relaxed text-foreground">{job.description}</p>
@@ -158,7 +135,7 @@ export function StudentJobDetailView({
 
           {job.required_skills && job.required_skills.length > 0 ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 Required
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -171,7 +148,7 @@ export function StudentJobDetailView({
 
           {job.nice_to_have_skills && job.nice_to_have_skills.length > 0 ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 Nice to have
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -184,7 +161,7 @@ export function StudentJobDetailView({
 
           {questions.length > 0 ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 Application questions
               </h2>
               <ul className="space-y-1.5 text-sm text-foreground">
@@ -201,7 +178,7 @@ export function StudentJobDetailView({
 
           {audience.length > 0 ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 Who can apply
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -216,7 +193,7 @@ export function StudentJobDetailView({
 
           {company?.description ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 {company.company_name ? `About ${company.company_name}` : "Company"}
               </h2>
               <p className="font-body text-sm leading-relaxed text-foreground">{company.description}</p>

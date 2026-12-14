@@ -75,11 +75,10 @@ export default async function SavedJobsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <DashboardPageHeader
-        eyebrow="Discover"
         title="Saved jobs"
         description={
           rows.length
-            ? `${rows.length} role${rows.length === 1 ? "" : "s"} bookmarked from Discover. Apply when you’re ready.`
+            ? `Jobs you saved for later. Apply before they close · ${rows.length} saved.`
             : "Bookmark roles while browsing Discover, then come back here to apply."
         }
         action={

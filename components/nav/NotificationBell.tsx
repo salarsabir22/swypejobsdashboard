@@ -178,7 +178,7 @@ export function NotificationBell() {
                     setOpen(false)
                     router.push("/notifications")
                   }}
-                  className="h-7 shrink-0 px-2 font-data text-[10px] uppercase tracking-[0.15em] text-muted-foreground"
+                  className="h-7 shrink-0 px-2 text-xs text-muted-foreground"
                 >
                   View all
                 </Button>

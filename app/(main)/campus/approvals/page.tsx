@@ -123,7 +123,7 @@ export default async function CampusApprovalsPage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Review jobs"
+      title="Review"
       description="Students on your campus only see a job after you approve it. Hold or decline with a reason the employer can act on."
     >
       <ApprovalsInbox

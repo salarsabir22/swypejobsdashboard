@@ -169,7 +169,7 @@ export function StudentJobActions({
     }
 
     return (
-      <Card className="shadow-sm">
+      <Card className="">
         <CardContent className="space-y-4 p-5">
           <p className="font-body text-sm text-muted-foreground">
             You passed on this listing. If that was a mistake, undo and apply.
@@ -195,7 +195,7 @@ export function StudentJobActions({
 
   if (closed) {
     return (
-      <Card className="shadow-sm">
+      <Card className="">
         <CardContent className="space-y-4 p-5">
           <p className="font-body text-sm text-muted-foreground">
             Applications for this role have closed. You can still browse similar openings.

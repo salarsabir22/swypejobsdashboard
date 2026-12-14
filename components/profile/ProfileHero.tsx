@@ -190,7 +190,7 @@ export function ProfileHero({
   const rounded = photoKind === "logo"
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="apple-vibrancy-header relative h-32 sm:h-40">
         {cover ? (
           <button
@@ -222,7 +222,7 @@ export function ProfileHero({
               type="button"
               size="sm"
               variant="secondary"
-              className="absolute bottom-3 right-3 h-8 rounded-full bg-white/95 text-foreground shadow-sm hover:bg-white"
+              className="absolute bottom-3 right-3 h-8 rounded-full bg-white/95 text-foreground hover:bg-white"
               disabled={busy !== null}
               loading={busy === "cover"}
               loadingText="Uploading…"
@@ -288,7 +288,7 @@ export function ProfileHero({
                   />
                   <button
                     type="button"
-                    className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm ring-2 ring-card disabled:opacity-60"
+                    className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-card disabled:opacity-60"
                     disabled={busy !== null}
                     aria-label={photo ? "Change profile photo" : "Add profile photo"}
                     onClick={() => photoInput.current?.click()}

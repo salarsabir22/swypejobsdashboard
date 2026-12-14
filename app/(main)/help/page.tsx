@@ -1,34 +1,52 @@
-import Link from "next/link"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { HelpCenter, type HelpTopic } from "@/components/help/HelpCenter"
+import { getRequestUser } from "@/lib/nav/app-shell-user"
 
-const TASKS = [
-  { href: "/discover", title: "Find a role", body: "Swipe campus-curated jobs first, or switch to All jobs. Right to apply, up to save." },
-  { href: "/jobs/new", title: "Post a job", body: "Employers: Home → Post a job. Fill the form, then publish. Candidates see it after review if your account is pending." },
-  { href: "/profile", title: "Finish your profile", body: "Photo, education, skills, and LinkedIn help you get shortlisted. Resume lives under Resume." },
-  { href: "/matches", title: "Track applications", body: "Students see status on Applications. Employers manage people in Pipeline." },
-  { href: "/chat", title: "Message a match", body: "Chat unlocks when both sides show interest. Interview times can be proposed in the thread." },
-  { href: "/campus", title: "Career office", body: "Approve jobs, curate the student feed, invite employers, and book advising from Campus Home." },
-  { href: "/iobm", title: "IoBM campus SSO", body: "IoBM students, alumni, faculty, and CDC staff sign in at /iobm with the IoBM and swypejobs marks. Employers use a work email, then partner with the CDC." },
+const STUDENT: HelpTopic[] = [
+  { href: "/discover", title: "How swiping works", body: "Apply, pass, save and undo" },
+  { href: "/profile", title: "Who can see my profile?", body: "What employers and your school see" },
+  { href: "/matches", title: "Why was my application closed?", body: "What closed and passed mean" },
+  { href: "/internships", title: "Get internship credit", body: "Log hours and upload letters" },
+  { href: "/resume", title: "Build my CV", body: "Make a CV from your profile in minutes" },
+  { href: "/career-office", title: "Change my school", body: "Move to another career center" },
 ]
 
-export default function HelpPage() {
+const EMPLOYER: HelpTopic[] = [
+  { href: "/jobs/new", title: "Post your first job", body: "Free, and live in about five minutes" },
+  { href: "/discover", title: "Shortlist applicants", body: "Swipe, compare and move people forward" },
+  { href: "/matches", title: "Use the pipeline", body: "Stages, notes and decisions" },
+  { href: "/partnerships", title: "Partner with a campus", body: "How career centers approve your jobs" },
+  { href: "/chat", title: "Message candidates", body: "Chats open when you shortlist someone" },
+  { href: "/company", title: "Edit your company page", body: "What job seekers see on every listing" },
+]
+
+const CAMPUS: HelpTopic[] = [
+  { href: "/campus/approvals", title: "Approve or hold a job", body: "What employers see when you decide" },
+  { href: "/campus/people", title: "Find a student", body: "Profiles, applications and notes" },
+  { href: "/campus/events", title: "Run a career fair", body: "Create an event and track sign-ups" },
+  { href: "/campus/reports", title: "Export a report", body: "CSV, Excel or PDF for any period" },
+  { href: "/campus/users", title: "Add a teammate", body: "Invite staff and choose what they can open" },
+  { href: "/campus/settings", title: "Set up campus sign-in", body: "Single sign-on for students and staff" },
+]
+
+export default async function HelpPage() {
+  const { supabase, user } = await getRequestUser()
+  const { data: profile } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null }
+  const role = (profile?.role as string | null) ?? null
+  const topics = role === "recruiter" ? EMPLOYER : role === "university" || role === "admin" ? CAMPUS : STUDENT
+  const description =
+    role === "recruiter"
+      ? "Guides for hiring on SwypeJobs. A real person replies within one working day."
+      : role === "university" || role === "admin"
+        ? "Guides for running your career center. A real person replies within one working day."
+        : "Answers in plain words. A real person replies within a day."
+
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <DashboardPageHeader
-        eyebrow="Support"
-        title="Help"
-        description="The fastest path for each common task."
-      />
-      <ul className="space-y-3">
-        {TASKS.map((task) => (
-          <li key={task.href} className="rounded-2xl border border-border bg-card p-4">
-            <Link href={task.href} className="font-heading text-base font-semibold text-foreground hover:text-primary">
-              {task.title}
-            </Link>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{task.body}</p>
-          </li>
-        ))}
-      </ul>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <DashboardPageHeader title="Help and feedback" description={description} />
+      <HelpCenter topics={topics} role={role} hours="Mon–Sat, 10 am – 6 pm" />
     </div>
   )
 }

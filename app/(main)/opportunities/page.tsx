@@ -6,6 +6,7 @@ import { belongsToCampus, readStudentCampusMembership } from "@/lib/campus/stude
 import { deadlineLabel } from "@/lib/jobs/deadline"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 import { OpportunityViewTracker } from "@/components/opportunities/OpportunityViewTracker"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { cn } from "@/lib/utils"
@@ -63,10 +64,10 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <DashboardPageHeader
-        eyebrow="Campus"
-        title="International opportunities"
+        title="Career center"
         description="Study abroad, exchange, dual degrees, and scholarships. Visa guidance is linked on each listing."
       />
+      <CareerCenterTabs />
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Opportunity type">
         {[["all", "All"], ...Object.entries(KIND_LABEL)].map(([id, label]) => {
           const active = current === id

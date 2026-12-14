@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/client"
 import type { Notification } from "@/types"
 import { formatStamp } from "@/lib/utils"
 import { resolveNotificationPath } from "@/lib/chat-navigation"
-import { CheckCircle, XCircle } from "lucide-react"
 import { PushOptIn } from "@/components/nav/PushOptIn"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -22,6 +21,31 @@ export default function NotificationsPage() {
   const [actingId, setActingId] = useState<string | null>(null)
 
   const unreadCount = useMemo(() => items.filter((n) => !n.is_read).length, [items])
+
+  // Today / Yesterday / Earlier, as in the design.
+  const groups = useMemo(() => {
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    const today = start.getTime()
+    const yesterday = today - 86_400_000
+    const buckets: { label: string; rows: Notification[] }[] = [
+      { label: "Today", rows: [] },
+      { label: "Yesterday", rows: [] },
+      { label: "Earlier", rows: [] },
+    ]
+    for (const n of items) {
+      const t = new Date(n.created_at).getTime()
+      buckets[t >= today ? 0 : t >= yesterday ? 1 : 2].rows.push(n)
+    }
+    return buckets.filter((b) => b.rows.length)
+  }, [items])
+
+  const markAllRead = async () => {
+    const ids = items.filter((n) => !n.is_read).map((n) => n.id)
+    if (!ids.length) return
+    await supabase.from("notifications").update({ is_read: true }).in("id", ids)
+    setItems((prev) => prev.map((x) => ({ ...x, is_read: true })))
+  }
 
   useEffect(() => {
     const load = async () => {
@@ -65,58 +89,65 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display tracking-[-0.02em] text-[26px] font-bold text-foreground sm:text-[28px]">Notifications</h1>
-        <p className="mt-1 font-body text-sm text-muted-foreground">
-          {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
-          {" · "}
-          {chatUnreadCount > 0
-            ? `${chatUnreadCount} unread chat message${chatUnreadCount > 1 ? "s" : ""}`
-            : "No unread chat messages"}
-        </p>
-        <div className="mt-3">
-          <PushOptIn />
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-sj-ink sm:text-[28px]">Notifications</h1>
+          <p className="mt-1 text-[15px] text-sj-muted">
+            {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
+            {chatUnreadCount > 0 ? ` · ${chatUnreadCount} unread chat message${chatUnreadCount > 1 ? "s" : ""}` : ""}
+          </p>
         </div>
+        {unreadCount > 0 ? (
+          <Button variant="outline" className="rounded-full" onClick={() => void markAllRead()}>
+            Mark all as read
+          </Button>
+        ) : null}
       </div>
+      <PushOptIn />
 
       {loading ? (
         <NotificationListSkeleton />
       ) : items.length === 0 ? (
         <Card>
           <CardHeader className="text-center">
-            <CardTitle>No pings yet</CardTitle>
-            <CardDescription>Go swipe. Make some noise.</CardDescription>
+            <CardTitle>Nothing new yet</CardTitle>
+            <CardDescription>Updates on applications, chats and events will show up here.</CardDescription>
           </CardHeader>
         </Card>
       ) : (
-        <Card>
-          <CardContent className="divide-y divide-border p-0">
-            {items.map((n) => (
-              <Button
-                key={n.id}
-                type="button"
-                variant="ghost"
-                loading={actingId === n.id}
-                onClick={() => void actOnNotification(n)}
-                className="h-auto w-full justify-between rounded-none px-5 py-4 text-left"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-body text-sm text-foreground">{n.title}</p>
-                  {n.body && (
-                    <p className="mt-1 line-clamp-2 font-body text-xs leading-relaxed text-muted-foreground">{n.body}</p>
-                  )}
-                  <p className="mt-2 font-data text-[10px] text-muted-foreground">{formatStamp(n.created_at)}</p>
-                </div>
-                {!n.is_read ? (
-                  <CheckCircle className="h-4 w-4 shrink-0 text-primary" />
-                ) : (
-                  <XCircle className="h-4 w-4 shrink-0 text-muted-foreground" />
-                )}
-              </Button>
-            ))}
-          </CardContent>
-        </Card>
+        groups.map((group) => (
+          <section key={group.label} aria-labelledby={`n-${group.label}`} className="space-y-2">
+            <h2 id={`n-${group.label}`} className="text-[13px] font-semibold text-sj-muted">
+              {group.label}
+            </h2>
+            <Card>
+              <CardContent className="divide-y divide-sj-line p-0">
+                {group.rows.map((n) => (
+                  <Button
+                    key={n.id}
+                    type="button"
+                    variant="ghost"
+                    loading={actingId === n.id}
+                    onClick={() => void actOnNotification(n)}
+                    className="h-auto w-full items-start justify-start gap-3 whitespace-normal rounded-none px-5 py-4 text-left"
+                  >
+                    <span
+                      aria-hidden
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.is_read ? "bg-transparent" : "bg-sj-violet"}`}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-[15px] text-sj-ink ${n.is_read ? "font-medium" : "font-semibold"}`}>{n.title}</span>
+                      {n.body ? <span className="mt-0.5 block line-clamp-2 text-sm font-normal text-sj-muted">{n.body}</span> : null}
+                    </span>
+                    <span className="shrink-0 text-xs font-normal text-sj-muted">{formatStamp(n.created_at)}</span>
+                    <span className="sr-only">{n.is_read ? "Read" : "Unread"}</span>
+                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+          </section>
+        ))
       )}
     </div>
   )

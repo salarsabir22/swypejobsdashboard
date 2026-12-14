@@ -94,9 +94,9 @@ function JobPreview({
   const place = isRemote ? (location.trim() ? `Remote · ${location.trim()}` : "Remote") : location.trim()
   const text = description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
   return (
-    <Card className="shadow-sm" aria-label="Student preview">
+    <Card className="" aria-label="Student preview">
       <CardHeader className="pb-3">
-        <CardDescription className="text-[11px] font-medium uppercase tracking-wider">How students see it</CardDescription>
+        <CardDescription className="text-[11px] font-mediumr">How students see it</CardDescription>
         <CardTitle className="font-heading text-lg leading-snug">{title.trim() || "Job title"}</CardTitle>
         <div className="flex flex-wrap gap-1.5 pt-1">
           {jobType ? <Badge variant="secondary">{JOB_TYPE_LABEL[jobType] ?? jobType}</Badge> : null}
@@ -381,7 +381,7 @@ export function JobEditor({
           )
         })}
       </ol>
-      <Card className="shadow-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle className="font-heading text-lg">{STEPS[step].label}</CardTitle>
           <CardDescription>

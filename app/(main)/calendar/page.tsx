@@ -5,6 +5,7 @@ import { calendarWindow, loadStudentCalendar } from "@/lib/campus/calendar"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { UnifiedCalendar } from "@/components/campus/UnifiedCalendar"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 
 export default async function StudentCalendarPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { supabase, user } = await getRequestUser()
@@ -26,10 +27,10 @@ export default async function StudentCalendarPage({ searchParams }: { searchPara
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <DashboardPageHeader
-        eyebrow="Campus"
-        title="My calendar"
+        title="Career center"
         description="Workshops and career fairs from your career office, your advising sessions, and employer interviews — all in one view."
       />
+      <CareerCenterTabs />
       <UnifiedCalendar items={items} monthKey={monthKey} basePath="/calendar" />
     </div>
   )

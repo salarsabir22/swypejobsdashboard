@@ -66,8 +66,8 @@ export default async function CampusPeoplePage({
       <CampusFrame
         snapshot={snapshot}
         showRange={false}
-        title="Partners & stakeholders"
-        description="Students, alumni, and employers linked to this campus."
+        title="People"
+        description="Students, alumni and employers linked to this campus."
       >
         <DashboardEmptyState
           icon={Users}

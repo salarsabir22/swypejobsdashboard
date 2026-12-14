@@ -45,11 +45,11 @@ export function NewJobFlow() {
 
       {path === "choose" ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <button type="button" onClick={() => setPath("manual")} className="rounded-3xl border border-border bg-card p-6 text-left shadow-sm transition hover:border-primary">
+          <button type="button" onClick={() => setPath("manual")} className="rounded-2xl border border-border bg-card p-6 text-left transition hover:border-primary">
             <p className="font-heading text-lg font-semibold">Enter manually</p>
             <p className="mt-2 text-sm text-muted-foreground">Guided form with company defaults. Save a draft, then publish or send to partner campuses.</p>
           </button>
-          <button type="button" onClick={() => setPath("ats")} className="rounded-3xl border border-border bg-card p-6 text-left shadow-sm transition hover:border-primary">
+          <button type="button" onClick={() => setPath("ats")} className="rounded-2xl border border-border bg-card p-6 text-left transition hover:border-primary">
             <p className="font-heading text-lg font-semibold">Fetch from ATS</p>
             <p className="mt-2 text-sm text-muted-foreground">Greenhouse, Workday, FlowHCM, or another approved connector. Review mapped fields before going live.</p>
           </button>

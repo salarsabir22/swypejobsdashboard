@@ -27,7 +27,7 @@ export function InsightRing({
   return (
     <Card className="flex h-full min-h-[240px] flex-col">
       <CardHeader className="pb-2">
-        <CardDescription className="font-data text-[10px] uppercase tracking-[0.16em]">{label}</CardDescription>
+        <CardDescription className="text-xs">{label}</CardDescription>
         <CardTitle className="font-body text-sm font-medium">{caption}</CardTitle>
       </CardHeader>
       <CardContent className="relative flex flex-1 items-center justify-center pt-0">

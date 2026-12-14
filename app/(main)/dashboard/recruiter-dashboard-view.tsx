@@ -205,7 +205,6 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
   return (
     <div className="space-y-8">
       <DashboardPageHeader
-        eyebrow="Insights"
         title={
           firstName ? (
             <>

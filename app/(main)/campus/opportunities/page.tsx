@@ -67,8 +67,8 @@ export default async function CampusOpportunitiesPage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="International opportunities"
-      description="Every study abroad, exchange, dual degree, and scholarship listing for this campus — what is live, what is hidden, how many students opened each, and edits after publishing."
+      title="Study abroad and scholarships"
+      description="Programmes students see on their career center page. Edit, hide or publish any listing, and see how many students opened each."
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <DashboardKpiCard icon={Globe} label="Listings" value={rows.length.toLocaleString()} hint="Created for this campus" />

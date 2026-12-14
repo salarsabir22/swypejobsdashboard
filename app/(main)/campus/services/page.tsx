@@ -21,7 +21,7 @@ export default async function CampusServicesPage({ searchParams }: { searchParam
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Mentorship & career services"
+      title="Advising"
       description="Alumni mentorship, career surveys for HEC/NBEAC, CDC advising, and today’s employer interviews with your students."
     >
       <DashboardPanel title="Interviews today">

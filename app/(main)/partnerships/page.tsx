@@ -23,9 +23,8 @@ export default async function PartnershipsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <DashboardPageHeader
-        eyebrow="Hiring"
         title="Campus partnerships"
-        description="A pending request does not unlock student records. Each campus reviews independently."
+        description="Partner schools approve your jobs and share them with their students. A pending request does not unlock student records."
       />
       {error ? (
         <DashboardEmptyState

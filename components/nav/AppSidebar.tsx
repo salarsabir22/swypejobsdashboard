@@ -125,7 +125,7 @@ function AppSidebarNav({
       {sections.map((section, index) => (
         <div key={`${section.label || "section"}-${index}`} className="flex flex-col gap-0.5">
           {section.label && !collapsed ? (
-            <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-sj-muted">
+            <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold text-sj-muted">
               {section.label}
             </p>
           ) : null}

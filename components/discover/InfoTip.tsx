@@ -43,7 +43,7 @@ export function InfoTip({
           side={side}
           className="max-w-[min(18rem,calc(100vw-2rem))] space-y-1 text-left font-body text-xs leading-relaxed"
         >
-          <p className="font-data text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+          <p className="text-xs font-medium text-muted-foreground">{label}</p>
           <div className="text-popover-foreground">{children}</div>
         </TooltipContent>
       </Tooltip>

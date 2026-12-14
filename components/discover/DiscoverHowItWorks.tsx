@@ -39,7 +39,7 @@ export function DiscoverHowItWorks({
         <div className="border-t border-border bg-muted/20 px-4 pb-5 pt-4 sm:px-5">
           <div className="grid gap-6 sm:grid-cols-2">
             <section className="space-y-2">
-              <p className="font-data text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 What you&apos;re seeing
               </p>
               <p className="font-body text-sm leading-relaxed text-muted-foreground">
@@ -49,7 +49,7 @@ export function DiscoverHowItWorks({
               </p>
             </section>
             <section className="space-y-2">
-              <p className="font-data text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {student ? "When you apply" : "When you shortlist"}
               </p>
               <p className="font-body text-sm leading-relaxed text-muted-foreground">
@@ -71,7 +71,7 @@ export function DiscoverHowItWorks({
               </p>
             </section>
             <section className="space-y-2">
-              <p className="font-data text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {student ? "Save & pass" : "Profiles"}
               </p>
               <p className="font-body text-sm leading-relaxed text-muted-foreground">
@@ -92,7 +92,7 @@ export function DiscoverHowItWorks({
               </p>
             </section>
             <section className="space-y-2">
-              <p className="font-data text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Timing
               </p>
               <p className="font-body text-sm leading-relaxed text-muted-foreground">

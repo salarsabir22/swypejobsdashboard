@@ -310,14 +310,14 @@ body {
 }
 
 .apple-vibrancy-header {
-  background: linear-gradient(180deg, #5a48ff 0%, #3a2bc8 100%);
+  background: linear-gradient(160deg, #6D4AFF 0%, #4B2BD9 100%);
 }
 
 /* ─── Accent text (no gradients) ───────────────────────────────── */
 .gradient-text,
 .gradient-text-fire {
-  color: #5a48ff;
-  -webkit-text-fill-color: #5a48ff;
+  color: #6D4AFF;
+  -webkit-text-fill-color: #6D4AFF;
 }
 
 /* ─── Grid Background Pattern (flat, no gradients) ───────────────── */

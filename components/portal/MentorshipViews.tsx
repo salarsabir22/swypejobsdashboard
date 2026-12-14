@@ -56,7 +56,6 @@ export function MentorshipStudentView({ userId, mentors, requests }: { userId: s
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <DashboardPageHeader
-        eyebrow="Alumni"
         title="Mentorship"
         description="Ask an opted-in graduate for advice. Notes stay between you and the mentor."
       />
@@ -155,7 +154,6 @@ export function MentorshipAlumniView({
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <DashboardPageHeader
-        eyebrow="Alumni"
         title="Mentorship"
         description={
           optedIn

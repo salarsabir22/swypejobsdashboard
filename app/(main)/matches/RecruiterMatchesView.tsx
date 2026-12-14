@@ -7,7 +7,7 @@ import { Archive, Columns3, LayoutList, MessageCircle, Star, Users } from "lucid
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -397,7 +397,6 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
   return (
     <div className="space-y-5 lg:space-y-8">
       <DashboardPageHeader
-        eyebrow="Recruiting"
         title="Pipeline"
         description={
           matches.length === 0
@@ -427,19 +426,16 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
         }
       />
 
-      <div className="hidden gap-3 lg:grid lg:grid-cols-4">
+      <div className="hidden flex-wrap gap-x-6 gap-y-2 rounded-2xl border border-sj-line bg-white px-5 py-3.5 text-[15px] text-sj-muted lg:flex">
         {[
-          { label: "Total", value: matches.length },
-          { label: "Shortlisted", value: stageCounts.shortlisted },
-          { label: "In conversation", value: overallStats.inConversation },
-          { label: "Archived", value: archived.length },
+          { label: "candidates", value: matches.length },
+          { label: "shortlisted", value: stageCounts.shortlisted },
+          { label: "in conversation", value: overallStats.inConversation },
+          { label: "archived", value: archived.length },
         ].map(({ label, value }) => (
-          <Card key={label}>
-            <CardHeader className="p-4 pb-2">
-              <CardDescription>{label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">{value}</CardTitle>
-            </CardHeader>
-          </Card>
+          <span key={label}>
+            <strong className="font-semibold tabular-nums text-sj-ink">{value}</strong> {label}
+          </span>
         ))}
       </div>
 
@@ -453,7 +449,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
                 className="h-auto shrink-0 flex-col gap-0.5 rounded-lg px-3 py-1.5 text-[11px] font-medium leading-none"
               >
                 <span>{STAGE_TAB_LABEL[status]}</span>
-                <span className="font-data text-[10px] tabular-nums text-muted-foreground group-data-[state=active]:text-primary">
+                <span className="text-[11px] tabular-nums text-sj-muted group-data-[state=active]:text-sj-ink">
                   {stageCounts[status]}
                 </span>
               </TabsTrigger>
@@ -520,18 +516,18 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
             {BOARD_STAGES.map((status) => {
               const column = displayed.filter((m) => (m.pipeline_status || "chatting") === status)
               return (
-                <section key={status} className="min-w-0 rounded-xl bg-muted/50 p-2.5">
+                <section key={status} aria-label={PIPELINE_LABEL[status]} className="min-w-0 rounded-2xl bg-sj-stone p-2.5">
                   <div className="mb-2 flex items-center justify-between px-1.5 pt-0.5">
-                    <p className="font-data text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    <p className="text-sm font-semibold text-sj-ink">
                       {PIPELINE_LABEL[status]}
                     </p>
-                    <span className="rounded-full bg-background px-1.5 py-0.5 font-data text-[10px] tabular-nums text-muted-foreground">
+                    <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold tabular-nums text-sj-ink-2">
                       {column.length}
                     </span>
                   </div>
                   <div className="space-y-2">
                     {column.length === 0 ? (
-                      <div className="rounded-lg border border-dashed border-border px-3 py-10 text-center font-body text-xs text-muted-foreground">
+                      <div className="rounded-xl border border-dashed border-sj-line-2 px-3 py-10 text-center text-xs text-sj-muted">
                         Empty
                       </div>
                     ) : (
@@ -541,7 +537,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
                         initial={4}
                         step={4}
                         renderItem={(m) => (
-                          <div className="overflow-hidden rounded-xl border border-border bg-card">
+                          <div className="overflow-hidden rounded-xl border border-sj-line bg-white">
                             <MatchCard match={m} compact />
                           </div>
                         )}

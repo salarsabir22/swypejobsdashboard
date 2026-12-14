@@ -55,7 +55,7 @@ export function ChatChannelPreview({
           ) : null}
         </div>
         {conversation.jobTitle ? (
-          <p className="truncate font-data text-[10px] uppercase tracking-[0.12em] text-primary/80">
+          <p className="truncate text-xs text-primary/80">
             {conversation.jobTitle}
           </p>
         ) : null}

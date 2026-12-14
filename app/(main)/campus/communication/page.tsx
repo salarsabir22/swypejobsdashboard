@@ -26,7 +26,7 @@ export default async function CampusCommunicationPage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Communication"
+      title="Messages"
       description="Latest employer and student conversations on this campus. Students and employers are told that their career office can see these threads."
     >
       <DashboardPanel title="Recent campus threads" badge={`${threads.length}`}>

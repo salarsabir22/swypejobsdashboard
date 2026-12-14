@@ -306,7 +306,7 @@ export function ApprovalsInbox({
           </div>
 
           {active ? (
-            <aside className="space-y-4 rounded-3xl border border-border bg-card p-5 lg:sticky lg:top-20 lg:self-start" aria-label="Job preview">
+            <aside className="space-y-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-20 lg:self-start" aria-label="Job preview">
               <div className="space-y-1">
                 <h2 className="font-heading text-lg font-semibold">{active.title}</h2>
                 <p className="text-sm text-muted-foreground">

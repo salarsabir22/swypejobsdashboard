@@ -23,7 +23,7 @@ export function DiscoverPageSkeleton({
         <Skeleton className="h-4 w-80 max-w-full" />
       </div>
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:grid-rows-none lg:items-start lg:gap-8">
-        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-border bg-card">
+        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
           <Skeleton className="min-h-[14rem] flex-1 rounded-none lg:min-h-[22rem]" />
           <div className="space-y-3 p-4">
             <Skeleton className="h-5 w-2/3" />

@@ -9,6 +9,7 @@ import { AttachmentList } from "@/components/campus/AttachmentList"
 import { parseAnnouncementBody } from "@/lib/campus/attachments"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 import { Badge } from "@/components/ui/badge"
 
 export default async function AnnouncementsPage() {
@@ -24,10 +25,10 @@ export default async function AnnouncementsPage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <AnnouncementSeenSync ids={unseenIds} />
       <DashboardPageHeader
-        eyebrow="Campus"
-        title="Announcements"
+        title="Career center"
         description="Required notices stay on Home until you acknowledge them. Career outcome surveys live under Profile."
       />
+      <CareerCenterTabs />
       {pending > 0 ? (
         <p className="flex items-center gap-2 font-body text-[13px] text-muted-foreground">
           <Badge variant="secondary" className="font-data text-[10px]">

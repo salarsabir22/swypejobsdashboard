@@ -30,7 +30,7 @@ export type ProfileDetails = {
   portfolio: string
 }
 
-const labelClass = "font-data text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+const labelClass = "text-sm font-semibold text-sj-ink"
 
 function isValidHttpUrl(value: string) {
   if (!value.trim()) return true
@@ -217,7 +217,7 @@ export function ProfileDetailsEditor({
         Your profile is {completionPercent}% complete
         {nextIncompleteLabel ? <span className="ml-1 text-primary/75">· Add {nextIncompleteLabel}</span> : null}
       </Link>
-      <Card className="shadow-sm" id="about">
+      <Card className="" id="about">
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">About you</h2>
@@ -238,7 +238,7 @@ export function ProfileDetailsEditor({
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm" id="contact">
+      <Card className="" id="contact">
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">Contact</h2>
@@ -281,7 +281,7 @@ export function ProfileDetailsEditor({
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm" id="education">
+      <Card className="" id="education">
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">Education & CGPA</h2>
@@ -334,7 +334,7 @@ export function ProfileDetailsEditor({
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm" id="skills">
+      <Card className="" id="skills">
         <CardContent className="space-y-5 p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-heading text-base font-semibold">Skills & interests</h2>
@@ -425,7 +425,7 @@ export function ProfileDetailsEditor({
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm" id="links">
+      <Card className="" id="links">
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">Links</h2>
@@ -470,7 +470,7 @@ export function ProfileDetailsEditor({
       ) : null}
 
       <div className="sticky bottom-20 z-10 flex justify-end lg:bottom-4">
-        <Button type="button" className="h-12 rounded-xl px-6 shadow-lg" onClick={() => void save()} loading={saving} loadingText="Saving…">
+        <Button type="button" className="h-12 rounded-full px-6" onClick={() => void save()} loading={saving} loadingText="Saving…">
           Save details
         </Button>
       </div>

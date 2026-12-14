@@ -474,7 +474,7 @@ export function InterestedCandidatesPanel({
   }
 
   return (
-    <Card className="shadow-sm">
+    <Card className="">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div className="space-y-1.5">
         <CardTitle className="font-heading text-lg">Applicants</CardTitle>

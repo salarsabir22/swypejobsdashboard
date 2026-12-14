@@ -26,7 +26,7 @@ export function ChatAttachPreview({
   if (files.length === 0) return null
 
   return (
-    <div className="mb-2 rounded-2xl border border-border bg-card/90 px-2.5 py-2 shadow-sm">
+    <div className="mb-2 rounded-2xl border border-border bg-card/90 px-2.5 py-2">
       <div className="mb-1.5 flex items-center justify-between gap-2 px-0.5">
         <p className="font-body text-[12px] font-medium text-muted-foreground">
           {files.length === 1 ? files[0].name : `${files.length} attachments`}

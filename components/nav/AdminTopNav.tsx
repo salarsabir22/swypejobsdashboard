@@ -23,7 +23,7 @@ export function AdminTopNav() {
           </div>
           <span className="font-heading font-bold text-base">
             Job<span className="gradient-text">Match</span>{" "}
-            <span className="font-data text-[10px] tracking-widest uppercase text-neutral-700 font-normal">Admin</span>
+            <span className="text-xsst text-neutral-700 font-normal">Admin</span>
           </span>
         </div>
         <nav className="flex gap-1">
@@ -34,7 +34,7 @@ export function AdminTopNav() {
                 key={href}
                 href={href}
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-data text-[11px] tracking-wider uppercase transition-all duration-200",
+         "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px]r transition-all duration-200",
                   active
                     ? "bg-neutral-100 text-black border border-black/15"
                     : "text-neutral-800 hover:text-black hover:bg-neutral-50"

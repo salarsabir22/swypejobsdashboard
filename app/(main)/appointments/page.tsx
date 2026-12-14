@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { APPOINTMENT_TOPICS } from "@/lib/campus/appointments"
 import { formatPkDateTime } from "@/lib/datetime"
@@ -194,8 +195,7 @@ export default function AppointmentsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <DashboardPageHeader
-        eyebrow="Campus"
-        title="CDC advising"
+        title="Career center"
         description={`Book resume review, 1:1 coaching, career advice, and interview prep with ${careerOffice}.`}
         action={
           <Button variant="outline" size="icon" className="h-10 w-10" asChild>
@@ -205,6 +205,7 @@ export default function AppointmentsPage() {
           </Button>
         }
       />
+      <CareerCenterTabs />
 
       {loaded && !campusConnected ? (
         <DashboardEmptyState
@@ -284,7 +285,7 @@ export default function AppointmentsPage() {
               <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
                 {slotsByDay.map(([day, daySlots]) => (
                   <div key={day} className="space-y-1.5">
-                    <p className="text-[12px] font-medium uppercase tracking-wide text-muted-foreground">{day}</p>
+                    <p className="text-[13px] font-semibold text-sj-muted">{day}</p>
                     <div className="flex flex-wrap gap-2">
                       {daySlots.map((row) => (
                         <button

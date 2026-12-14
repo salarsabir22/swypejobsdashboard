@@ -66,7 +66,7 @@ export function CareerHistoryEditor({ userId, initial }: { userId: string; initi
   return (
     <div className="space-y-6">
       {/* Work, internships, projects, fellowships */}
-      <Card className="shadow-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-heading text-lg">
             <Briefcase className="h-4 w-4 text-muted-foreground" /> Professional experience
@@ -82,7 +82,7 @@ export function CareerHistoryEditor({ userId, initial }: { userId: string; initi
       </Card>
 
       {/* Projects */}
-      <Card className="shadow-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-heading text-lg">
             <FolderGit2 className="h-4 w-4 text-muted-foreground" /> Projects & portfolio
@@ -128,7 +128,7 @@ export function CareerHistoryEditor({ userId, initial }: { userId: string; initi
       </Card>
 
       {/* Certifications */}
-      <Card className="shadow-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-heading text-lg">
             <Award className="h-4 w-4 text-muted-foreground" /> Certifications
@@ -172,7 +172,7 @@ export function CareerHistoryEditor({ userId, initial }: { userId: string; initi
       </Card>
 
       <div className="sticky bottom-20 z-10 flex justify-end lg:bottom-4">
-        <Button type="button" className="h-12 rounded-xl px-6 shadow-lg" onClick={() => void save()} loading={saving} loadingText="Saving…" disabled={!dirty && !saving}>
+        <Button type="button" className="h-12 rounded-full px-6" onClick={() => void save()} loading={saving} loadingText="Saving…" disabled={!dirty && !saving}>
           Save changes
         </Button>
       </div>

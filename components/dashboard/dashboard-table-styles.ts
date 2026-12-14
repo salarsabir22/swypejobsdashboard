@@ -3,17 +3,17 @@ import { cn } from "@/lib/utils"
 /** Shared class names for dashboard data tables - use with shadcn `Table`, `TableHead`, `TableCell` */
 export const dashTable = {
   /** Outer scroll + frame inside a panel */
-  frame: "rounded-xl border border-border bg-muted/20",
+  frame: "overflow-hidden rounded-[14px] border border-sj-line bg-white",
 
   /** TableHead - use with `TableRow` using `headerRow` on the header row */
-  head: "font-data text-[9px] font-medium uppercase tracking-wider text-muted-foreground",
-  headerRow: "border-b border-border bg-muted/50 hover:bg-muted/50",
+  head: "text-[13px] font-semibold text-sj-muted",
+  headerRow: "border-b border-sj-line bg-sj-page hover:bg-sj-page",
 
-  cell: "font-body text-foreground",
-  cellMuted: "font-body text-muted-foreground",
-  cellNum: "text-right font-body tabular-nums text-foreground",
+  cell: "text-sj-ink",
+  cellMuted: "text-sj-muted",
+  cellNum: "text-right tabular-nums text-sj-ink",
 
-  link: "font-medium text-primary underline-offset-2 hover:underline hover:opacity-90",
+  link: "font-semibold text-sj-ink underline-offset-2 hover:underline",
 
-  empty: "font-body text-sm text-muted-foreground px-3 py-6",
+  empty: "px-4 py-6 text-sm text-sj-muted",
 }

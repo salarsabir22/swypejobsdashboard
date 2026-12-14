@@ -70,11 +70,11 @@ export function ChatInboxClient({ currentUserId }: { currentUserId: string }) {
   if (loading) return <ChatInboxSkeleton />
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 bg-background">
+    <div className="flex h-full min-h-0 min-w-0 bg-sj-page">
       <div
         className={cn(
-          "flex h-full min-h-0 min-w-0 flex-col bg-card/80",
-          "lg:w-[22.5rem] lg:shrink-0 lg:border-r lg:border-border xl:w-[26rem]",
+          "flex h-full min-h-0 min-w-0 flex-col bg-white",
+          "lg:w-[22.5rem] lg:shrink-0 lg:border-r lg:border-sj-line xl:w-[24rem]",
           active ? "hidden lg:flex" : "flex w-full"
         )}
       >
@@ -85,13 +85,14 @@ export function ChatInboxClient({ currentUserId }: { currentUserId: string }) {
               <Badge variant="secondary">{unreadTotal} unread</Badge>
             ) : null}
           </div>
+          <p className="mt-1 text-sm text-sj-muted">One chat per job. Chats open when you are shortlisted or shortlist someone.</p>
           <div className="relative mt-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" strokeWidth={2} />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search people or roles"
-              className="rounded-full bg-muted/50 pl-9"
+              className="rounded-full bg-sj-page pl-9"
               aria-label="Search messages"
             />
           </div>

@@ -77,7 +77,7 @@ export async function RecruiterJobDetail({
 
       <Suspense
         fallback={
-          <Card className="shadow-sm">
+          <Card className="">
             <CardContent className="space-y-4 p-5">
               <Skeleton className="h-6 w-40" />
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -102,7 +102,7 @@ export async function RecruiterJobDetail({
         calendlyUrl={recruiter?.calendly_url}
       />
 
-      <Card className="shadow-sm">
+      <Card className="">
         <CardHeader className="flex flex-row flex-wrap items-center gap-2 space-y-0 pb-4">
           {meta.closed_at ? (
             <Badge variant="outline" className="font-normal text-muted-foreground">
@@ -132,7 +132,7 @@ export async function RecruiterJobDetail({
         <CardContent className="space-y-6">
           {job.description ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 Description
               </h2>
               <p className="whitespace-pre-line font-body text-sm leading-relaxed text-foreground">{job.description}</p>
@@ -141,7 +141,7 @@ export async function RecruiterJobDetail({
 
           {job.required_skills && job.required_skills.length > 0 ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 Required skills
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -154,7 +154,7 @@ export async function RecruiterJobDetail({
 
           {job.nice_to_have_skills && job.nice_to_have_skills.length > 0 ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 Nice to have
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -167,7 +167,7 @@ export async function RecruiterJobDetail({
 
           {describeTargeting(job).length > 0 ? (
             <div>
-              <h2 className="mb-2 font-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                 Audience
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -189,7 +189,7 @@ export async function RecruiterJobDetail({
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm">
+      <Card className="">
         <CardHeader className="pb-3">
           <h2 className="font-heading text-base font-semibold">Career office review</h2>
           <p className="text-sm text-muted-foreground">Students at a campus see this job only after that career office approves it.</p>

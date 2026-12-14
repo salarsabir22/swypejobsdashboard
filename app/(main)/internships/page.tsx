@@ -7,6 +7,7 @@ import { InternshipRecordForm } from "@/components/portal/InternshipRecordForm"
 import { Button } from "@/components/ui/button"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 import { reviewKey } from "@/lib/jobs/curation"
 import { jobLiveForStudent } from "@/lib/jobs/moderation"
 import { deadlinePassed } from "@/lib/jobs/deadline"
@@ -46,8 +47,7 @@ export default async function InternshipsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <DashboardPageHeader
-        eyebrow="Campus"
-        title="Internships"
+        title="Career center"
         description={
           university
             ? `Internship listings visible to ${university}, plus roles you log for career-office verification.`
@@ -59,6 +59,7 @@ export default async function InternshipsPage() {
           </Button>
         }
       />
+      <CareerCenterTabs />
 
       <section className="space-y-3">
         <h2 className="font-heading text-lg font-semibold">Open internships</h2>

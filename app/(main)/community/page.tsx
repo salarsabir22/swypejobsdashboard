@@ -72,7 +72,6 @@ export default async function CommunityPage() {
   return (
     <div className="space-y-10">
       <DiscoverHeader
-        eyebrow="Channels"
         title="Community"
         description={
           <>
@@ -86,7 +85,7 @@ export default async function CommunityPage() {
         }
         action={
           joinedCount > 0 ? (
-            <Badge variant="secondary" className="rounded-full px-3 py-1 font-data text-[10px] uppercase tracking-wide">
+            <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs">
               {joinedCount} joined
             </Badge>
           ) : null
@@ -108,11 +107,11 @@ export default async function CommunityPage() {
 
       {topChannel && topChannel.memberCount > 1 ? (
         <Link href={`/community/${topChannel.id}`} className="block">
-          <Card className="overflow-hidden border-border shadow-sm transition-colors hover:border-border">
+          <Card className="overflow-hidden border-border transition-colors hover:border-border">
             <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Users className="h-4 w-4 shrink-0" />
-                <span className="font-data text-[10px] font-medium uppercase tracking-[0.14em]">Largest channel</span>
+                <span className="text-xs font-medium">Largest channel</span>
               </div>
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/5">
@@ -172,7 +171,7 @@ export default async function CommunityPage() {
                               #{channel.name}
                             </p>
                             {isJoined ? (
-                              <Badge variant="secondary" className="font-data text-[9px] uppercase tracking-wide">
+                              <Badge variant="secondary" className="text-xs">
                                 Joined
                               </Badge>
                             ) : null}

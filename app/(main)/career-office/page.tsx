@@ -15,6 +15,7 @@ import { parseAnnouncementBody } from "@/lib/campus/attachments"
 import { Button } from "@/components/ui/button"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { formatPkDateTime } from "@/lib/datetime"
@@ -50,8 +51,8 @@ export default async function StudentCareerOfficePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <DashboardPageHeader
-        eyebrow="Campus"
-        title={campus.title}
+        eyebrow={campus.title}
+        title="Career center"
         description={
           isAlumni
             ? "Jobs, events, advising, and mentorship from your career office — for alumni of this campus."
@@ -63,6 +64,7 @@ export default async function StudentCareerOfficePage() {
           </Button>
         }
       />
+      <CareerCenterTabs alumni={isAlumni} />
 
       {!university ? (
         <DashboardEmptyState

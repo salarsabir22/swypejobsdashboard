@@ -12,7 +12,7 @@ export default async function CampusAppointmentsPage({ searchParams }: { searchP
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Advising & interviews"
+      title="Advising calendar"
       description="Student CDC session requests, plus students who have employer interviews scheduled today."
     >
       <DashboardPanel title="Google Calendar" description="Your availability drives the slots students can book.">
