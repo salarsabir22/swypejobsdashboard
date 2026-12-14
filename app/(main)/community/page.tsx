@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Hash, Users, MessageCircle } from "lucide-react"
-import { DiscoverHeader, DiscoverStatStrip } from "@/components/discover"
+import { DiscoverHeader } from "@/components/discover"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
@@ -44,7 +44,6 @@ export default async function CommunityPage() {
     memberCountByChannel.set(id, (memberCountByChannel.get(id) || 0) + 1)
   }
 
-  const totalMembers = [...memberCountByChannel.values()].reduce((sum, n) => sum + n, 0)
   const joinedCount = joinedIds.size
 
   type Ch = NonNullable<typeof channels>[number] & { memberCount: number }
@@ -64,9 +63,6 @@ export default async function CommunityPage() {
     byCategory[cat].sort((a, b) => b.memberCount - a.memberCount)
   }
 
-  const categoryCount = Object.keys(byCategory).length
-  const allSorted = withCounts.slice().sort((a, b) => b.memberCount - a.memberCount)
-  const topChannel = allSorted[0]
   const channelTotal = withCounts.length
 
   return (
@@ -75,12 +71,11 @@ export default async function CommunityPage() {
         title="Community"
         description={
           <>
-            Topic rooms for live discussion. For a public stream, use{" "}
-            <Link href="/feed" className="text-primary underline-offset-4 hover:underline">
-              Feed
+            Rooms for questions and tips. Be kind, no job spam. {channelTotal} room{channelTotal !== 1 ? "s" : ""}
+            {joinedCount > 0 ? <> · {joinedCount} joined</> : null} ·{" "}
+            <Link href="/feed" className="font-semibold text-sj-ink underline-offset-2 hover:underline">
+              Open the feed →
             </Link>
-            . {channelTotal} channel{channelTotal !== 1 ? "s" : ""} · {totalMembers} memberships
-            {joinedCount > 0 ? <> · {joinedCount} joined</> : null}
           </>
         }
         action={
@@ -92,49 +87,13 @@ export default async function CommunityPage() {
         }
       />
 
-      {channelTotal > 0 ? (
-        <DiscoverStatStrip
-          columns={4}
-          caption="Counts"
-          items={[
-            { label: "Channels", value: channelTotal },
-            { label: "Memberships", value: totalMembers, sub: "Sum of joins" },
-            { label: "Yours", value: joinedCount },
-            { label: "Categories", value: categoryCount },
-          ]}
-        />
-      ) : null}
-
-      {topChannel && topChannel.memberCount > 1 ? (
-        <Link href={`/community/${topChannel.id}`} className="block">
-          <Card className="overflow-hidden border-border transition-colors hover:border-border">
-            <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Users className="h-4 w-4 shrink-0" />
-                <span className="text-xs font-medium">Largest channel</span>
-              </div>
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/5">
-                  <Hash className="h-4 w-4 text-primary" />
-                </div>
-                <p className="font-heading truncate text-base font-semibold text-foreground">#{topChannel.name}</p>
-              </div>
-              <div className="flex items-center gap-1.5 font-data text-xs text-muted-foreground sm:shrink-0">
-                <Users className="h-3.5 w-3.5" />
-                {topChannel.memberCount} members
-              </div>
-            </CardContent>
-          </Card>
-        </Link>
-      ) : null}
-
       {Object.entries(byCategory).map(([category, chans]) => {
         const meta = CATEGORY_META[category] || { description: "" }
         return (
           <div key={category} className="space-y-4">
             <div className="flex flex-wrap items-start gap-3 border-b border-border pb-3">
               <div className="min-w-0 flex-1">
-                <h2 className="font-heading text-sm font-semibold text-foreground">{categoryLabel(category)}</h2>
+                <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">{categoryLabel(category)}</h2>
                 {meta.description ? (
                   <p className="font-body mt-1 text-sm text-muted-foreground">{meta.description}</p>
                 ) : null}

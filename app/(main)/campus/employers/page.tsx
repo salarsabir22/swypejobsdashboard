@@ -54,7 +54,7 @@ export default async function CampusEmployersPage({
       <CampusFrame
         snapshot={snapshot}
         showRange={false}
-        title="Partners & stakeholders"
+        title="Employers"
         description="Employer directory for this campus."
       >
         <DashboardEmptyState
@@ -108,7 +108,7 @@ export default async function CampusEmployersPage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Partners & stakeholders"
+      title="Employers"
       description={`${directory.university} employer directory — search, filter, message, suspend, or create groups.`}
     >
       <PeopleDirectoryTabs active="employers" snapshot={snapshot} counts={{ employers: directory.total }} />

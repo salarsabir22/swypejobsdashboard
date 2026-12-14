@@ -170,8 +170,8 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
   return (
     <div className="space-y-8">
       <DashboardPageHeader
-        title={company?.name || "Company"}
-        description="Add the people who hire for you. One recruiter can run sales from their portal, and another can run engineering from theirs. Each person posts jobs and reviews their own applications."
+        title="Company"
+        description={`What job seekers see about ${company?.name || "you"} on every listing, and the teammates who hire with you.`}
         action={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" className="rounded-full">

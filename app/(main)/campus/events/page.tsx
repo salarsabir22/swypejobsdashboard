@@ -181,8 +181,8 @@ export default async function CampusEventsPage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Events & career fairs"
-      description="Create fairs, workshops, and info sessions. Set virtual or on-site details, visibility, and optional Google Meet scheduling without leaving SwypeJobs."
+      title="Campus"
+      description="Events, advising, notices and study-abroad listings your students see. Create fairs, workshops and info sessions here."
       actions={
         canCreate ? (
           <Dialog>

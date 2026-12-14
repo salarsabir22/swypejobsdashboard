@@ -91,7 +91,7 @@ export default async function CampusGroupDetailPage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Partners & stakeholders"
+      title={group.name}
       description={`${directoryUniversity(group.university)} · ${group.name}`}
     >
       <PeopleDirectoryTabs active="groups" snapshot={snapshot} />

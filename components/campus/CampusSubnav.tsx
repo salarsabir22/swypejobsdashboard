@@ -22,6 +22,8 @@ export function CampusSubnav({ staffRole, grants }: { staffRole?: string | null;
       }
     }
   }
+  // People pages render their own tabs with counts (PeopleDirectoryTabs).
+  if (parent?.href === "/campus/people") return null
   const links = parent?.children || []
   if (links.length < 2) return null
 

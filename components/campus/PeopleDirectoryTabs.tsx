@@ -1,5 +1,4 @@
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
 import { campusQueryHref } from "@/lib/campus/reports"
 import type { CampusSnapshot } from "@/lib/campus/types"
 import type { CampusDirectoryKind } from "@/lib/campus/directory"
@@ -22,29 +21,27 @@ export function PeopleDirectoryTabs({
   counts?: Partial<Record<CampusDirectoryKind, number>>
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Partners directories">
+    <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="People">
       {TABS.map((tab) => {
         const selected = active === tab.id
         const count = counts?.[tab.id]
         return (
-          <Button
+          <Link
             key={tab.id}
-            asChild
-            size="sm"
-            variant={selected ? "default" : "outline"}
-            className={cn("rounded-full", !selected && "text-muted-foreground")}
+            href={campusQueryHref(tab.href, snapshot)}
+            aria-current={selected ? "page" : undefined}
+            className={cn(
+              "shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+              selected
+                ? "bg-sj-ink font-semibold text-white"
+                : "border border-sj-line bg-white font-medium text-sj-ink-2 hover:border-sj-line-2 hover:text-sj-ink"
+            )}
           >
-            <Link href={campusQueryHref(tab.href, snapshot)} aria-current={selected ? "page" : undefined}>
-              {tab.label}
-              {typeof count === "number" ? (
-                <span className={cn("ml-1 tabular-nums", selected ? "text-primary-foreground/80" : "text-muted-foreground")}>
-                  {count.toLocaleString()}
-                </span>
-              ) : null}
-            </Link>
-          </Button>
+            {tab.label}
+            {typeof count === "number" ? <span className="tabular-nums"> · {count.toLocaleString()}</span> : null}
+          </Link>
         )
       })}
-    </div>
+    </nav>
   )
 }

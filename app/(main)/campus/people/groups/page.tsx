@@ -65,7 +65,7 @@ export default async function CampusGroupsPage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Partners & stakeholders"
+      title="Groups"
       description="Named cohorts saved from student, alumni, or employer directories."
     >
       <PeopleDirectoryTabs active="groups" snapshot={snapshot} counts={{ groups: groups.length }} />

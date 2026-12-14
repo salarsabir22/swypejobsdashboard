@@ -116,8 +116,8 @@ export default async function CampusPeoplePage({
     <CampusFrame
       snapshot={snapshot}
       showRange={false}
-      title="Partners & stakeholders"
-      description={`${directory.university} directory. Browse students and alumni, open profiles, message, suspend, or mark graduates.`}
+      title="People"
+      description={`${directory.university}. Browse students and alumni, open profiles, message, suspend or mark graduates.`}
     >
       <PeopleDirectoryTabs active={kind} snapshot={snapshot} counts={{ [kind]: directory.total }} />
 
