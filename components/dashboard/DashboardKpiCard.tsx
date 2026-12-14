@@ -5,9 +5,9 @@ import { KpiSparkline } from "@/components/dashboard/KpiSparkline"
 import { cn } from "@/lib/utils"
 
 const TONE = {
-  blue: { chip: "bg-[#e9e6ff] text-[#4a39e0]", glow: "bg-[#5a48ff]/15", line: "text-[#5a48ff]" },
-  teal: { chip: "bg-[#e6fbf2] text-[#0a7a56]", glow: "bg-[#3ee0a8]/25", line: "text-[#12b886]" },
-  violet: { chip: "bg-[#efe9ff] text-[#6d3fe0]", glow: "bg-[#8b5cf6]/15", line: "text-[#7a54ff]" },
+  blue: { chip: "bg-[#e9e6ff] text-[#4B2BD9]", glow: "bg-[#6D4AFF]/15", line: "text-[#6D4AFF]" },
+  teal: { chip: "bg-[#E3F5EC] text-[#157A4F]", glow: "bg-[#D9F95D]/25", line: "text-[#157A4F]" },
+  violet: { chip: "bg-[#efe9ff] text-[#4B2BD9]", glow: "bg-[#8b5cf6]/15", line: "text-[#6D4AFF]" },
   amber: { chip: "bg-[#fff0ea] text-[#b3361d]", glow: "bg-[#ff7a5c]/20", line: "text-[#ff7a5c]" },
 } as const
 
@@ -24,7 +24,7 @@ type DashboardKpiCardProps = {
 export function DashboardKpiCard({ icon: Icon, label, value, hint, trend, tone = "blue", footer }: DashboardKpiCardProps) {
   const t = TONE[tone]
   return (
-    <Card className="group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_22px_48px_-24px_rgba(90,72,255,0.55)]">
+    <Card className="group relative overflow-hidden transition-colors hover:border-sj-line-2">
       <div
         className={cn(
           "pointer-events-none absolute -right-10 -top-12 size-32 rounded-full blur-2xl transition-opacity duration-300 group-hover:opacity-100",

@@ -335,7 +335,7 @@ export function JobEditor({
           </Link>
         </Button>
         <div className="min-w-0">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-[2.25rem]">
+          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
             {campus ? "Edit listing" : editing ? "Update job" : "Post a job"}
           </h1>
           {campus ? (

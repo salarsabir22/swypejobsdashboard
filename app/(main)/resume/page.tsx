@@ -78,7 +78,7 @@ export default async function ResumePage({
     <div className="mx-auto max-w-[1400px] space-y-5">
       <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-[2.1rem] sm:leading-[1.05]">
+          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
             Resume
           </h1>
           <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-muted-foreground">

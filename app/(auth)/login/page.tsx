@@ -152,7 +152,7 @@ export default function LoginPage() {
       )}
 
       {success && (
-        <Alert className="mt-6 border-[var(--lp-mint-ink)]/40 bg-[#e6fbf2]">
+        <Alert className="mt-6 border-[var(--lp-mint-ink)]/40 bg-[#E3F5EC]">
           <AlertDescription>Signed in. Redirecting…</AlertDescription>
         </Alert>
       )}

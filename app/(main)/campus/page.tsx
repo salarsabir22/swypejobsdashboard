@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils"
 import { APP_TIMEZONE } from "@/lib/datetime"
 
 const PANEL = "campus-raised border-0"
-const ICON = "campus-chip bg-[rgba(34,81,255,0.1)] text-[#2251FF]"
+const ICON = "bg-sj-lav text-sj-violet-deep"
 
 function eventWhen(iso?: string | null) {
   if (!iso) return null
@@ -48,13 +48,23 @@ export default async function CampusHomePage({
   const uni = scopedCampus(access, params.campus)
   const admin = createAdminClient()
 
-  const [snapshot, reviewsRes, invitesRes] = await Promise.all([
+  const [snapshot, reviewsRes, invitesRes, meRes] = await Promise.all([
     loadCampusSnapshot(access, uni, params.range, { from: params.from, to: params.to }),
     admin.from("campus_job_reviews").select("job_id, university, status").limit(200),
     uni
       ? admin.from("employer_invitations").select("id, status").eq("university", uni).eq("status", "pending")
       : admin.from("employer_invitations").select("id, status").eq("status", "pending").limit(80),
+    admin.from("profiles").select("full_name").eq("id", access.userId).maybeSingle(),
   ])
+  const firstName = (meRes.data?.full_name || "").trim().split(/\s+/)[0] || ""
+  const hour = Number(new Date().toLocaleString("en-GB", { timeZone: APP_TIMEZONE, hour: "2-digit", hour12: false }))
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
+  const todayLabel = new Date().toLocaleDateString("en-GB", {
+    timeZone: APP_TIMEZONE,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  })
   const reviews = reviewsRes.data
   const invites = invitesRes.data
   const canExport = canCampus(snapshot.access, "export")
@@ -145,6 +155,30 @@ export default async function CampusHomePage({
     },
   ]
 
+  const needs = [
+    {
+      href: "/campus/approvals",
+      count: pendingJobs,
+      title: "Jobs waiting for approval",
+      hint: "Held or pending review by the career center",
+      cta: "Review",
+    },
+    {
+      href: "/campus/employers",
+      count: pendingEmployers,
+      title: "Employers asking to partner",
+      hint: "Partner requests waiting on your review",
+      cta: "Review",
+    },
+    {
+      href: "/campus/departments",
+      count: snapshot.engagement.zeroActivity.length,
+      title: "Students with no activity",
+      hint: `${atRisk} programme${atRisk === 1 ? "" : "s"} below campus activity`,
+      cta: "Open",
+    },
+  ].filter((row) => row.count > 0)
+
   const actions = [
     { href: "/campus/approvals", label: "Approve jobs", show: canAct },
     { href: "/campus/events", label: "Manage events", show: canCampus(snapshot.access, "view_events") },
@@ -182,8 +216,8 @@ export default async function CampusHomePage({
       showSources={false}
       showRange={false}
       hideEyebrow
-      title="Career Center Dashboard"
-      description="Live job posts, applications, employers, and placements for this campus."
+      title={firstName ? `${greeting}, ${firstName}` : greeting}
+      description={todayLabel}
       actions={
         <Suspense fallback={null}>
           <CampusHomeToolbar
@@ -196,7 +230,36 @@ export default async function CampusHomePage({
         </Suspense>
       }
     >
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-labelledby="needs-today" className="rounded-2xl border border-sj-line bg-white p-5 sm:p-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="needs-today" className="font-display text-xl font-bold tracking-[-0.02em]">
+            Needs you today
+          </h2>
+          <span className="text-[13px] text-sj-muted">{needs.length ? `${needs.length} to look at` : "All clear"}</span>
+        </div>
+        {needs.length ? (
+          <ul className="mt-3 divide-y divide-sj-line">
+            {needs.map((row) => (
+              <li key={row.title}>
+                <Link href={href(row.href)} className="group flex items-center gap-4 py-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sj-lav font-display text-lg font-bold text-sj-violet-deep tabular-nums">
+                    {row.count}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-sj-ink">{row.title}</span>
+                    <span className="block truncate text-sm text-sj-muted">{row.hint}</span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold text-sj-ink group-hover:underline">{row.cta} →</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-sj-muted">Nothing is waiting on you. New requests will show up here.</p>
+        )}
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <CampusHomeKpi
           href={href("/campus/market")}
           icon={Briefcase}
@@ -238,8 +301,8 @@ export default async function CampusHomePage({
         <Card className={PANEL}>
           <CardContent className="p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="font-heading text-lg font-semibold text-[#051C2C]">Pending items</h2>
-              <Link href={href("/campus/pending")} className="text-sm font-medium text-[#2251FF] hover:text-[#3A66FF] hover:underline">
+              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Pending items</h2>
+              <Link href={href("/campus/pending")} className="text-sm font-semibold text-sj-ink hover:underline">
                 View all
               </Link>
             </div>
@@ -248,16 +311,16 @@ export default async function CampusHomePage({
                 <li key={row.title}>
                   <Link
                     href={href(row.href)}
-                    className="flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1.5 text-sm text-[#051C2C] hover:bg-[rgba(34,81,255,0.06)]"
+                    className="flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1.5 text-sm text-[#0E0E10] hover:bg-sj-stone"
                   >
                     <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", ICON)}>
                       <row.icon className="h-3.5 w-3.5" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{row.title}</span>
-                      <span className="block truncate text-[12px] text-[rgba(5,28,44,0.5)]">{row.hint}</span>
+                      <span className="block truncate text-[12px] text-sj-muted">{row.hint}</span>
                     </span>
-                    <span className="campus-chip rounded-full bg-white px-2.5 py-1 text-[13px] font-semibold tabular-nums">
+                    <span className="rounded-full bg-sj-stone px-2.5 py-1 text-[13px] font-semibold tabular-nums">
                       {row.count}
                     </span>
                   </Link>
@@ -282,13 +345,13 @@ export default async function CampusHomePage({
 
         <Card className={cn(PANEL, "md:col-span-2 xl:col-span-1")}>
           <CardContent className="p-5">
-            <h2 className="mb-3 font-heading text-lg font-semibold text-[#051C2C]">Quick actions</h2>
+            <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Quick actions</h2>
             <ul className="space-y-1">
               {actions.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={href(item.href)}
-                    className="flex min-h-11 items-center gap-3 rounded-2xl px-2 text-sm font-medium text-[#051C2C] hover:bg-[rgba(34,81,255,0.06)]"
+                    className="flex min-h-11 items-center gap-3 rounded-2xl px-2 text-sm font-medium text-[#0E0E10] hover:bg-sj-stone"
                   >
                     <span className={cn("grid size-7 place-items-center rounded-full", ICON)}>
                       <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
@@ -305,20 +368,20 @@ export default async function CampusHomePage({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.9fr)]">
         <Card className={PANEL}>
           <CardContent className="p-5">
-            <h2 className="mb-4 font-heading text-lg font-semibold text-[#051C2C]">Key insights</h2>
+            <h2 className="mb-4 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Key insights</h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {insights.map((item) => (
                 <Link
                   key={item.href}
                   href={href(item.href)}
-                  className="campus-chip group rounded-[1.5rem] bg-white p-4 transition-shadow hover:shadow-[0_18px_32px_-22px_rgba(5,28,44,0.5)]"
+                  className="group rounded-xl border border-sj-line bg-white p-4 transition-colors hover:border-sj-line-2"
                 >
                   <span className={cn("grid size-10 place-items-center rounded-full", ICON)}>
                     <item.icon className="h-4 w-4" aria-hidden />
                   </span>
-                  <p className="mt-3 text-xl font-semibold tabular-nums text-[#051C2C]">{item.value}</p>
-                  <p className="mt-1 text-[13px] leading-snug text-[rgba(5,28,44,0.58)]">{item.copy}</p>
-                  <p className="mt-2 text-[12px] font-semibold text-[#2251FF] opacity-0 transition-opacity group-hover:opacity-100">
+                  <p className="mt-3 text-xl font-semibold tabular-nums text-[#0E0E10]">{item.value}</p>
+                  <p className="mt-1 text-[13px] leading-snug text-sj-muted">{item.copy}</p>
+                  <p className="mt-2 text-[12px] font-semibold text-sj-violet-deep opacity-0 transition-opacity group-hover:opacity-100">
                     Open list →
                   </p>
                 </Link>
@@ -327,10 +390,8 @@ export default async function CampusHomePage({
           </CardContent>
         </Card>
 
-        <article className="relative min-h-[13.5rem] overflow-hidden rounded-[2rem] bg-[linear-gradient(165deg,#0b3a54_0%,#051C2C_58%,#03141e_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),inset_0_-16px_28px_rgba(0,0,0,0.28),0_12px_20px_-10px_rgba(5,28,44,0.45),0_32px_56px_-18px_rgba(5,28,44,0.55)]">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/15 to-transparent" />
-          <div className="absolute -right-8 -top-10 size-40 rounded-full bg-[#2251FF]/40 blur-3xl" />
-          <div className="absolute inset-x-6 top-0 h-1 rounded-b-full bg-[#2251FF]" />
+        <article className="relative min-h-[13.5rem] overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#6D4AFF_0%,#4B2BD9_100%)] text-white">
+          <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.18)_0%,rgba(255,255,255,0)_70%)]" />
           <div className="relative flex h-full min-h-[13.5rem] flex-col justify-end p-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">
               {event?.kind ? event.kind.replace(/_/g, " ") : "Upcoming event"}
@@ -343,7 +404,7 @@ export default async function CampusHomePage({
                     .join(" · ")
                 : "No campus career fair is on the calendar yet."}
             </p>
-            <Button asChild className="mt-4 h-10 w-fit rounded-full bg-[#2251FF] text-white shadow-[0_10px_20px_-8px_rgba(34,81,255,0.8)] hover:bg-[#3A66FF]">
+            <Button asChild className="mt-4 h-10 w-fit rounded-full bg-white text-sj-ink hover:bg-sj-lav">
               <Link href={href("/campus/events")}>View details</Link>
             </Button>
           </div>

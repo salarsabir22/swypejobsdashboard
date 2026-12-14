@@ -54,7 +54,7 @@ export default function FeedbackPage() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <div>
-        <h1 className="font-heading text-3xl sm:text-[2.25rem] font-semibold">Feedback</h1>
+        <h1 className="font-display tracking-[-0.02em] text-[26px] sm:text-[28px] font-bold">Feedback</h1>
         <p className="mt-2 font-body text-sm text-muted-foreground">
           Tell us what works, what doesn’t, and what to build next.
         </p>

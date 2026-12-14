@@ -610,7 +610,7 @@ export function ResumeStudio({
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 rounded-2xl border border-border bg-secondary/50 px-4 py-3 text-[13px] text-foreground">
-                      <Check className="h-4 w-4 text-[var(--lp-mint-ink,#0a7a56)]" />
+                      <Check className="h-4 w-4 text-[var(--lp-mint-ink,#157A4F)]" />
                       Ready to send — name, education, and skills are in.
                     </div>
                   )}

@@ -38,7 +38,7 @@ function Section({
 }) {
   return (
     <section className="space-y-2">
-      <div className="flex items-center justify-between gap-2 border-b border-[#e4e0f5] pb-1">
+      <div className="flex items-center justify-between gap-2 border-b border-[#DCD3FF] pb-1">
         <h3 className="text-[13px] font-semibold tracking-[-0.02em] text-primary">{title}</h3>
         {sectionId && onEditSection ? (
           <button
@@ -83,7 +83,7 @@ export function ResumePreview({
     .filter((link): link is { label: string; url: string; href: string } => Boolean(link.href))
 
   return (
-    <article className="resume-sheet mx-auto min-h-[640px] w-full max-w-[210mm] overflow-hidden rounded-2xl bg-white text-[#14102e] shadow-[0_18px_48px_-20px_rgba(90,72,255,0.35)] ring-1 ring-black/[0.06]">
+    <article className="resume-sheet mx-auto min-h-[640px] w-full max-w-[210mm] overflow-hidden rounded-2xl bg-white text-[#0E0E10] shadow-[0_18px_48px_-20px_rgba(90,72,255,0.35)] ring-1 ring-black/[0.06]">
       <div className="h-1.5 bg-primary" />
       <div className="px-8 py-8 sm:px-10">
         <header className="space-y-1.5">
@@ -165,8 +165,8 @@ export function ResumePreview({
               </button>
             ) : null}
           </div>
-          {b.label ? <p className="text-[14px] text-[#55506b]">{b.label}</p> : null}
-          {meta.length ? <p className="text-[12px] leading-relaxed text-[#55506b]">{meta.join(" · ")}</p> : null}
+          {b.label ? <p className="text-[14px] text-[#52525B]">{b.label}</p> : null}
+          {meta.length ? <p className="text-[12px] leading-relaxed text-[#52525B]">{meta.join(" · ")}</p> : null}
           {links.length ? (
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] leading-relaxed text-primary">
               {links.map((link) => (
@@ -190,7 +190,7 @@ export function ResumePreview({
               {htmlToPlain(b.summary || "") ? (
                 <RichHtml html={b.summary} className="text-[13px] leading-relaxed" />
               ) : (
-                <p className="text-[13px] text-[#55506b]">Add a short summary with the pen.</p>
+                <p className="text-[13px] text-[#52525B]">Add a short summary with the pen.</p>
               )}
             </Section>
           </div>
@@ -205,14 +205,14 @@ export function ResumePreview({
                     <li key={edu.id} className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-[13px] font-semibold">{edu.institution || "Institution"}</p>
-                        <p className="text-[12px] text-[#55506b]">{[edu.studyType, edu.area, edu.score].filter(Boolean).join(" · ")}</p>
+                        <p className="text-[12px] text-[#52525B]">{[edu.studyType, edu.area, edu.score].filter(Boolean).join(" · ")}</p>
                       </div>
-                      {edu.endDate ? <p className="shrink-0 text-[12px] text-[#55506b]">{edu.endDate}</p> : null}
+                      {edu.endDate ? <p className="shrink-0 text-[12px] text-[#52525B]">{edu.endDate}</p> : null}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#55506b]">Add education with the pen.</p>
+                <p className="text-[13px] text-[#52525B]">Add education with the pen.</p>
               )}
             </Section>
           </div>
@@ -227,7 +227,7 @@ export function ResumePreview({
                     <li key={job.id}>
                       <div className="flex items-start justify-between gap-4">
                         <p className="text-[13px] font-semibold">{[job.position, job.name].filter(Boolean).join(" · ")}</p>
-                        <p className="shrink-0 text-[12px] text-[#55506b]">
+                        <p className="shrink-0 text-[12px] text-[#52525B]">
                           {[job.startDate, job.endDate || (job.startDate ? "Present" : "")].filter(Boolean).join(" – ")}
                         </p>
                       </div>
@@ -245,7 +245,7 @@ export function ResumePreview({
                   ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#55506b]">Add experience with the pen.</p>
+                <p className="text-[13px] text-[#52525B]">Add experience with the pen.</p>
               )}
             </Section>
           </div>
@@ -265,7 +265,7 @@ export function ResumePreview({
                   ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#55506b]">Add a project with the pen.</p>
+                <p className="text-[13px] text-[#52525B]">Add a project with the pen.</p>
               )}
             </Section>
           </div>
@@ -277,7 +277,7 @@ export function ResumePreview({
               {resume.skills.length ? (
                 <p className="text-[13px] leading-relaxed">{resume.skills.map((s) => s.name).join(" · ")}</p>
               ) : (
-                <p className="text-[13px] text-[#55506b]">Add skills with the pen.</p>
+                <p className="text-[13px] text-[#52525B]">Add skills with the pen.</p>
               )}
             </Section>
           </div>
@@ -294,7 +294,7 @@ export function ResumePreview({
                     .join(" · ")}
                 </p>
               ) : (
-                <p className="text-[13px] text-[#55506b]">Add languages with the pen.</p>
+                <p className="text-[13px] text-[#52525B]">Add languages with the pen.</p>
               )}
             </Section>
           </div>
@@ -311,13 +311,13 @@ export function ResumePreview({
                       <li key={row.id} className="text-[13px]">
                         <span className="font-semibold">{row.name}</span>
                         {row.issuer || row.date ? (
-                          <span className="text-[#55506b]"> · {[row.issuer, row.date].filter(Boolean).join(" · ")}</span>
+                          <span className="text-[#52525B]"> · {[row.issuer, row.date].filter(Boolean).join(" · ")}</span>
                         ) : null}
                       </li>
                     ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#55506b]">Add certificates with the pen.</p>
+                <p className="text-[13px] text-[#52525B]">Add certificates with the pen.</p>
               )}
             </Section>
           </div>
@@ -334,14 +334,14 @@ export function ResumePreview({
                       <li key={row.id}>
                         <p className="text-[13px] font-semibold">
                           {row.title}
-                          {row.date ? <span className="ml-2 font-normal text-[#55506b]">{row.date}</span> : null}
+                          {row.date ? <span className="ml-2 font-normal text-[#52525B]">{row.date}</span> : null}
                         </p>
                         <RichHtml html={row.summary} className="text-[13px] leading-relaxed" />
                       </li>
                     ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#55506b]">Add awards with the pen.</p>
+                <p className="text-[13px] text-[#52525B]">Add awards with the pen.</p>
               )}
             </Section>
           </div>
@@ -363,17 +363,17 @@ export function CoverLetterPreview({
   company?: string
 }) {
   return (
-    <article className="resume-sheet mx-auto min-h-[640px] w-full max-w-[210mm] overflow-hidden rounded-2xl bg-white text-[#14102e] shadow-[0_18px_48px_-20px_rgba(90,72,255,0.35)] ring-1 ring-black/[0.06]">
+    <article className="resume-sheet mx-auto min-h-[640px] w-full max-w-[210mm] overflow-hidden rounded-2xl bg-white text-[#0E0E10] shadow-[0_18px_48px_-20px_rgba(90,72,255,0.35)] ring-1 ring-black/[0.06]">
       <div className="h-1.5 bg-primary" />
       <div className="px-8 py-8 sm:px-10">
         <header className="mb-8 space-y-1">
           <h2 className="text-[1.4rem] font-semibold tracking-[-0.04em]">{name || "Your name"}</h2>
-          <p className="text-[13px] text-[#55506b]">{[role, company].filter(Boolean).join(" · ") || "Cover letter"}</p>
+          <p className="text-[13px] text-[#52525B]">{[role, company].filter(Boolean).join(" · ") || "Cover letter"}</p>
         </header>
         {htmlToPlain(body) ? (
           <RichHtml html={body} className="text-[13.5px] leading-7" />
         ) : (
-          <p className="text-[13.5px] leading-7 text-[#55506b]">
+          <p className="text-[13.5px] leading-7 text-[#52525B]">
             Write a letter on the left. A first draft can be generated from your profile and the role.
           </p>
         )}

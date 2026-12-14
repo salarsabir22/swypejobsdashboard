@@ -822,7 +822,7 @@ export function StudentDiscoverView({
         }
       />
       <div className="flex items-center justify-between gap-3 lg:hidden">
-        <h1 className="min-w-0 truncate font-heading text-xl font-semibold tracking-tight">Roles for you</h1>
+        <h1 className="min-w-0 truncate font-display text-[22px] font-bold tracking-[-0.02em] lg:text-[28px]">Discover</h1>
         <Button type="button" variant="ghost" size="icon" className="rounded-full" onClick={() => void loadJobs("replace")} aria-label="Refresh feed">
           <RefreshCw className="h-4 w-4" />
         </Button>

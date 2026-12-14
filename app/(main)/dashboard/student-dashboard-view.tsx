@@ -189,7 +189,7 @@ export async function StudentDashboardView({
     <div className="space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-[2.4rem]">
+          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] sm:text-[28px]">
             {greeting(firstName)}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -344,7 +344,7 @@ export async function StudentDashboardView({
               <div
                 className="grid size-24 place-items-center rounded-full"
                 style={{
-                  background: `conic-gradient(#2251FF ${completeness.percent * 3.6}deg, #e8eef5 0deg)`,
+                  background: `conic-gradient(#6D4AFF ${completeness.percent * 3.6}deg, #e8eef5 0deg)`,
                 }}
                 aria-hidden
               >

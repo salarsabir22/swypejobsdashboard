@@ -182,7 +182,7 @@ async function loadInternshipData(
 function InternshipsError({ message }: { message: string }) {
   return (
     <div role="alert" className="mx-auto max-w-4xl rounded-2xl border border-destructive/30 bg-destructive/5 p-6">
-      <h1 className="font-heading text-lg font-semibold">Internships couldn’t load</h1>
+      <h1 className="font-display text-lg font-bold">Internships couldn’t load</h1>
       <p className="mt-2 text-sm text-muted-foreground">{message}</p>
       <Button asChild className="mt-4">
         <a href="/internships">Try again</a>

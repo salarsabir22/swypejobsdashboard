@@ -16,7 +16,7 @@ export function DashboardFunnel({
         {stages.map((stage) => (
           <div
             key={stage.label}
-            className="rounded-2xl border border-border bg-card p-5 shadow-[0_10px_30px_-20px_rgba(90,72,255,0.35)]"
+            className="rounded-2xl border border-sj-line bg-card p-5"
           >
             <p className="text-[2rem] font-semibold leading-none tabular-nums tracking-[-0.045em] text-foreground">
               {stage.value}
@@ -24,7 +24,7 @@ export function DashboardFunnel({
             <p className="mt-2 text-[13px] font-medium text-muted-foreground">{stage.label}</p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#5a48ff] to-[#3ee0a8]"
+                className="h-full rounded-full bg-sj-violet"
                 style={{ width: `${Math.max(8, (stage.value / max) * 100)}%` }}
               />
             </div>

@@ -136,14 +136,14 @@ export function StudentHomeDeck({
                 </div>
               </article>
             ))}
-            <article className="relative z-10 overflow-hidden rounded-3xl border border-border bg-card shadow-[0_22px_48px_-28px_rgba(5,28,44,0.35)]">
-              <div className="relative h-40 bg-gradient-to-br from-[#051C2C] to-[#2251FF]">
+            <article className="relative z-10 overflow-hidden rounded-3xl border border-border bg-card shadow-[0_22px_48px_-28px_rgba(14,14,16,0.35)]">
+              <div className="relative h-40 bg-gradient-to-br from-[#0E0E10] to-[#6D4AFF]">
                 {current.logo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={current.logo} alt="" className="h-full w-full object-cover opacity-80" />
                 ) : (
                   <div className="flex h-full items-end p-5">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-lg font-semibold text-[#051C2C]">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-lg font-semibold text-[#0E0E10]">
                       {getInitials(current.company || current.title)}
                     </span>
                   </div>
