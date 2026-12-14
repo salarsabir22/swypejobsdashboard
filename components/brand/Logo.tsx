@@ -1,10 +1,11 @@
 import { cn } from "@/lib/utils"
 
 /**
- * swypejobs wordmark. Uses `.lp-logo-font` (Outfit) — Bagoss Condensed is not bundled.
+ * swypejobs wordmark (Dec 2026 redesign): Inter Bold, tight tracking, blue dot.
+ * `size` is the font size in px (sidebar 22, site header 25, footer 29).
  */
 export function Logo({
-  size = 32,
+  size = 22,
   tone = "dark",
   className,
 }: {
@@ -14,14 +15,30 @@ export function Logo({
 }) {
   return (
     <span
+      role="img"
+      aria-label="swypejobs"
       className={cn(
-        "lp-logo-font inline-block font-bold tracking-[-0.03em]",
-        tone === "light" ? "text-white" : "text-foreground",
+        "lp-logo-font inline-block whitespace-nowrap font-bold leading-none tracking-[-0.04em]",
+        tone === "light" ? "text-white" : "text-sj-ink",
         className
       )}
-      style={{ fontSize: Math.round(size * 0.85), lineHeight: 1 }}
+      style={{ fontSize: size }}
     >
-      swypejobs<span className={tone === "light" ? "text-[var(--lp-mint)]" : "text-primary"}>.</span>
+      swypejobs<b className="font-bold text-sj-dot">.</b>
+    </span>
+  )
+}
+
+/** The "s." mark used when the sidebar is collapsed and in the favicon. */
+export function LogoMark({ size = 22, className }: { size?: number; className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label="swypejobs"
+      className={cn("lp-logo-font inline-block font-bold leading-none tracking-[-0.04em] text-sj-ink", className)}
+      style={{ fontSize: size }}
+    >
+      s<b className="font-bold text-sj-dot">.</b>
     </span>
   )
 }

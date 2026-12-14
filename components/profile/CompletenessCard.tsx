@@ -14,7 +14,7 @@ export function CompletenessCard({ percent, items }: { percent: number; items: C
         </div>
         <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#5a48ff] to-[#3ee0a8] transition-[width]"
+            className="h-full rounded-full bg-gradient-to-r from-sj-violet to-sj-violet transition-[width]"
             style={{ width: `${percent}%` }}
           />
         </div>

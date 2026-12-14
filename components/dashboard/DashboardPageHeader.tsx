@@ -19,12 +19,12 @@ export function DashboardPageHeader({
   return (
     <header className={cn("flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-8", className)}>
       <div className="min-w-0 max-w-2xl space-y-1.5">
-        {eyebrow ? <p className="font-body text-sm font-medium text-primary">{eyebrow}</p> : null}
-        <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-[2.35rem] sm:leading-[1.05]">
+        {eyebrow ? <p className="text-[13px] font-medium text-sj-muted">{eyebrow}</p> : null}
+        <h1 className="m-0 font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-sj-ink sm:text-[28px]">
           {title}
         </h1>
         {description ? (
-          <div className="font-body max-w-xl text-sm leading-relaxed text-muted-foreground">{description}</div>
+          <div className="max-w-2xl text-[15px] leading-relaxed text-sj-muted">{description}</div>
         ) : null}
       </div>
       {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}

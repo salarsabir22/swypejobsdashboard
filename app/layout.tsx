@@ -1,13 +1,20 @@
 import type { Metadata, Viewport } from "next"
-import { Outfit } from "next/font/google"
+import { Inter, Inter_Tight } from "next/font/google"
 import "./globals.css"
 import { Providers } from "@/components/providers"
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 
-const outfit = Outfit({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-inter",
+  display: "swap",
+})
+
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-inter-tight",
   display: "swap",
 })
 
@@ -27,7 +34,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#5a48ff",
+  themeColor: "#F8F8F6",
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -37,7 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
       </head>
       <body
-        className={`${outfit.variable} antialiased bg-background text-foreground font-sans selection:bg-primary/15`}
+        className={`${inter.variable} ${interTight.variable} antialiased bg-background text-foreground font-sans selection:bg-primary/15`}
       >
         <Providers>{children}</Providers>
         <Analytics />

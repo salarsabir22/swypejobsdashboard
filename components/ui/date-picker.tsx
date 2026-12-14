@@ -43,7 +43,7 @@ function isOutOfRange(date: Date, min?: string, max?: string) {
 }
 
 const triggerClass =
-  "h-11 w-full min-w-0 justify-start rounded-full border-input bg-white px-4 text-left font-normal text-foreground shadow-none hover:bg-white hover:text-foreground"
+  "h-[42px] w-full min-w-0 justify-start rounded-[10px] border-input bg-white px-3 text-left font-normal text-foreground shadow-none hover:bg-white hover:text-foreground"
 
 export function DatePicker({
   id,
@@ -215,7 +215,7 @@ export function DateTimePicker({
               apply(validSelected ?? new Date(), nextHour, minute)
             }}
           >
-            <SelectTrigger aria-label="Hour" className="h-10 rounded-full">
+            <SelectTrigger aria-label="Hour" className="h-10 rounded-[10px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -233,7 +233,7 @@ export function DateTimePicker({
               apply(validSelected ?? new Date(), hour, nextMinute)
             }}
           >
-            <SelectTrigger aria-label="Minute" className="h-10 rounded-full">
+            <SelectTrigger aria-label="Minute" className="h-10 rounded-[10px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

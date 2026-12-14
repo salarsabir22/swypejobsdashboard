@@ -35,11 +35,13 @@ function NavLink({
   chatUnread,
   announcementUnread,
   onNavigate,
+  compact,
 }: {
   item: SidebarItem
   href: string
   active: boolean
   collapsed: boolean
+  compact?: boolean
   chatUnread: number
   announcementUnread: number
   onNavigate?: () => void
@@ -53,16 +55,15 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active && !item.children?.length ? "page" : undefined}
       className={cn(
-        "relative flex min-h-11 flex-1 items-center gap-3 rounded-xl px-3 text-[14px] font-medium tracking-[-0.01em] transition-colors",
+        "relative flex flex-1 items-center gap-3 rounded-[10px] px-2.5 font-medium text-sj-ink transition-colors hover:bg-sj-stone",
+        compact ? "min-h-[38px] text-sm text-sj-ink-2" : "min-h-[42px] text-[15px]",
         collapsed && "justify-center px-0",
-        active
-          ? "bg-secondary font-semibold text-primary"
-          : "text-foreground/80 hover:bg-secondary/70 hover:text-foreground"
+        active && "bg-sj-stone font-semibold text-sj-ink"
       )}
     >
       {Icon ? (
         <span className="relative shrink-0">
-          <Icon className="h-4 w-4" strokeWidth={1.75} />
+          <Icon className="h-5 w-5" strokeWidth={1.8} />
           <NavUnreadBadge count={badgeCount} />
         </span>
       ) : null}
@@ -91,6 +92,8 @@ export function AppSidebar(props: {
   sections: SidebarSection[]
   collapsed?: boolean
   onNavigate?: () => void
+  /** Footer links (Help, Settings): smaller rows. */
+  compact?: boolean
 }) {
   return (
     <Suspense fallback={<nav className="p-2" aria-label="Sidebar" />}>
@@ -103,10 +106,12 @@ function AppSidebarNav({
   sections,
   collapsed = false,
   onNavigate,
+  compact = false,
 }: {
   sections: SidebarSection[]
   collapsed?: boolean
   onNavigate?: () => void
+  compact?: boolean
 }) {
   const pathname = usePathname()
   const params = useSearchParams()
@@ -116,11 +121,11 @@ function AppSidebarNav({
   const [open, setOpen] = useState<Record<string, boolean>>({})
 
   return (
-    <nav className="flex flex-col gap-3 p-2" aria-label="Sidebar">
+    <nav className={cn("flex flex-col", compact ? "gap-0" : "gap-3")} aria-label={compact ? "More" : "Sidebar"}>
       {sections.map((section, index) => (
         <div key={`${section.label || "section"}-${index}`} className="flex flex-col gap-0.5">
           {section.label && !collapsed ? (
-            <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+            <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-sj-muted">
               {section.label}
             </p>
           ) : null}
@@ -141,11 +146,12 @@ function AppSidebarNav({
                     chatUnread={chatUnread}
                     announcementUnread={announcementUnread}
                     onNavigate={onNavigate}
+                    compact={compact}
                   />
                   {!collapsed && item.children?.length ? (
                     <button
                       type="button"
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                      className="inline-flex h-[42px] w-9 shrink-0 items-center justify-center rounded-[10px] text-sj-muted hover:bg-sj-stone hover:text-sj-ink"
                       aria-expanded={expanded}
                       aria-label={`${expanded ? "Collapse" : "Expand"} ${item.label}`}
                       onClick={() => setOpen((prev) => ({ ...prev, [item.href]: !expanded }))}
@@ -155,7 +161,7 @@ function AppSidebarNav({
                   ) : null}
                 </div>
                 {!collapsed && expanded && item.children?.length ? (
-                  <ul className="mb-1 ml-4 mt-0.5 space-y-0.5 border-l border-border pl-2">
+                  <ul className="mb-1 ml-[21px] mt-0.5 space-y-0.5 border-l border-sj-line pl-2.5">
                     {item.children.map((child) => {
                       const childActive = linkActive(pathname, child.href, search, child.exact)
                       return (
@@ -168,10 +174,10 @@ function AppSidebarNav({
                             onClick={onNavigate}
                             aria-current={childActive ? "page" : undefined}
                             className={cn(
-                              "flex min-h-11 items-center rounded-xl px-3 text-[13px] font-medium",
+                              "flex min-h-9 items-center rounded-lg px-2.5 text-sm",
                               childActive
-                                ? "bg-secondary font-semibold text-primary"
-                                : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                                ? "bg-sj-stone font-semibold text-sj-ink"
+                                : "font-medium text-sj-muted hover:bg-sj-stone hover:text-sj-ink"
                             )}
                           >
                             {child.label}

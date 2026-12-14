@@ -10,10 +10,10 @@ export function AppMain({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={cn(
-        "mx-auto w-full min-w-0 max-w-[1728px] px-4 sm:px-6 lg:px-10 xl:px-14",
+        "mx-auto w-full min-w-0 max-w-[1728px] px-4 sm:px-6 lg:px-10",
         lockMobile
-          ? "flex h-[calc(100dvh-4rem)] flex-col overflow-hidden overscroll-none py-2 pb-[var(--app-tabbar-offset)] lg:h-auto lg:min-h-[calc(100dvh-4rem)] lg:overflow-visible lg:overscroll-auto lg:py-8 lg:pb-8"
-          : "min-h-[calc(100dvh-4rem)] py-4 sm:py-5 lg:py-8"
+          ? "flex h-[calc(100dvh-var(--app-header-height))] flex-col overflow-hidden overscroll-none py-2 pb-[var(--app-tabbar-offset)] lg:h-auto lg:min-h-[calc(100dvh-var(--app-header-height))] lg:overflow-visible lg:overscroll-auto lg:py-7 lg:pb-7"
+          : "min-h-[calc(100dvh-var(--app-header-height))] py-4 sm:py-5 lg:py-7"
       )}
     >
       {children}

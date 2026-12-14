@@ -1,0 +1,50 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname, useSearchParams } from "next/navigation"
+import { campusNavForRole, campusPathActive } from "@/lib/campus/nav"
+import { cn } from "@/lib/utils"
+
+/** The row of sub-page links under a CDC page title (Review → Approvals, Pending, Jobs …). */
+export function CampusSubnav({ staffRole, grants }: { staffRole?: string | null; grants?: string[] | null }) {
+  const pathname = usePathname()
+  const search = useSearchParams()?.toString() ?? ""
+  const items = campusNavForRole(staffRole, grants)
+
+  let parent: (typeof items)[number] | null = null
+  let best = -1
+  for (const item of items) {
+    for (const link of [item, ...(item.children || [])]) {
+      const path = link.href.split("?")[0]
+      if (campusPathActive(pathname, link.href, search) && path.length > best) {
+        best = path.length
+        parent = item
+      }
+    }
+  }
+  const links = parent?.children || []
+  if (links.length < 2) return null
+
+  return (
+    <nav aria-label={`${parent?.label} pages`} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+      {links.map((link) => {
+        const active = campusPathActive(pathname, link.href, search)
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+              active
+                ? "bg-sj-ink font-semibold text-white"
+                : "border border-sj-line bg-white font-medium text-sj-ink-2 hover:border-sj-line-2 hover:text-sj-ink"
+            )}
+          >
+            {link.label}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}

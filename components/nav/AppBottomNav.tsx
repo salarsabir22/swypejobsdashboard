@@ -18,7 +18,7 @@ export function AppBottomNav({ role }: { role: UserRole | "admin" }) {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-background/75 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-2xl backdrop-saturate-150 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sj-line bg-white/90 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-2xl backdrop-saturate-150 lg:hidden"
       aria-label="Primary"
     >
       <div className="mx-auto flex h-[var(--app-tabbar-height)] w-full max-w-[1728px] items-stretch px-1">
@@ -30,9 +30,9 @@ export function AppBottomNav({ role }: { role: UserRole | "admin" }) {
               asChild
               variant="ghost"
               className={cn(
-                "h-auto min-w-0 shrink flex-1 flex-col gap-0.5 rounded-md px-0 py-1 text-[10px] font-medium leading-none tracking-tight shadow-none",
+                "h-auto min-w-0 shrink flex-1 flex-col gap-0.5 rounded-md px-0 py-1 text-[11px] font-medium leading-none tracking-tight shadow-none",
                 "[&_svg]:size-5",
-                active ? "text-primary hover:bg-accent hover:text-primary" : "text-muted-foreground"
+                active ? "font-semibold text-sj-ink hover:bg-transparent hover:text-sj-ink" : "text-sj-muted hover:bg-transparent"
               )}
             >
               <Link href={href} aria-current={active ? "page" : undefined} className="relative flex flex-col items-center gap-0.5">

@@ -1,7 +1,8 @@
-import type { ReactNode } from "react"
+import { Suspense, type ReactNode } from "react"
 import { CampusExportButtons } from "@/components/campus/CampusExportButtons"
 import { CampusFilter } from "@/components/campus/CampusFilter"
 import { CampusRangeFilter } from "@/components/campus/CampusRangeFilter"
+import { CampusSubnav } from "@/components/campus/CampusSubnav"
 import { SourceBadge } from "@/components/campus/SourceBadge"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import type { CampusExportDataset } from "@/lib/campus/export"
@@ -50,6 +51,9 @@ export function CampusFrame({
           description={description}
           action={actions}
         />
+        <Suspense fallback={null}>
+          <CampusSubnav staffRole={snapshot.access.staffRole} grants={snapshot.access.grants ?? null} />
+        </Suspense>
         {snapshot.access.role === "admin" ? <CampusFilter current={snapshot.access.university} /> : null}
         {showRange ? (
           <CampusRangeFilter current={period?.id} from={period?.from} to={period?.to} />

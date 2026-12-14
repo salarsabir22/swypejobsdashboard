@@ -1,19 +1,9 @@
 import {
-  Bell,
-  Briefcase,
   Calendar,
-  CalendarDays,
   ClipboardCheck,
-  Globe,
-  Handshake,
-  Inbox,
   BarChart3,
   LayoutDashboard,
-  Layers,
-  MessageCircle,
-  ScrollText,
   Settings,
-  Shield,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -35,17 +25,29 @@ export type CampusNavLink = { href: string; label: string; capability: CampusCap
 
 export type CampusNavItem = CampusNavLink & {
   children?: CampusNavLink[]
+  /** Shown at the bottom of the sidebar (Settings). */
+  footer?: boolean
 }
 
 export const CAMPUS_NAV: CampusNavItem[] = [
-  { href: "/campus", label: "Home", icon: LayoutDashboard, capability: "view_home" },
-  { href: "/campus/pending", label: "Pending Items", icon: Inbox, capability: "view_actions" },
-  { href: "/campus/approvals", label: "Approvals", icon: ClipboardCheck, capability: "view_actions" },
-  { href: "/campus/jobs", label: "Jobs & Applications", icon: Briefcase, capability: "view_actions" },
-  { href: "/campus/collections", label: "Curated Jobs", icon: Layers, capability: "view_actions" },
+  // Dec 2026 redesign: five destinations (Today, Review, People, Campus, Reports) plus Settings.
+  // Each page's sub-pages show as children here and as a row of links under the page title.
+  { href: "/campus", label: "Today", icon: LayoutDashboard, capability: "view_home" },
+  {
+    href: "/campus/approvals",
+    label: "Review",
+    icon: ClipboardCheck,
+    capability: "view_actions",
+    children: [
+      { href: "/campus/approvals", label: "Approvals", capability: "view_actions" },
+      { href: "/campus/pending", label: "Pending items", capability: "view_actions" },
+      { href: "/campus/jobs", label: "Jobs and applications", capability: "view_actions" },
+      { href: "/campus/collections", label: "Curated jobs", capability: "view_actions" },
+    ],
+  },
   {
     href: "/campus/people",
-    label: "Partners & Stakeholders",
+    label: "People",
     icon: Users,
     capability: "view_actions",
     children: [
@@ -55,32 +57,48 @@ export const CAMPUS_NAV: CampusNavItem[] = [
       { href: "/campus/employers", label: "Employers", capability: "view_actions" },
     ],
   },
-  { href: "/campus/calendar", label: "Calendar", icon: CalendarDays, capability: "view_home" },
-  { href: "/campus/events", label: "Events & Career Fairs", icon: Calendar, capability: "view_events" },
-  { href: "/campus/opportunities", label: "International Programs", icon: Globe, capability: "view_international" },
-  { href: "/campus/services", label: "Mentorship & Career Services", icon: Handshake, capability: "view_advising" },
-  { href: "/campus/announcements", label: "Announcements", icon: Bell, capability: "view_actions" },
+  {
+    href: "/campus/events",
+    label: "Campus",
+    icon: Calendar,
+    capability: "view_events",
+    children: [
+      { href: "/campus/events", label: "Events and fairs", capability: "view_events" },
+      { href: "/campus/calendar", label: "Calendar", capability: "view_home" },
+      { href: "/campus/services", label: "Advising", capability: "view_advising" },
+      { href: "/campus/opportunities", label: "Study abroad", capability: "view_international" },
+      { href: "/campus/announcements", label: "Notices", capability: "view_actions" },
+      { href: "/campus/communication", label: "Messages", capability: "view_actions" },
+    ],
+  },
   {
     href: "/campus/reports",
-    label: "Reports & Analytics",
+    label: "Reports",
     icon: BarChart3,
     capability: "view_reports",
     children: [
       { href: "/campus/reports", label: "Overview", capability: "view_reports" },
-      { href: "/campus/market", label: "Job posts", capability: "view_reports" },
-      { href: "/campus/engagement", label: "Engagement rates", capability: "view_reports" },
-      { href: "/campus/market", label: "Employer activity", capability: "view_reports" },
-      { href: "/campus/applications", label: "Student applications", capability: "view_reports" },
-      { href: "/campus/outcomes", label: "Placement insights", capability: "view_reports" },
-      { href: "/campus/departments", label: "At-risk departments", capability: "view_reports" },
+      { href: "/campus/outcomes", label: "Outcomes", capability: "view_reports" },
+      { href: "/campus/applications", label: "Applications", capability: "view_reports" },
+      { href: "/campus/market", label: "Employers and jobs", capability: "view_reports" },
+      { href: "/campus/engagement", label: "Engagement", capability: "view_reports" },
+      { href: "/campus/departments", label: "Departments", capability: "view_reports" },
       { href: "/campus/trends", label: "Trends", capability: "view_reports" },
-      { href: "/campus/equity", label: "Equity", capability: "view_equity" },
+      { href: "/campus/equity", label: "Fair access", capability: "view_equity" },
     ],
   },
-  { href: "/campus/users", label: "Users & Access", icon: Shield, capability: "view_actions" },
-  { href: "/campus/communication", label: "Communication", icon: MessageCircle, capability: "view_actions" },
-  { href: "/campus/actions", label: "Activity log", icon: ScrollText, capability: "view_actions" },
-  { href: "/campus/settings", label: "Settings & Integrations", icon: Settings, capability: "view_sso" },
+  {
+    href: "/campus/settings",
+    label: "Settings",
+    icon: Settings,
+    capability: "view_sso",
+    footer: true,
+    children: [
+      { href: "/campus/users", label: "Team and access", capability: "view_actions" },
+      { href: "/campus/actions", label: "Activity log", capability: "view_actions" },
+      { href: "/campus/settings", label: "Integrations", capability: "view_sso" },
+    ],
+  },
 ]
 
 export type CampusNavGroup = { label: string; items: CampusNavLink[] }
@@ -115,11 +133,15 @@ export function campusNavGroups(staffRole?: string | null, grants?: string[] | n
   return groups.filter((group) => group.items.length)
 }
 
-export const CAMPUS_WORK: CampusNavLink[] = CAMPUS_NAV.filter((item) =>
+const CAMPUS_FLAT: CampusNavLink[] = CAMPUS_NAV.flatMap((item) => [item, ...(item.children || [])]).filter(
+  (link, index, all) => all.findIndex((other) => other.href === link.href) === index
+)
+
+export const CAMPUS_WORK: CampusNavLink[] = CAMPUS_FLAT.filter((item) =>
   ["/campus", "/campus/approvals", "/campus/collections", "/campus/employers", "/campus/services"].includes(item.href)
 ).map(({ href, label, capability }) => ({ href, label, capability }))
 
-export const CAMPUS_MORE: CampusNavLink[] = CAMPUS_NAV.filter((item) =>
+export const CAMPUS_MORE: CampusNavLink[] = CAMPUS_FLAT.filter((item) =>
   ["/campus/announcements", "/campus/events", "/campus/opportunities", "/campus/actions", "/campus/settings"].includes(
     item.href
   )

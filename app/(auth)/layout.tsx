@@ -1,30 +1,25 @@
 import Link from "next/link"
 import { Logo } from "@/components/brand/Logo"
 
-/** Static swipe-card illustration: two cards behind, one in front, and a match pill. */
-function CardsVisual() {
+/** The floating job card on the violet panel. Decorative only. */
+function JobCard() {
   return (
-    <div className="relative mx-auto h-[360px] w-full max-w-[340px]" aria-hidden>
-      <div className="absolute inset-x-6 top-6 h-[300px] rotate-[-7deg] rounded-[24px] bg-white/20" />
-      <div className="absolute inset-x-3 top-3 h-[310px] rotate-[4deg] rounded-[24px] bg-white/45" />
-      <div className="lp-float absolute inset-x-0 top-0 flex h-[320px] flex-col rounded-[24px] bg-white p-6 text-[#14102e] shadow-[0_40px_80px_-30px_rgba(10,0,80,0.7)]">
-        <p className="text-[12px] text-[#55506b]">Internship · Lahore</p>
-        <p className="mt-5 text-[1.9rem] font-semibold leading-[1.03] tracking-[-0.045em]">Engineering intern</p>
-        <p className="mt-2 text-[15px] font-medium text-[#5a48ff]">Systems Limited</p>
-        <div className="mt-auto space-y-3">
-          <p className="rounded-xl bg-[#e9e6ff] px-3.5 py-3 text-[14px] font-medium text-[#251c4d]">PKR 80–120k / month</p>
-          <ul className="flex flex-wrap gap-1.5">
-            {["TypeScript", "APIs", "Hybrid"].map((tag) => (
-              <li key={tag} className="rounded-full border border-[#14102e]/20 px-2.5 py-1 text-[12px] text-[#55506b]">
-                {tag}
-              </li>
-            ))}
-          </ul>
-        </div>
+    <div className="lp-float relative w-[320px] self-center rounded-[24px] bg-white p-6 text-sj-ink shadow-[0_40px_80px_rgba(14,14,16,.3)]">
+      <div className="flex items-center gap-3">
+        <span className="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-sj-ink font-bold text-white">IS</span>
+        <span className="flex flex-col">
+          <span className="font-semibold">Indus Systems</span>
+          <span className="text-[13px] text-sj-muted">Verified employer</span>
+        </span>
       </div>
-      <div className="lp-float-slow absolute -right-3 bottom-2 flex items-center gap-2 rounded-full bg-[var(--lp-mint)] px-4 py-2.5 text-[13px] font-semibold text-[#06241a] shadow-lg">
-        <span aria-hidden className="size-2 rounded-full bg-[#06241a]" />
-        It&apos;s a match
+      <p className="mt-3.5 font-display text-[26px] font-bold leading-[1.1] tracking-[-0.03em]">Junior Software Engineer</p>
+      <div className="mt-3.5 flex justify-between text-sm">
+        <span className="text-sj-muted">Pay</span>
+        <span className="font-semibold">PKR 110–140k / month</span>
+      </div>
+      <div className="mt-3.5 flex gap-2">
+        <span className="flex h-11 flex-1 items-center justify-center rounded-full border border-sj-line-2 font-semibold">Pass</span>
+        <span className="flex h-11 flex-1 items-center justify-center rounded-full bg-sj-violet font-bold text-white">Apply</span>
       </div>
     </div>
   )
@@ -32,35 +27,26 @@ function CardsVisual() {
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="lp grid min-h-screen bg-background text-foreground selection:bg-primary selection:text-white lg:grid-cols-[1.05fr_1fr]">
-      {/* Brand panel */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_80%_60%_at_20%_0%,#7a6bff,transparent_70%),linear-gradient(160deg,#5a48ff,#3a2bc8)] p-12 text-white lg:flex xl:p-16">
-        <div className="lp-grid pointer-events-none absolute inset-0" aria-hidden />
-        <Link href="/" className="relative w-fit" aria-label="swypejobs home">
-          <Logo size={34} tone="light" />
+    <div className="lp flex min-h-screen bg-white text-sj-ink selection:bg-sj-lav">
+      <div className="flex min-h-screen flex-[1_1_560px] flex-col px-5 py-6 sm:px-10 sm:py-7">
+        <Link href="/" aria-label="SwypeJobs home" className="w-fit">
+          <Logo size={25} />
         </Link>
-
-        <div className="relative">
-          <CardsVisual />
-        </div>
-
-        <h2 className="relative max-w-[16ch] text-balance text-[clamp(2rem,3.4vw,3rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
-          Swipe the jobs you&apos;d actually take.
-        </h2>
-      </aside>
-
-      {/* Form panel */}
-      <div className="flex min-h-screen flex-col">
-        <header className="flex h-16 shrink-0 items-center px-5 sm:px-8 lg:hidden">
-          <Link href="/" aria-label="swypejobs home">
-            <Logo size={30} />
-          </Link>
-        </header>
-
-        <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:px-8">
+        <main className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-[420px]">{children}</div>
-        </div>
+        </main>
       </div>
+
+      <aside
+        aria-hidden
+        className="relative m-4 hidden flex-[1_1_560px] flex-col justify-between overflow-hidden rounded-[28px] bg-[linear-gradient(160deg,#6D4AFF_0%,#4B2BD9_100%)] p-14 text-white lg:flex"
+      >
+        <div className="pointer-events-none absolute -right-[140px] -top-[140px] h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.18)_0%,rgba(255,255,255,0)_70%)]" />
+        <p className="relative max-w-[460px] font-display text-[44px] font-bold leading-[1.05] tracking-[-0.035em]">
+          Your first job. No connections needed.
+        </p>
+        <JobCard />
+      </aside>
     </div>
   )
 }

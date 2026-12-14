@@ -13,38 +13,38 @@
   --discover-filters-fab: 4rem;
 
   /* Clearpath palette */
-  --clearpath-page: #f7f6ff;
+  --clearpath-page: #F8F8F6;
   --clearpath-surface: #ffffff;
-  --clearpath-text: #14102e;
-  --clearpath-text-secondary: #55506b;
-  --clearpath-navy: #5a48ff;
-  --clearpath-navy-hover: #4a39e0;
-  --clearpath-accent: #7a6bff;
-  --clearpath-separator: rgba(20, 16, 46, 0.14);
+  --clearpath-text: #0E0E10;
+  --clearpath-text-secondary: #52525B;
+  --clearpath-navy: #0E0E10;
+  --clearpath-navy-hover: #27272A;
+  --clearpath-accent: #6D4AFF;
+  --clearpath-separator: #E7E7E4;
 
   /* Apple-like surfaces — aligned to page/surface (legacy class names) */
-  --apple-grouped: #f7f6ff;
+  --apple-grouped: #F8F8F6;
   --apple-card: #ffffff;
-  --apple-blue: #5a48ff;
-  --apple-blue-hover: #4a39e0;
-  --apple-blue-press: #4331d6;
+  --apple-blue: #6D4AFF;
+  --apple-blue-hover: #4B2BD9;
+  --apple-blue-press: #4B2BD9;
 
   /* Waitlist / marketing — same primary navy as app shell */
-  --waitlist-blue: #5a48ff;
-  --waitlist-blue-hover: #4a39e0;
-  --waitlist-blue-deep: #3a2bc8;
-  --apple-label: #14102e;
-  --apple-secondary-label: #55506b;
+  --waitlist-blue: #6D4AFF;
+  --waitlist-blue-hover: #4B2BD9;
+  --waitlist-blue-deep: #4B2BD9;
+  --apple-label: #0E0E10;
+  --apple-secondary-label: #52525B;
   --apple-separator: var(--clearpath-separator);
-  --apple-shadow: 0 10px 30px -18px rgba(90, 72, 255, 0.35);
-  --apple-shadow-lg: 0 18px 48px -20px rgba(90, 72, 255, 0.4);
+  --apple-shadow: 0 1px 2px rgba(14, 14, 16, 0.04);
+  --apple-shadow-lg: 0 24px 50px rgba(14, 14, 16, 0.14);
   --apple-radius-lg: 22px;
   --apple-radius-md: 14px;
 
   /* Monochrome (legacy) */
   --void:       var(--clearpath-page);
   --surface:    var(--clearpath-surface);
-  --foreground: var(--clearpath-text);
+  --foreground: #0E0E10;
   --muted:      #9ca3af;
   --boundary:   #262626;
   --btc:        #fafafa;
@@ -52,26 +52,50 @@
   --gold:       #d4d4d4;
 
   /* shadcn compat — Clearpath */
-  --background: #f7f6ff;
-  --foreground: #14102e;
-  --card:       #ffffff;
-  --card-foreground: #14102e;
-  --popover:    #ffffff;
-  --popover-foreground: #14102e;
-  --primary:    #5a48ff;
+  --background: #F8F8F6;
+  --foreground: #0E0E10;
+  --card: #ffffff;
+  --card-foreground: #0E0E10;
+  --popover: #ffffff;
+  --popover-foreground: #0E0E10;
+  --primary: #0E0E10;
   --primary-foreground: #ffffff;
-  --secondary:  #ecebff;
-  --secondary-foreground: #14102e;
-  --muted-var:  #ecebff;
-  --muted-foreground: #55506b;
-  --accent:     #e9e6ff;
-  --accent-foreground: #251c4d;
-  --destructive: #b91c1c;
-  --border:     rgba(20, 16, 46, 0.14);
-  --input:      rgba(20, 16, 46, 0.24);
-  --ring:       #5a48ff;
-  --success:    #15803d;
+  --secondary: #F1F1EE;
+  --secondary-foreground: #0E0E10;
+  --muted-var: #F1F1EE;
+  --muted-foreground: #52525B;
+  --accent: #F0ECFF;
+  --accent-foreground: #4B2BD9;
+  --destructive: #B42318;
+  --border: #E7E7E4;
+  --input: #D4D4CF;
+  --ring: #6D4AFF;
+  --success: #157A4F;
   --success-foreground: #ffffff;
+
+  /* SwypeJobs redesign (Dec 2026) palette */
+  --sj-ink: #0E0E10;
+  --sj-ink-2: #3F3F46;
+  --sj-muted: #52525B;
+  --sj-faint: #A1A1AA;
+  --sj-line: #E7E7E4;
+  --sj-line-2: #D4D4CF;
+  --sj-page: #F8F8F6;
+  --sj-sand: #F7F5F2;
+  --sj-stone: #F1F1EE;
+  --sj-violet: #6D4AFF;
+  --sj-violet-deep: #4B2BD9;
+  --sj-lav: #F0ECFF;
+  --sj-lav-2: #F5F2FF;
+  --sj-lav-line: #DCD3FF;
+  --sj-lime: #D9F95D;
+  --sj-green: #157A4F;
+  --sj-green-bg: #E3F5EC;
+  --sj-amber: #7A5200;
+  --sj-amber-bg: #FBF1DC;
+  --sj-red: #B42318;
+  --sj-red-bg: #FEECEB;
+  --sj-dot: #2B63F0;
 }
 
 /* Logged-in product: Handshake/LinkedIn navy on dark (marketing stays on :root) */
@@ -121,6 +145,29 @@
 }
 
 @theme inline {
+  --color-sj-ink: var(--sj-ink);
+  --color-sj-ink-2: var(--sj-ink-2);
+  --color-sj-muted: var(--sj-muted);
+  --color-sj-faint: var(--sj-faint);
+  --color-sj-line: var(--sj-line);
+  --color-sj-line-2: var(--sj-line-2);
+  --color-sj-page: var(--sj-page);
+  --color-sj-sand: var(--sj-sand);
+  --color-sj-stone: var(--sj-stone);
+  --color-sj-violet: var(--sj-violet);
+  --color-sj-violet-deep: var(--sj-violet-deep);
+  --color-sj-lav: var(--sj-lav);
+  --color-sj-lav-2: var(--sj-lav-2);
+  --color-sj-lav-line: var(--sj-lav-line);
+  --color-sj-lime: var(--sj-lime);
+  --color-sj-green: var(--sj-green);
+  --color-sj-green-bg: var(--sj-green-bg);
+  --color-sj-amber: var(--sj-amber);
+  --color-sj-amber-bg: var(--sj-amber-bg);
+  --color-sj-red: var(--sj-red);
+  --color-sj-red-bg: var(--sj-red-bg);
+  --color-sj-dot: var(--sj-dot);
+  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -148,14 +195,14 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* ─── Base ───────────────────────────────────────────────────────── */
 body {
   font-family:
-    var(--font-outfit),
+    var(--font-inter),
     ui-sans-serif,
     system-ui,
     sans-serif;
@@ -166,7 +213,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-* { border-color: var(--border); }
+@layer base {
+  * { border-color: var(--border); }
+}
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -174,15 +223,15 @@ body {
 
 /* ─── Typography Utilities ───────────────────────────────────────── */
 .font-heading {
-  font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter-tight), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.03em;
 }
 .font-body {
-  font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.011em;
 }
 .font-data {
-  font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* ─── Apple-style surfaces ───────────────────────────────────────── */
@@ -650,34 +699,9 @@ body {
 }
 
 
-/* CDC / campus: SwypeJobs navy, blue, white — not the product purple. */
+/* CDC / campus: inherits the SwypeJobs redesign palette from :root. */
 .campus-brand {
   color-scheme: light;
-  --background: #f4f6f8;
-  --foreground: #051c2c;
-  --card: #ffffff;
-  --card-foreground: #051c2c;
-  --popover: #ffffff;
-  --popover-foreground: #051c2c;
-  --primary: #2251ff;
-  --primary-foreground: #ffffff;
-  --secondary: rgba(5, 28, 44, 0.06);
-  --secondary-foreground: #051c2c;
-  --muted-var: rgba(5, 28, 44, 0.06);
-  --muted-foreground: rgba(5, 28, 44, 0.58);
-  --accent: rgba(34, 81, 255, 0.08);
-  --accent-foreground: #051c2c;
-  --border: rgba(5, 28, 44, 0.1);
-  --input: rgba(5, 28, 44, 0.18);
-  --ring: #2251ff;
-  --clearpath-navy: #051c2c;
-  --clearpath-navy-hover: #3a66ff;
-  --clearpath-accent: #2251ff;
-  --clearpath-text: #051c2c;
-  --clearpath-text-secondary: rgba(5, 28, 44, 0.58);
-  --clearpath-separator: rgba(5, 28, 44, 0.1);
-  --apple-shadow: 0 16px 40px -24px rgba(5, 28, 44, 0.4);
-  --apple-shadow-lg: 0 22px 48px -22px rgba(5, 28, 44, 0.45);
   color: var(--foreground);
 }
 
@@ -731,36 +755,16 @@ body {
    Scoped to the auth layout so the rest of the dashboard keeps its own theme. */
 .lp {
   color-scheme: light;
-  --background: #f7f6ff;
-  --foreground: #14102e;
-  --card: #ffffff;
-  --card-foreground: #14102e;
-  --popover: #ffffff;
-  --popover-foreground: #14102e;
-  --primary: #5a48ff;
-  --primary-foreground: #ffffff;
-  --secondary: #ecebff;
-  --secondary-foreground: #14102e;
-  --muted-var: #ecebff;
-  --muted-foreground: #55506b;
-  --accent: #e9e6ff;
-  --accent-foreground: #251c4d;
-  --destructive: #c2371a;
-  --border: rgba(20, 16, 46, 0.14);
-  --input: rgba(20, 16, 46, 0.28);
-  --ring: #5a48ff;
-  --clearpath-navy: #5a48ff;
-  --clearpath-navy-hover: #4a39e0;
-  --lp-accent: #4a39e0;
-  --lp-mint: #3ee0a8;
-  --lp-mint-ink: #0a7a56;
+  --lp-accent: #4B2BD9;
+  --lp-mint: #D9F95D;
+  --lp-mint-ink: #157A4F;
   background: var(--background);
   color: var(--foreground);
 }
 
-/* Logo: Bagoss Condensed is commercial and not bundled — use Outfit to avoid 404 font fetches. */
+/* Logo: Inter Bold (see components/brand/Logo.tsx). */
 .lp-logo-font {
-  font-family: var(--font-outfit), Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
   font-weight: 700;
 }
 

@@ -7,10 +7,12 @@ import {
   isStudentOnboardingComplete,
   RECRUITER_ONBOARDING_SELECT,
   STUDENT_ONBOARDING_SELECT,
+  studentCompleteness,
   type StudentOnboardingFields,
 } from "@/lib/profile/completeness"
 import { normalizeModules, type AdminStaffRole } from "@/lib/admin/modules"
 import { canonicalizeUniversity } from "@/lib/campus/student-campus"
+import { parseResumeLibrary } from "@/lib/resume/schema"
 import { IOBM_UNIVERSITY_NAME } from "@/lib/sso/iobm"
 
 export type AppShellUser = {
@@ -27,6 +29,8 @@ export type AppShellUser = {
   staffRole?: string | null
   /** Per-staff permission switches; null/undefined means the role default applies. */
   accessGrants?: string[] | null
+  /** Students: profile strength for the sidebar card (same number as the profile page). */
+  profileStrength?: { percent: number; next: { label: string; href: string } | null } | null
 }
 
 /** One auth + profile round-trip per request (shared across layout/pages). */
@@ -60,7 +64,7 @@ export const loadAppShellUser = cache(async (requireOnboarding = false): Promise
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, full_name, avatar_url")
+    .select("role, full_name, avatar_url, bio")
     .eq("id", user.id)
     .maybeSingle()
 
@@ -71,6 +75,7 @@ export const loadAppShellUser = cache(async (requireOnboarding = false): Promise
   let university: string | null = null
   let staffRole: string | null = null
   let accessGrants: string[] | null = null
+  let profileStrength: AppShellUser["profileStrength"] = null
 
   if (role === "recruiter") {
     const { data: company } = await supabase
@@ -83,10 +88,12 @@ export const loadAppShellUser = cache(async (requireOnboarding = false): Promise
   } else if (role === "student") {
     const first = await supabase
       .from("student_profiles")
-      .select(`${STUDENT_ONBOARDING_SELECT}, is_alumni`)
+      .select(`${STUDENT_ONBOARDING_SELECT}, is_alumni, work_history, resume_document`)
       .eq("id", user.id)
       .maybeSingle()
-    let student = first.data as (StudentOnboardingFields & { is_alumni?: boolean | null }) | null
+    let student = first.data as
+      | (StudentOnboardingFields & { is_alumni?: boolean | null; work_history?: unknown; resume_document?: unknown })
+      | null
     if (first.error) {
       const retry = await supabase
         .from("student_profiles")
@@ -100,6 +107,18 @@ export const loadAppShellUser = cache(async (requireOnboarding = false): Promise
     const setupDone = Boolean(user.user_metadata?.onboarding_completed_at || user.user_metadata?.onboarding_deferred_at)
     if (requireOnboarding && !setupDone && !isStudentOnboardingComplete(student)) redirect("/onboarding")
     // Metadata fallback: the SSO alumni portal writes user_metadata.alumni, and the column may be missing (QA FEAT-8).
+    const strength = studentCompleteness({
+      avatar: profile?.avatar_url,
+      bio: (profile as { bio?: string | null } | null)?.bio,
+      university: student?.university,
+      skills: student?.skills,
+      resume: student?.resume_url,
+      hasResumeDocument: parseResumeLibrary(student?.resume_document).length > 0,
+      linkedin: student?.linkedin_url,
+      experience: Array.isArray(student?.work_history) && student.work_history.length > 0,
+    })
+    const next = strength.items.find((item) => !item.done && !item.label.includes("optional"))
+    profileStrength = { percent: strength.percent, next: next ? { label: next.label, href: next.href } : null }
     isAlumni = student?.is_alumni === true || user.user_metadata?.alumni === true || user.user_metadata?.portal === "alumni"
     const metaUni = typeof user.user_metadata?.university === "string" ? user.user_metadata.university : ""
     university =
@@ -147,5 +166,6 @@ export const loadAppShellUser = cache(async (requireOnboarding = false): Promise
     university,
     staffRole,
     accessGrants,
+    profileStrength,
   }
 })

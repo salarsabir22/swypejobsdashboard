@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Check } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { googleStartUrl, usesLocalGoogle } from "@/lib/auth-sites"
 import { provisionUniversityAccount } from "@/lib/campus/provision"
@@ -52,25 +52,6 @@ type SignupRole = "student" | "recruiter" | "university"
 type PickedRole = SignupRole | "alumni"
 
 const STAFF_ROLES = IOBM_SELF_STAFF_ROLES
-
-const ROLE_INFO: Record<PickedRole, { label: string; description: string }> = {
-  student: {
-    label: "Student",
-    description: "Browse roles, swipe, apply, and track applications.",
-  },
-  alumni: {
-    label: "Alumni",
-    description: "Find roles for graduates and stay in touch with your campus.",
-  },
-  recruiter: {
-    label: "Employer",
-    description: "Post jobs for free and shortlist candidates. Account review may apply.",
-  },
-  university: {
-    label: "Career office",
-    description: "Approvals, curated jobs, partnerships, and campus reports.",
-  },
-}
 
 export default function SignupPage() {
   const [fullName, setFullName] = useState("")
@@ -264,7 +245,7 @@ export default function SignupPage() {
           Back
         </Button>
         <div className="mb-6">
-          <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Check your inbox</h1>
+          <h1 className="font-display text-[40px] font-bold leading-[1.05] tracking-[-0.035em]">Check your inbox</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">
             We sent a confirmation link to <span className="font-medium text-foreground">{email}</span>
           </p>
@@ -294,59 +275,54 @@ export default function SignupPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Create your account</h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">
-          Free, and it takes under a minute
+        <h1 className="font-display text-[40px] font-bold leading-[1.05] tracking-[-0.035em]">Create your account</h1>
+        <p className="mt-3 text-base text-sj-muted">
+          Already have one?{" "}
+          <Link href="/login" className="font-semibold text-sj-ink underline underline-offset-2">
+            Log in
+          </Link>
         </p>
       </div>
       <div>
-        <Button
-          type="button"
-          variant="ghost"
-          className="-ml-3 mb-3 h-9 rounded-full px-3 text-muted-foreground"
-          asChild
-        >
-          <Link href="/login">
-            <ArrowLeft className="h-4 w-4" />
-            Back to sign in
-          </Link>
-        </Button>
         <div className="mb-5">
-          <p className="mb-2 text-sm font-medium text-foreground">I am joining as…</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {(["student", "alumni", "recruiter"] as PickedRole[]).map((r) => {
-              const { label, description } = ROLE_INFO[r]
-              const active = r === "alumni" ? alumniIntent : role === r && !alumniIntent
+          <div role="radiogroup" aria-label="I want to" className="grid grid-cols-2 gap-2.5">
+            {(
+              [
+                { id: "student", label: "Find a job", description: "Students, graduates and career starters" },
+                { id: "recruiter", label: "Hire talent", description: "Recruiters and hiring managers" },
+              ] as { id: PickedRole; label: string; description: string }[]
+            ).map((option) => {
+              const active = option.id === "recruiter" ? role === "recruiter" : role === "student"
               return (
-                <Button
-                  key={r}
+                <button
+                  key={option.id}
                   type="button"
-                  variant="outline"
-                  aria-pressed={active}
-                  onClick={() => pickRole(r)}
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => pickRole(option.id === "student" && alumniIntent ? "alumni" : option.id)}
                   className={cn(
-                    "relative h-auto whitespace-normal rounded-2xl px-3.5 py-3 text-left",
-                    active
-                      ? "border-2 border-primary bg-secondary hover:bg-secondary"
-                      : "border-border bg-white hover:border-primary/60 hover:bg-secondary"
+                    "flex flex-col gap-1 rounded-[14px] p-4 text-left text-sj-ink transition-colors",
+                    active ? "border-2 border-sj-violet bg-sj-lav-2" : "border border-sj-line-2 bg-white hover:border-sj-ink"
                   )}
                 >
-                  {active ? (
-                    <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                      <Check className="h-3 w-3" aria-hidden />
-                    </span>
-                  ) : null}
-                  <span className="flex flex-col items-start gap-1.5 pr-6">
-                    <span className={cn("text-[13px] font-semibold tracking-[-0.02em]", active ? "text-primary" : "text-foreground")}>
-                      {label}
-                    </span>
-                    <span className="text-[11px] font-normal leading-snug text-muted-foreground">{description}</span>
-                  </span>
-                </Button>
+                  <span className="text-base font-bold">{option.label}</span>
+                  <span className="text-[13px] text-sj-muted">{option.description}</span>
+                </button>
               )
             })}
           </div>
-          <p className={cn("mt-3 text-xs text-muted-foreground", careerOfficeNote && "rounded-xl bg-secondary p-3 text-foreground")}>
+          {role === "student" ? (
+            <label className="mt-3 flex items-center gap-2 text-sm text-sj-ink-2">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[#6D4AFF]"
+                checked={alumniIntent}
+                onChange={(e) => pickRole(e.target.checked ? "alumni" : "student")}
+              />
+              I have already graduated (join as alumni)
+            </label>
+          ) : null}
+          <p className={cn("mt-3 text-sm text-sj-muted", careerOfficeNote && "rounded-xl bg-sj-lav-2 p-3 text-sj-ink")}>
             Career office staff don&apos;t sign up here. Your CDC director sends you an invite, or you sign in with your campus
             account on your university&apos;s page.
           </p>
@@ -368,23 +344,23 @@ export default function SignupPage() {
         <Button
           type="button"
           variant="outline"
-          className="mb-4 h-12 w-full border border-[#14102e]/30 bg-white font-semibold hover:bg-secondary"
+          className="mb-4 h-12 w-full rounded-full text-[15px]"
           onClick={handleGoogleSignup}
           disabled={loading}
           loading={googleLoading}
           loadingText="Connecting…"
         >
           <GoogleIcon />
-          Continue with Google as {ROLE_INFO[alumniIntent ? "alumni" : role].label.toLowerCase()}
+          Continue with Google
         </Button>
 
         <div className="relative mb-4 flex items-center gap-3">
           <Separator className="flex-1" />
-          <span className="text-[12px] text-muted-foreground">or</span>
+          <span className="text-[13px] text-sj-muted">or use email</span>
           <Separator className="flex-1" />
         </div>
 
-        <form onSubmit={handleSignup} noValidate className="space-y-4 [&_input]:h-12 [&_input]:rounded-full [&_input]:border-input [&_input]:bg-white [&_input]:px-5 [&_input]:text-[15px] [&_input]:focus-visible:border-primary [&_input]:focus-visible:ring-2 [&_input]:focus-visible:ring-primary/15 [&_input]:focus-visible:ring-offset-0">
+        <form onSubmit={handleSignup} noValidate className="space-y-4 [&_input]:h-12 [&_input]:rounded-[12px] [&_input]:px-4 [&_input]:text-[15px] [&_label]:text-sm [&_label]:font-semibold">
           <div className="space-y-1.5">
             <Label htmlFor="signup-name">Full name <span className="text-destructive" aria-hidden>*</span></Label>
             <Input
@@ -410,7 +386,7 @@ export default function SignupPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="signup-staff-role">Role at the office</Label>
                 <Select value={staffRole} onValueChange={(value) => setStaffRole(value as (typeof STAFF_ROLES)[number]["id"])}>
-                  <SelectTrigger id="signup-staff-role" className="h-12 px-5">
+                  <SelectTrigger id="signup-staff-role" className="h-12 px-4">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -426,11 +402,11 @@ export default function SignupPage() {
           ) : null}
 
           <div className="space-y-1.5">
-            <Label htmlFor="signup-email">Email address <span className="text-destructive" aria-hidden>*</span></Label>
+            <Label htmlFor="signup-email">{role === "recruiter" ? "Work email" : "Email"} <span className="text-destructive" aria-hidden>*</span></Label>
             <Input
               id="signup-email"
               type="email"
-              placeholder="you@example.com"
+              placeholder={role === "recruiter" ? "name@company.com" : "you@example.com"}
               value={email}
               onChange={(e) => { setEmail(e.target.value); clearFieldError("email") }}
               autoComplete="email"
@@ -499,21 +475,15 @@ export default function SignupPage() {
 
           <Button
             type="submit"
-            className="h-12 w-full text-[15px] font-semibold"
+            className="h-12 w-full rounded-full text-[15px] font-bold"
             loading={loading}
             loadingText="Creating account…"
           >
-            Create account
+            {role === "recruiter" ? "Create employer account" : "Create my profile"}
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-primary transition-colors hover:opacity-80">
-            Sign in
-          </Link>
-        </p>
-        <p className="mt-4 text-center text-[10px] text-muted-foreground">
+        <p className="mt-4 text-[13px] text-sj-muted">
           By signing up you agree to our{" "}
           <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
             Terms

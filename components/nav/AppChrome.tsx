@@ -3,34 +3,24 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeft, UserRound, Users } from "lucide-react"
+import { ChevronsUpDown, LogOut, Menu, MessageSquareText, Plus, UserRound } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { IobmMark } from "@/components/brand/IobmMark"
 import { Logo } from "@/components/brand/Logo"
-import { CoBrand } from "@/components/sso/CoBrand"
 import { CampusSearch } from "@/components/campus/CampusSearch"
 import { AppSidebar } from "@/components/nav/AppSidebar"
 import { AppBottomNav } from "@/components/nav/AppBottomNav"
 import { AppMain } from "@/components/nav/AppMain"
 import { NotificationBell } from "@/components/nav/NotificationBell"
 import { ShareProfileMenuItem } from "@/components/share/ShareButton"
-import { homeHrefFor, roleLabelFor, sidebarSectionsFor } from "@/components/nav/sidebar-sections"
+import { homeHrefFor, roleLabelFor, sidebarSectionsFor, type SidebarSection } from "@/components/nav/sidebar-sections"
 import { profileSharePath } from "@/lib/share/profile-path"
 import { campusStaffCanSearch } from "@/lib/campus/staff-roles"
-import { formatIobmStaffRole, IOBM_UNIVERSITY_NAME } from "@/lib/sso/iobm"
+import { formatIobmStaffRole } from "@/lib/sso/iobm"
 import type { AppShellUser } from "@/lib/nav/app-shell-user"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer"
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,25 +30,41 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-const STORAGE_KEY = "app-sidebar-collapsed"
-const LEGACY_KEY = "cdc-sidebar-collapsed"
+function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return "?"
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase()
+}
+
+/** A small tinted tile with two letters, used for the company and campus cards. */
+function OrgCard({ initials, title, subtitle }: { initials: string; title: string; subtitle: string }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-xl border border-sj-line bg-white p-2.5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-sj-lav text-[13px] font-bold text-sj-violet-deep">
+        {initials}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold text-sj-ink">{title}</span>
+        <span className="block truncate text-xs text-sj-muted">{subtitle}</span>
+      </span>
+    </div>
+  )
+}
 
 export function AppChrome({ user, children }: { user: AppShellUser; children: React.ReactNode }) {
   const pathname = usePathname()
-  const [collapsed, setCollapsed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
   const displayName = user.fullName ?? user.email?.split("@")[0] ?? "User"
-  const initials = displayName.charAt(0).toUpperCase()
-  const iobm = user.role === "university" || user.university === IOBM_UNIVERSITY_NAME
-  const homeHref = homeHrefFor(user.role)
+  const initials = initialsOf(displayName)
+  const homeHref = homeHrefFor(user.role, user.isAlumni)
   const roleLabel = user.role === "university" ? formatIobmStaffRole(user.staffRole) : roleLabelFor(user.role, user.isAlumni)
   const sharePath = user.userId && user.role !== "admin" && user.role !== "university" ? profileSharePath(user.role, user.userId) : null
   const shareTitle = user.shareTitle || user.fullName || (user.role === "recruiter" ? "Company profile" : "Profile")
   const onCampus = pathname === "/campus" || pathname.startsWith("/campus/")
   const showSearch =
-    (user.role === "university" && campusStaffCanSearch(user.staffRole)) ||
-    (user.role === "admin" && onCampus)
+    (user.role === "university" && campusStaffCanSearch(user.staffRole)) || (user.role === "admin" && onCampus)
+
   const sections = useMemo(
     () =>
       sidebarSectionsFor({
@@ -71,6 +77,8 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
       }),
     [user.role, user.isAlumni, user.staffRole, user.accessGrants, user.adminModules, pathname]
   )
+  const mainSections = useMemo(() => sections.filter((s: SidebarSection) => !s.footer), [sections])
+  const footerSections = useMemo(() => sections.filter((s: SidebarSection) => s.footer), [sections])
 
   // Each page gets its own tab title from the sidebar entry it sits under, e.g. "Discover · SwypeJobs".
   useEffect(() => {
@@ -87,216 +95,175 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
     document.title = best ? `${best.label} · SwypeJobs` : "SwypeJobs Dashboard"
   }, [sections, pathname])
 
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_KEY)
-      setCollapsed(stored === "1")
-    } catch {
-      /* ignore */
-    }
-  }, [])
-
-  const toggleCollapsed = () => {
-    setCollapsed((prev) => {
-      const next = !prev
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next ? "1" : "0")
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
-  }
-
   const signOut = async () => {
     const supabase = createClient()
     await supabase.auth.signOut()
     window.location.href = "/login"
   }
 
-  const sidebarTitle =
-    user.role === "university" ? "IoBM CDC" : iobm ? "IoBM" : user.role === "admin" ? "Admin" : "swypejobs"
+  const orgCard =
+    user.role === "recruiter" ? (
+      <OrgCard initials={initialsOf(user.shareTitle || "Company")} title={user.shareTitle || "Your company"} subtitle="Company account" />
+    ) : user.role === "university" ? (
+      <OrgCard
+        initials={initialsOf(user.university || "Campus")}
+        title="Career Development Center"
+        subtitle={user.university || "Your campus"}
+      />
+    ) : null
+
+  const strength = user.role === "student" && !user.isAlumni ? user.profileStrength : null
+  const strengthCard =
+    strength && strength.percent < 100 ? (
+      <Link
+        href={strength.next?.href || "/profile"}
+        onClick={() => setMenuOpen(false)}
+        className="block rounded-xl border border-sj-line bg-sj-sand p-3 transition-colors hover:border-sj-line-2"
+      >
+        <span className="block text-[13px] font-semibold text-sj-ink">Profile {strength.percent}% complete</span>
+        <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-sj-line">
+          <span className="block h-full rounded-full bg-sj-violet" style={{ width: `${strength.percent}%` }} />
+        </span>
+        {strength.next ? (
+          <span className="mt-2 block truncate text-xs text-sj-muted">Next: {strength.next.label.toLowerCase()}</span>
+        ) : null}
+      </Link>
+    ) : null
+
+  const navBody = (onNavigate?: () => void) => (
+    <>
+      {orgCard || user.role === "recruiter" ? (
+        <div className="space-y-3 px-3 pb-2">
+          {orgCard}
+          {user.role === "recruiter" ? (
+            <Button asChild className="h-10 w-full rounded-full">
+              <Link href="/jobs/new" onClick={onNavigate}>
+                <Plus className="h-4 w-4" />
+                Post a job
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {showSearch ? (
+        <div className="px-3 pb-1 pt-1">
+          <CampusSearch />
+        </div>
+      ) : null}
+      <AppSidebar sections={mainSections} onNavigate={onNavigate} />
+    </>
+  )
+
+  const footer = (onNavigate?: () => void) => (
+    <div className="space-y-2 border-t border-sj-line px-1 pb-3 pt-2">
+      {footerSections.length ? <AppSidebar sections={footerSections} compact onNavigate={onNavigate} /> : null}
+      {strengthCard ? <div className="px-3">{strengthCard}</div> : null}
+      <div className="px-3">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-sj-stone"
+              aria-label="Account menu"
+            >
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={user.avatarUrl ?? undefined} alt="" />
+                <AvatarFallback className="bg-sj-ink text-[11px] font-semibold text-white">{initials}</AvatarFallback>
+              </Avatar>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-sj-ink">{displayName}</span>
+                <span className="block truncate text-xs text-sj-muted">{roleLabel}</span>
+              </span>
+              <ChevronsUpDown className="h-4 w-4 shrink-0 text-sj-muted" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-56 rounded-xl p-1.5">
+            <DropdownMenuLabel className="font-normal">
+              <p className="truncate text-sm font-medium">{displayName}</p>
+              <p className="mt-1 truncate text-xs text-muted-foreground">{user.email ?? roleLabel}</p>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {user.role !== "admin" && user.role !== "university" ? (
+              <>
+                <DropdownMenuItem asChild>
+                  <Link href={user.role === "recruiter" ? "/company" : "/profile"} onClick={onNavigate}>
+                    <UserRound />
+                    {user.role === "recruiter" ? "Company profile" : "Profile"}
+                  </Link>
+                </DropdownMenuItem>
+                {sharePath ? <ShareProfileMenuItem path={sharePath} title={shareTitle} /> : null}
+                <DropdownMenuItem asChild>
+                  <Link href="/feedback" onClick={onNavigate}>
+                    <MessageSquareText />
+                    Feedback
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            ) : null}
+            <DropdownMenuItem onSelect={() => void signOut()}>
+              <LogOut />
+              Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  )
 
   return (
-    <div
-      className={cn(
-        "min-h-screen overflow-x-hidden apple-grouped-bg text-foreground selection:bg-primary/20 [--app-sidebar-width:0px]",
-        collapsed ? "lg:[--app-sidebar-width:4.5rem]" : "lg:[--app-sidebar-width:16rem]"
-      )}
-    >
+    <div className="min-h-screen overflow-x-hidden bg-sj-page text-foreground selection:bg-sj-lav [--app-header-height:3.5rem] [--app-sidebar-width:0px] lg:[--app-header-height:0px] lg:[--app-sidebar-width:232px]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-sj-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--app-sidebar-width)] flex-col border-r border-border/80 bg-background/90 backdrop-blur-2xl lg:flex">
-        <div className="flex h-16 items-center gap-2 border-b border-border/80 px-3">
-          <Link
-            href={homeHref}
-            title="Go to home"
-            aria-label="Go to home"
-            className={cn("flex min-w-0 items-center gap-2 rounded-md", collapsed && "mx-auto")}
-          >
-            {collapsed ? (
-              iobm ? (
-                <IobmMark size={32} />
-              ) : (
-                <span className="lp-logo-font text-[20px] font-bold leading-none text-foreground">
-                  s<span className="text-primary">.</span>
-                </span>
-              )
-            ) : iobm ? (
-              <IobmMark size={32} />
-            ) : (
-              <Logo size={22} />
-            )}
-            <span className="sr-only">{sidebarTitle}</span>
-            {collapsed ? null : (
-              <div className="min-w-0">
-                {iobm ? <p className="truncate text-sm font-semibold tracking-tight">{sidebarTitle}</p> : null}
-                <p className="truncate text-[11px] text-muted-foreground">{roleLabel}</p>
-              </div>
-            )}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col border-r border-sj-line bg-white lg:flex">
+        <div className="flex h-16 shrink-0 items-center justify-between px-5">
+          <Link href={homeHref} aria-label="SwypeJobs home" className="rounded-md">
+            <Logo size={22} />
           </Link>
+          <NotificationBell />
         </div>
-        <div className="flex-1 overflow-y-auto">
-          <AppSidebar sections={sections} collapsed={collapsed} />
-        </div>
-        <div className="border-t border-border/80 p-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11 min-h-11 w-full justify-center rounded-xl lg:justify-start"
-            onClick={toggleCollapsed}
-            aria-pressed={collapsed}
-          >
-            <PanelLeft className="h-4 w-4" />
-            {collapsed ? <span className="sr-only">Expand sidebar</span> : <span>Collapse</span>}
-          </Button>
-        </div>
+        <div className="flex-1 overflow-y-auto pb-3">{navBody()}</div>
+        {footer()}
       </aside>
 
-      <header className="fixed inset-x-0 top-0 z-50 h-16 border-b border-border/80 bg-background/75 backdrop-blur-2xl lg:left-[var(--app-sidebar-width)]">
-        <div className="flex h-full items-center gap-2 px-3 sm:px-4">
+      <header className="fixed inset-x-0 top-0 z-50 h-14 border-b border-sj-line bg-white/90 backdrop-blur-xl lg:hidden">
+        <div className="flex h-full items-center gap-1 px-2">
           <Drawer direction="left" handleOnly open={menuOpen} onOpenChange={setMenuOpen}>
             <DrawerTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-11 w-11 min-h-11 min-w-11 rounded-full lg:hidden"
-                aria-label="Open menu"
-              >
+              <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full" aria-label="Open menu">
                 <Menu className="h-5 w-5" />
               </Button>
             </DrawerTrigger>
-            <DrawerContent className="flex h-full max-h-dvh flex-col">
-              <DrawerHeader className="border-b border-border">
-                <DrawerTitle className="flex items-center gap-2">
-                  {iobm ? <IobmMark size={28} /> : <Logo size={22} />}
-                  {sidebarTitle}
+            <DrawerContent className="flex h-full max-h-dvh flex-col bg-white">
+              <DrawerHeader className="px-5 pb-2 text-left">
+                <DrawerTitle>
+                  <Logo size={22} />
                 </DrawerTitle>
-                <DrawerDescription>
+                <DrawerDescription className="sr-only">
                   {displayName} · {roleLabel}
                 </DrawerDescription>
               </DrawerHeader>
-              <div className="flex-1 overflow-y-auto">
-                <AppSidebar sections={sections} onNavigate={() => setMenuOpen(false)} />
-              </div>
-              <DrawerFooter className="border-t border-border">
-                <Button variant="ghost" className="min-h-11 w-full justify-start rounded-xl" onClick={() => void signOut()}>
-                  <LogOut className="h-4 w-4" />
-                  Sign out
-                </Button>
-              </DrawerFooter>
+              <div className="flex-1 overflow-y-auto pb-3">{navBody(() => setMenuOpen(false))}</div>
+              {footer(() => setMenuOpen(false))}
             </DrawerContent>
           </Drawer>
 
-          <Link href={homeHref} title="Go to home" aria-label="Go to home" className="flex min-w-0 items-center rounded-md px-1">
-            {iobm ? (
-              <>
-                <IobmMark size={28} className="sm:hidden" />
-                <CoBrand size={28} className="hidden gap-2 sm:flex" />
-              </>
-            ) : (
-              <Logo size={26} />
-            )}
+          <Link href={homeHref} aria-label="SwypeJobs home" className="flex min-w-0 flex-1 items-center rounded-md px-1">
+            <Logo size={20} />
           </Link>
-
-          <div className="flex min-w-0 flex-1 justify-center px-2">
-            {showSearch ? <CampusSearch /> : null}
-          </div>
-
           <NotificationBell />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-11 w-11 min-h-11 min-w-11 rounded-full p-0"
-                aria-label="Account menu"
-              >
-                <Avatar className="h-8 w-8 ring-1 ring-border">
-                  <AvatarImage src={user.avatarUrl ?? undefined} alt="" />
-                  <AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">{initials}</AvatarFallback>
-                </Avatar>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
-              <DropdownMenuLabel className="font-normal">
-                <p className="truncate text-sm font-medium">{displayName}</p>
-                <p className="mt-1 truncate text-xs text-muted-foreground">{user.email ?? roleLabel}</p>
-                <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">{roleLabel}</p>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {user.role !== "admin" && user.role !== "university" ? (
-                <>
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile">
-                      <UserRound />
-                      Profile
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    {/* "Insights" used to reload Home; it now opens real numbers for each role. */}
-                    <Link href={user.role === "recruiter" ? "/jobs#funnel" : "/matches"}>
-                      <LayoutDashboard />
-                      {user.role === "recruiter" ? "Hiring insights" : "Applications"}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/community">
-                      <Users />
-                      Community
-                    </Link>
-                  </DropdownMenuItem>
-                  {sharePath ? <ShareProfileMenuItem path={sharePath} title={shareTitle} /> : null}
-                  <DropdownMenuItem asChild>
-                    <Link href="/feedback">
-                      <MessageSquareText />
-                      Feedback
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              ) : (
-                <DropdownMenuItem asChild>
-                  <Link href={user.role === "university" ? "/campus/settings" : "/admin"}>
-                    Settings
-                  </Link>
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onSelect={() => void signOut()}>
-                <LogOut />
-                Sign out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </header>
 
-      <main id="main-content" className="min-w-0 pt-16 lg:pl-[var(--app-sidebar-width)]">
+      <main
+        id="main-content"
+        className={cn("min-w-0 pt-[var(--app-header-height)] lg:pl-[var(--app-sidebar-width)]")}
+      >
         <AppMain>{children}</AppMain>
       </main>
       <AppBottomNav role={user.role} />

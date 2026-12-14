@@ -444,7 +444,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
       </div>
 
       <Tabs value={stage} onValueChange={(value) => setStage(value as StageTab)} className="lg:hidden">
-        <div className="sticky top-16 z-10 -mx-4 overflow-x-auto bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="sticky top-[var(--app-header-height,0px)] z-10 -mx-4 overflow-x-auto bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
           <TabsList className="flex h-auto w-max min-w-full gap-1 rounded-xl p-1">
             {([...BOARD_STAGES, "archived"] as const).map((status) => (
               <TabsTrigger

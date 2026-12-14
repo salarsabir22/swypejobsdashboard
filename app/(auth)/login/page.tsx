@@ -133,30 +133,17 @@ export default function LoginPage() {
   }
 
   const inputClass =
-    "h-12 rounded-full border-input bg-white px-5 text-[15px] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 focus-visible:ring-offset-0"
+    "h-12 rounded-[12px] border-sj-line-2 bg-white px-4 text-[15px]"
 
   return (
     <div>
-      <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
-        Welcome back
-      </h1>
-      <p className="mt-2 text-[15px] text-muted-foreground">Sign in to SwypeJobs.</p>
-      <div className="mt-6 grid grid-cols-2 gap-2 text-[13px]">
-        {[
-          { href: "/signup?role=student", label: "Student" },
-          { href: "/signup?role=alumni", label: "Alumni" },
-          { href: "/signup?role=recruiter", label: "Employer" },
-          { href: "/signup?role=university", label: "Career office" },
-        ].map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-full border border-border px-3 py-2 text-center font-medium hover:bg-secondary"
-          >
-            {item.label} signup
-          </Link>
-        ))}
-      </div>
+      <h1 className="font-display text-[40px] font-bold leading-[1.05] tracking-[-0.035em]">Welcome back</h1>
+      <p className="mt-3 text-base text-sj-muted">
+        New here?{" "}
+        <Link href="/signup" className="font-semibold text-sj-ink underline underline-offset-2">
+          Create an account
+        </Link>
+      </p>
 
       {error && (
         <Alert variant="destructive" className="mt-6">
@@ -173,7 +160,7 @@ export default function LoginPage() {
       <Button
         type="button"
         variant="outline"
-        className="mt-8 h-12 w-full border border-[#14102e]/30 bg-white text-[15px] font-semibold text-foreground hover:bg-secondary"
+        className="mt-6 h-12 w-full rounded-full text-[15px]"
         onClick={handleGoogleLogin}
         disabled={loading}
         loading={googleLoading}
@@ -185,13 +172,13 @@ export default function LoginPage() {
 
       <div className="relative my-6 flex items-center gap-3">
         <Separator className="flex-1" />
-        <span className="text-[12px] text-muted-foreground">or</span>
+        <span className="text-[13px] text-sj-muted">or use email</span>
         <Separator className="flex-1" />
       </div>
 
       <form onSubmit={handleLogin} noValidate className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="login-email">Email <span className="text-destructive" aria-hidden>*</span></Label>
+          <Label htmlFor="login-email" className="text-sm font-semibold">Email</Label>
           <Input
             id="login-email"
             type="email"
@@ -208,8 +195,8 @@ export default function LoginPage() {
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="login-password">Password <span className="text-destructive" aria-hidden>*</span></Label>
-            <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">
+            <Label htmlFor="login-password" className="text-sm font-semibold">Password</Label>
+            <Link href="/forgot-password" className="text-[13px] font-medium text-sj-muted underline underline-offset-2 hover:text-sj-ink">
               Forgot password?
             </Link>
           </div>
@@ -240,27 +227,26 @@ export default function LoginPage() {
 
         <Button
           type="submit"
-          className="h-12 w-full text-[15px] font-semibold"
+          className="h-12 w-full rounded-full text-[15px] font-bold"
           loading={loading}
           disabled={success}
           loadingText="Signing in…"
         >
-          Sign in
+          Log in
         </Button>
       </form>
 
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{" "}
-        <Link href="/signup" className="font-semibold text-primary hover:underline">
-          Create one
+      <p className="mt-6 text-sm text-sj-muted">
+        Career center staff join by invite from their director.{" "}
+        <Link href="/signup?role=university" className="font-semibold text-sj-ink underline underline-offset-2">
+          Set up your career center
         </Link>
       </p>
-      <p className="mt-3 text-center text-sm text-muted-foreground">
-        University career office?{" "}
-        <Link href="/signup?role=university" className="font-semibold text-primary hover:underline">
-          Create an account
+      <p className="mt-2 text-sm text-sj-muted">
+        Graduated already?{" "}
+        <Link href="/signup?role=alumni" className="font-semibold text-sj-ink underline underline-offset-2">
+          Join as alumni
         </Link>
-        , then sign in here.
       </p>
     </div>
   )

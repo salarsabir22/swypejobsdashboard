@@ -1,5 +1,12 @@
 import {
   BarChart3,
+  CircleHelp,
+  Home,
+  ListChecks,
+  MessageSquare,
+  Settings,
+  UserRound,
+  UsersRound,
   Bell,
   Briefcase,
   Building2,
@@ -21,7 +28,6 @@ import {
 import { canAccessModule } from "@/lib/admin/modules"
 import { ADMIN_NAV_GROUPS } from "@/lib/admin/nav-groups"
 import { campusNavForRole, type CampusNavItem } from "@/lib/campus/nav"
-import { alumniNavGroups, recruiterNavGroups, studentNavGroups, type NavGroup } from "@/components/nav/app-nav-config"
 import type { UserRole } from "@/types"
 
 export type SidebarLink = {
@@ -38,6 +44,8 @@ export type SidebarItem = SidebarLink & {
 export type SidebarSection = {
   label?: string
   items: SidebarItem[]
+  /** Rendered at the bottom of the sidebar (Help, Settings). */
+  footer?: boolean
 }
 
 const ADMIN_ICONS: Record<string, LucideIcon> = {
@@ -68,20 +76,115 @@ function fromCampus(items: CampusNavItem[]): SidebarItem[] {
   }))
 }
 
-function fromGroups(groups: NavGroup[], lead?: SidebarItem): SidebarSection[] {
-  const sections: SidebarSection[] = []
-  if (lead) sections.push({ items: [lead] })
-  for (const group of groups) {
-    sections.push({
-      label: group.label,
-      items: group.items.map((item) => ({ href: item.href, label: item.label, icon: item.icon })),
-    })
-  }
-  return sections
+/** Job seeker and alumni sidebar (Dec 2026 redesign): six destinations, sub-pages nested under each. */
+function studentSections(isAlumni: boolean): SidebarSection[] {
+  const items: SidebarItem[] = [
+    ...(isAlumni ? [{ href: "/dashboard", label: "Alumni home", icon: Home, exact: true }] : []),
+    {
+      href: "/discover",
+      label: "Discover",
+      icon: Layers,
+      children: [
+        { href: "/discover", label: "Swipe jobs" },
+        { href: "/saved", label: "Saved jobs" },
+        { href: "/feed", label: "Feed" },
+      ],
+    },
+    { href: "/matches", label: "Applications", icon: ListChecks },
+    { href: "/chat", label: "Messages", icon: MessageSquare },
+    { href: "/community", label: "Community", icon: Users },
+    {
+      href: "/career-office",
+      label: "Career center",
+      icon: GraduationCap,
+      children: [
+        { href: "/career-office", label: "Overview" },
+        { href: "/appointments", label: "Advising" },
+        { href: "/announcements", label: "Notices" },
+        { href: "/events", label: "Events" },
+        { href: "/opportunities", label: "Study abroad" },
+        { href: "/internships", label: "Internship credit" },
+        { href: "/calendar", label: "My calendar" },
+        ...(isAlumni ? [{ href: "/mentorship", label: "Mentorship" }] : []),
+      ],
+    },
+    {
+      href: "/profile",
+      label: "Me",
+      icon: UserRound,
+      children: [
+        { href: "/profile", label: "Profile", exact: true },
+        { href: "/resume", label: "CV builder" },
+        ...(isAlumni
+          ? [{ href: "/profile/experience", label: "Employment history" }]
+          : [{ href: "/dashboard", label: "My activity", exact: true }]),
+      ],
+    },
+  ]
+  return [
+    { items },
+    {
+      footer: true,
+      items: [
+        { href: "/profile/details", label: "Settings", icon: Settings },
+        { href: "/help", label: "Help and feedback", icon: CircleHelp },
+      ],
+    },
+  ]
 }
 
-const discover: SidebarItem = { href: "/discover", label: "Discover", icon: Layers }
-const studentHome: SidebarItem = { href: "/dashboard", label: "Home", icon: LayoutDashboard, exact: true }
+/** Employer sidebar (Dec 2026 redesign): four destinations; "+ Post a job" sits above it. */
+function recruiterSections(): SidebarSection[] {
+  return [
+    {
+      items: [
+        {
+          href: "/discover",
+          label: "Candidates",
+          icon: UsersRound,
+          children: [{ href: "/discover", label: "Applicants" }],
+        },
+        {
+          href: "/jobs",
+          label: "Jobs",
+          icon: Briefcase,
+          children: [
+            { href: "/jobs", label: "All jobs", exact: true },
+            { href: "/matches", label: "Pipeline" },
+            { href: "/jobs#funnel", label: "Insights" },
+          ],
+        },
+        {
+          href: "/chat",
+          label: "Messages",
+          icon: MessageSquare,
+          children: [
+            { href: "/chat", label: "Chats" },
+            { href: "/community", label: "Community" },
+            { href: "/feed", label: "Feed" },
+          ],
+        },
+        {
+          href: "/company",
+          label: "Company",
+          icon: Building2,
+          children: [
+            { href: "/company", label: "Company profile" },
+            { href: "/partnerships", label: "Campus partners" },
+            { href: "/events", label: "Campus events" },
+          ],
+        },
+      ],
+    },
+    {
+      footer: true,
+      items: [
+        { href: "/help", label: "Help and feedback", icon: CircleHelp },
+        { href: "/profile", label: "Settings", icon: Settings },
+      ],
+    },
+  ]
+}
 
 export function sidebarSectionsFor(opts: {
   role: UserRole | "admin"
@@ -95,7 +198,11 @@ export function sidebarSectionsFor(opts: {
   const onCampus = pathname === "/campus" || pathname.startsWith("/campus/")
 
   if (role === "university") {
-    return [{ items: fromCampus(campusNavForRole(staffRole, accessGrants)) }]
+    const items = campusNavForRole(staffRole, accessGrants)
+    return [
+      { items: fromCampus(items.filter((item) => !item.footer)) },
+      { footer: true, items: [{ href: "/help", label: "Help and feedback", icon: CircleHelp }, ...fromCampus(items.filter((item) => item.footer))] },
+    ]
   }
 
   if (role === "admin") {
@@ -121,16 +228,16 @@ export function sidebarSectionsFor(opts: {
     return sections
   }
 
-  if (role === "recruiter") return fromGroups(recruiterNavGroups, discover)
-  if (isAlumni) return fromGroups(alumniNavGroups, studentHome)
-  return fromGroups(studentNavGroups, studentHome)
+  if (role === "recruiter") return recruiterSections()
+  return studentSections(Boolean(isAlumni))
 }
 
-export function homeHrefFor(role: UserRole | "admin") {
+export function homeHrefFor(role: UserRole | "admin", isAlumni?: boolean) {
   if (role === "admin") return "/admin"
   if (role === "university") return "/campus"
   if (role === "recruiter") return "/discover"
-  return "/dashboard"
+  // Discover is the job seeker's first screen; alumni land on Alumni home.
+  return isAlumni ? "/dashboard" : "/discover"
 }
 
 export function roleLabelFor(role: UserRole | "admin", isAlumni?: boolean, staffRole?: string | null) {

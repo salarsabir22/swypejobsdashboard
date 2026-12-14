@@ -1,158 +1,20 @@
-import {
-  Bookmark,
-  Briefcase,
-  Building2,
-  Calendar,
-  CalendarDays,
-  CircleHelp,
-  Columns3,
-  FileText,
-  Globe,
-  GraduationCap,
-  Handshake,
-  LayoutDashboard,
-  Layers,
-  MessageCircle,
-  MessageSquareText,
-  Newspaper,
-  User,
-  Users,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react"
+import { Briefcase, Building2, Columns3, Layers, ListChecks, MessageSquare, UserRound, Users, UsersRound, type LucideIcon } from "lucide-react"
 
 export type TabItem = { href: string; label: string; icon: LucideIcon }
-export type MoreLink = { href: string; label: string; icon: LucideIcon }
 
+/** Mobile bottom tabs (Dec 2026 redesign). Career center opens from Me. */
 export const studentTabs: TabItem[] = [
   { href: "/discover", icon: Layers, label: "Discover" },
-  { href: "/feed", icon: Newspaper, label: "Feed" },
-  { href: "/matches", icon: Briefcase, label: "Apps" },
-  { href: "/resume", icon: FileText, label: "Resume" },
-  { href: "/chat", icon: MessageCircle, label: "Chat" },
+  { href: "/matches", icon: ListChecks, label: "Applications" },
+  { href: "/chat", icon: MessageSquare, label: "Messages" },
+  { href: "/community", icon: Users, label: "Community" },
+  { href: "/profile", icon: UserRound, label: "Me" },
 ]
 
 export const recruiterTabs: TabItem[] = [
-  { href: "/discover", icon: Layers, label: "Discover" },
+  { href: "/discover", icon: UsersRound, label: "Candidates" },
   { href: "/jobs", icon: Briefcase, label: "Jobs" },
   { href: "/matches", icon: Columns3, label: "Pipeline" },
-  { href: "/chat", icon: MessageCircle, label: "Chat" },
-]
-
-export const studentMoreLinks: MoreLink[] = [
-  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "/career-office", label: "Career office", icon: Building2 },
-  { href: "/internships", label: "Internships", icon: GraduationCap },
-  { href: "/calendar", label: "My calendar", icon: CalendarDays },
-  { href: "/events", label: "Events", icon: Calendar },
-  { href: "/opportunities", label: "International", icon: Globe },
-  { href: "/appointments", label: "CDC advising", icon: Handshake },
-  { href: "/announcements", label: "Announcements", icon: MessageSquareText },
-  { href: "/community", label: "Community", icon: Users },
-  { href: "/saved", label: "Saved jobs", icon: Bookmark },
-  { href: "/help", label: "Help", icon: CircleHelp },
-  { href: "/feedback", label: "Feedback", icon: MessageSquareText },
-]
-
-export const alumniMoreLinks: MoreLink[] = [
-  { href: "/mentorship", label: "Mentorship", icon: Handshake },
-  { href: "/profile/experience", label: "Employment history", icon: Briefcase },
-  ...studentMoreLinks,
-]
-
-export const recruiterMoreLinks: MoreLink[] = [
-  { href: "/feed", label: "Feed", icon: Newspaper },
-  { href: "/jobs#funnel", label: "Hiring insights", icon: LayoutDashboard },
-  { href: "/community", label: "Community", icon: Users },
-  { href: "/company", label: "Company", icon: User },
-  { href: "/jobs/new", label: "Post a job", icon: Briefcase },
-  { href: "/partnerships", label: "Campus partnerships", icon: Handshake },
-  { href: "/events", label: "Events", icon: Calendar },
-  { href: "/help", label: "Help", icon: CircleHelp },
-  { href: "/feedback", label: "Feedback", icon: MessageSquareText },
-]
-
-export type NavGroup = { label: string; items: MoreLink[] }
-
-export const studentNavGroups: NavGroup[] = [
-  {
-    label: "Career",
-    items: [
-      { href: "/profile", label: "Profile", icon: UserRound },
-      { href: "/matches", label: "Applications", icon: Briefcase },
-      { href: "/resume", label: "Resume", icon: FileText },
-      { href: "/discover", label: "Discover", icon: Layers },
-      { href: "/internships", label: "Internships", icon: GraduationCap },
-      { href: "/saved", label: "Saved jobs", icon: Bookmark },
-    ],
-  },
-  {
-    label: "Campus",
-    items: [
-      { href: "/career-office", label: "Career office", icon: Building2 },
-      { href: "/events", label: "Events", icon: Calendar },
-      { href: "/appointments", label: "CDC advising", icon: Handshake },
-      { href: "/announcements", label: "Announcements", icon: MessageSquareText },
-      { href: "/opportunities", label: "International", icon: Globe },
-    ],
-  },
-  {
-    label: "Community",
-    items: [
-      { href: "/feed", label: "Feed", icon: Newspaper },
-      { href: "/chat", label: "Chat", icon: MessageCircle },
-      { href: "/community", label: "Community", icon: Users },
-      { href: "/help", label: "Help", icon: CircleHelp },
-      { href: "/feedback", label: "Feedback", icon: MessageSquareText },
-    ],
-  },
-]
-
-export const alumniNavGroups: NavGroup[] = [
-  {
-    label: "Career",
-    items: [
-      ...studentNavGroups[0].items,
-      { href: "/profile/experience", label: "Employment history", icon: Briefcase },
-    ],
-  },
-  {
-    label: "Campus",
-    items: [
-      ...studentNavGroups[1].items,
-      { href: "/mentorship", label: "Mentorship", icon: Handshake },
-    ],
-  },
-  studentNavGroups[2],
-]
-
-export const recruiterNavGroups: NavGroup[] = [
-  {
-    label: "Hire",
-    items: [
-      { href: "/jobs", label: "Jobs", icon: Briefcase },
-      { href: "/matches", label: "Pipeline", icon: Columns3 },
-      { href: "/jobs/new", label: "Post a job", icon: Briefcase },
-    ],
-  },
-  {
-    label: "Company",
-    items: [
-      { href: "/company", label: "Company", icon: User },
-      { href: "/profile", label: "Profile", icon: UserRound },
-      { href: "/jobs#funnel", label: "Hiring insights", icon: LayoutDashboard },
-      { href: "/partnerships", label: "Campus partnerships", icon: Handshake },
-    ],
-  },
-  {
-    label: "Community",
-    items: [
-      { href: "/feed", label: "Feed", icon: Newspaper },
-      { href: "/chat", label: "Chat", icon: MessageCircle },
-      { href: "/community", label: "Community", icon: Users },
-      { href: "/events", label: "Events", icon: Calendar },
-      { href: "/help", label: "Help", icon: CircleHelp },
-      { href: "/feedback", label: "Feedback", icon: MessageSquareText },
-    ],
-  },
+  { href: "/chat", icon: MessageSquare, label: "Messages" },
+  { href: "/company", icon: Building2, label: "Company" },
 ]
