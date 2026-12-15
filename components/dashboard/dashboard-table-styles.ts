@@ -7,7 +7,7 @@ export const dashTable = {
 
   /** TableHead - use with `TableRow` using `headerRow` on the header row */
   head: "text-[13px] font-semibold text-sj-muted",
-  headerRow: "border-b border-sj-line bg-sj-page hover:bg-sj-page",
+  headerRow: "border-b border-sj-line bg-[#F8F8F6] hover:bg-[#F8F8F6]",
 
   cell: "text-sj-ink",
   cellMuted: "text-sj-muted",

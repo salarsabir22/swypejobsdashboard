@@ -52,7 +52,7 @@
   --gold:       #d4d4d4;
 
   /* shadcn compat — Clearpath */
-  --background: #F8F8F6;
+  --background: #FFFFFF;
   --foreground: #0E0E10;
   --card: #ffffff;
   --card-foreground: #0E0E10;
@@ -80,7 +80,7 @@
   --sj-faint: #A1A1AA;
   --sj-line: #E7E7E4;
   --sj-line-2: #D4D4CF;
-  --sj-page: #F8F8F6;
+  --sj-page: #FFFFFF;
   --sj-sand: #F7F5F2;
   --sj-stone: #F1F1EE;
   --sj-violet: #6D4AFF;
