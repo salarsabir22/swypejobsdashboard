@@ -470,7 +470,7 @@ export function ProfileDetailsEditor({
       ) : null}
 
       <div className="sticky bottom-20 z-10 flex justify-end lg:bottom-4">
-        <Button type="button" className="h-12 rounded-full px-6" onClick={() => void save()} loading={saving} loadingText="Saving…">
+        <Button type="button" className="h-11 rounded-full px-6" onClick={() => void save()} loading={saving} loadingText="Saving…">
           Save details
         </Button>
       </div>

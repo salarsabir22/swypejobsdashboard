@@ -104,7 +104,7 @@ export function CampusHomeToolbar({
       <CampusFilterPendingBadge pending={pending} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="h-11 rounded-full px-4">
+          <Button variant="outline" className="h-10 rounded-full px-4">
             {triggerLabel}
             <ChevronDown className="h-4 w-4" />
           </Button>
@@ -130,7 +130,7 @@ export function CampusHomeToolbar({
           <Button
             type="button"
             variant={isCustom ? "default" : "outline"}
-            className="h-11 rounded-full px-4"
+            className="h-10 rounded-full px-4"
             aria-label="Custom date range"
           >
             <CalendarRange className="h-4 w-4" strokeWidth={1.75} />
@@ -195,7 +195,7 @@ export function CampusHomeToolbar({
       {canExport ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="h-11 rounded-full px-4">
+            <Button className="h-10 rounded-full px-4">
               Download reports
               <ChevronDown className="h-4 w-4" />
             </Button>

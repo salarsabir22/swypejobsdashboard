@@ -162,7 +162,7 @@ export default async function CommunityPage() {
 
       {!channelTotal ? (
         <Card className="border-dashed border-border bg-muted/20 shadow-none">
-          <CardContent className="flex flex-col items-center justify-center gap-4 py-16 text-center sm:py-20">
+          <CardContent className="flex flex-col items-center justify-center gap-4 py-14 text-center sm:py-16">
             <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-muted/30">
               <MessageCircle className="h-7 w-7 text-muted-foreground" strokeWidth={1.5} />
             </div>

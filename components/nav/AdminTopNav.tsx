@@ -16,7 +16,7 @@ export function AdminTopNav() {
 
   return (
     <header className="sticky top-0 z-50 glass border-b border-black/10">
-      <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div className="max-w-4xl mx-auto px-4 h-12 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-neutral-200 flex items-center justify-center shadow-[0_0_10px_-2px_rgba(255,255,255,0.6)]">
             <Zap className="h-3.5 w-3.5 text-black" strokeWidth={2.5} />

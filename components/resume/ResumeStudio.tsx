@@ -618,7 +618,7 @@ export function ResumeStudio({
                   {ats ? (
                     <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-[15px] font-semibold tracking-[-0.02em]">ATS check</p>
+                        <p className="text-sm font-semibold tracking-[-0.02em]">ATS check</p>
                         <p className="text-[1.6rem] font-semibold tabular-nums tracking-[-0.04em] text-primary">{ats.score}</p>
                       </div>
                       <ul className="space-y-1.5 text-[13px]">
@@ -633,7 +633,7 @@ export function ResumeStudio({
                   ) : null}
 
                   <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-                    <p className="text-[15px] font-semibold tracking-[-0.02em]">Fit to a role</p>
+                    <p className="text-sm font-semibold tracking-[-0.02em]">Fit to a role</p>
                     {targetJobs.length ? (
                       <Field label="Saved or applied role">
                         <Select
@@ -731,7 +731,7 @@ export function ResumeStudio({
                   </Field>
 
                   <section className="space-y-3 rounded-2xl" data-resume-section="basics">
-                    <p className="text-[15px] font-semibold tracking-[-0.02em]">Basics</p>
+                    <p className="text-sm font-semibold tracking-[-0.02em]">Basics</p>
                     <Field label="Full name">
                       <Input value={resume.basics.name} onChange={(e) => patchBasics({ name: e.target.value })} />
                     </Field>
@@ -999,7 +999,7 @@ export function ResumeStudio({
                   />
 
                   <section className="space-y-3 rounded-2xl" data-resume-section="skills">
-                    <p className="text-[15px] font-semibold tracking-[-0.02em]">Skills</p>
+                    <p className="text-sm font-semibold tracking-[-0.02em]">Skills</p>
                     <Input
                       placeholder="Type a skill and press Enter"
                       onKeyDown={(e) => {
@@ -1188,8 +1188,8 @@ export function ResumeStudio({
                 </div>
               </>
             ) : (
-              <div className="rounded-2xl border border-dashed border-border px-6 py-16 text-center xl:col-span-2">
-                <p className="text-[17px] font-semibold tracking-[-0.02em]">No resumes yet</p>
+              <div className="rounded-2xl border border-dashed border-border px-6 py-14 text-center xl:col-span-2">
+                <p className="text-[14px] font-semibold tracking-[-0.02em]">No resumes yet</p>
                 <p className="mx-auto mt-2 max-w-md text-[14px] text-muted-foreground">
                   Start from your profile or open a blank page.
                 </p>
@@ -1315,8 +1315,8 @@ export function ResumeStudio({
                 </div>
               </>
             ) : (
-              <div className="rounded-2xl border border-dashed border-border px-6 py-16 text-center xl:col-span-2">
-                <p className="text-[17px] font-semibold tracking-[-0.02em]">No cover letters yet</p>
+              <div className="rounded-2xl border border-dashed border-border px-6 py-14 text-center xl:col-span-2">
+                <p className="text-[14px] font-semibold tracking-[-0.02em]">No cover letters yet</p>
                 <p className="mx-auto mt-2 max-w-md text-[14px] text-muted-foreground">
                   Generate a first draft from your resume, then tailor it to the company.
                 </p>
@@ -1382,7 +1382,7 @@ function EditorList<T extends { id: string }>({
   return (
     <section className="space-y-3 rounded-2xl" data-resume-section={sectionId}>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[15px] font-semibold tracking-[-0.02em]">{title}</p>
+        <p className="text-sm font-semibold tracking-[-0.02em]">{title}</p>
         <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={onAdd}>
           <Plus className="h-4 w-4" />
           {addLabel}

@@ -1033,7 +1033,7 @@ function ProductDemo({ role }: { role: UserRole | null }) {
    Micro helpers
 ───────────────────────────────────────────── */
 const inputFieldClass =
-  "h-11 rounded-xl border-border px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring/40"
+  "h-10 rounded-xl border-border px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring/40"
 const textareaFieldClass =
   "min-h-[100px] resize-none rounded-xl border-border px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring/40"
 const labelClass = "mb-1.5 block text-sm font-semibold text-sj-ink"
@@ -1953,13 +1953,13 @@ export default function OnboardingPage() {
 
   if (!role) {
     return (
-      <div className="flex min-h-screen flex-col apple-grouped-bg px-6 py-16 text-foreground" role="status" aria-label="Loading onboarding">
+      <div className="flex min-h-screen flex-col apple-grouped-bg px-6 py-14 text-foreground" role="status" aria-label="Loading onboarding">
         <div className="mx-auto w-full max-w-lg space-y-6">
           <Skeleton className="h-3 w-20" />
           <Skeleton className="h-8 w-56 max-w-full" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-12 w-full rounded-full" />
+          <Skeleton className="h-11 w-full rounded-full" />
         </div>
       </div>
     )
@@ -2018,7 +2018,7 @@ export default function OnboardingPage() {
                   <p className="text-[13px] font-medium text-sj-muted">
                     Step {step + 1} of {totalSteps} · {progress}% done
                   </p>
-                  <h1 className="font-display text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-sj-ink sm:text-[34px]">
+                  <h1 className="font-display text-[26px] font-bold leading-[1.1] tracking-[-0.03em] text-sj-ink sm:text-[30px]">
                     {currentStep.title}
                   </h1>
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -2037,7 +2037,7 @@ export default function OnboardingPage() {
                   </div>
                 </div>
               </div>
-              <p className="text-[15px] leading-relaxed text-sj-muted">{currentStep.description}</p>
+              <p className="text-sm leading-relaxed text-sj-muted">{currentStep.description}</p>
               <div className="flex gap-1.5" aria-hidden>
                 {Array.from({ length: totalSteps }, (_, i) => (
                   <div
@@ -2894,7 +2894,7 @@ export default function OnboardingPage() {
                         <Button
                           type="button"
                           variant="secondary"
-                          className="h-11 rounded-xl px-5 font-body text-sm"
+                          className="h-10 rounded-xl px-5 font-body text-sm"
                           onClick={() => {
                             setStep(step - 1)
                             setStepError(null)
@@ -2907,7 +2907,7 @@ export default function OnboardingPage() {
                         <Button
                           type="button"
                           variant="ghost"
-                          className="h-11 rounded-xl px-3 font-body text-sm text-muted-foreground"
+                          className="h-10 rounded-xl px-3 font-body text-sm text-muted-foreground"
                           onClick={() => {
                             setStep(step + 1)
                             setStepError(null)
@@ -2921,7 +2921,7 @@ export default function OnboardingPage() {
                       {step < totalSteps - 1 ? (
                         <Button
                           type="button"
-                          className="h-11 w-full rounded-xl px-8 font-body text-sm font-semibold sm:w-auto"
+                          className="h-10 w-full rounded-xl px-8 font-body text-sm font-semibold sm:w-auto"
                           onClick={() => {
                             if (canProceed()) setStep(step + 1)
                           }}
@@ -2931,7 +2931,7 @@ export default function OnboardingPage() {
                       ) : (
                         <Button
                           type="button"
-                          className="h-11 w-full gap-2 rounded-xl px-8 font-body text-sm font-semibold sm:w-auto"
+                          className="h-10 w-full gap-2 rounded-xl px-8 font-body text-sm font-semibold sm:w-auto"
                           onClick={handleComplete}
                           loading={loading || uploading}
                           loadingText={uploading ? "Uploading…" : "Saving…"}

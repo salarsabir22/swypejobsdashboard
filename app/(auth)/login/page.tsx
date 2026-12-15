@@ -133,11 +133,11 @@ export default function LoginPage() {
   }
 
   const inputClass =
-    "h-12 rounded-[12px] border-sj-line-2 bg-white px-4 text-[15px]"
+    "h-11 rounded-[12px] border-sj-line-2 bg-white px-4 text-sm"
 
   return (
     <div>
-      <h1 className="font-display text-[40px] font-bold leading-[1.05] tracking-[-0.035em]">Welcome back</h1>
+      <h1 className="font-display text-[34px] font-bold leading-[1.05] tracking-[-0.035em]">Welcome back</h1>
       <p className="mt-3 text-base text-sj-muted">
         New here?{" "}
         <Link href="/signup" className="font-semibold text-sj-ink underline underline-offset-2">
@@ -160,7 +160,7 @@ export default function LoginPage() {
       <Button
         type="button"
         variant="outline"
-        className="mt-6 h-12 w-full rounded-full text-[15px]"
+        className="mt-6 h-11 w-full rounded-full text-sm"
         onClick={handleGoogleLogin}
         disabled={loading}
         loading={googleLoading}
@@ -227,7 +227,7 @@ export default function LoginPage() {
 
         <Button
           type="submit"
-          className="h-12 w-full rounded-full text-[15px] font-bold"
+          className="h-11 w-full rounded-full text-sm font-bold"
           loading={loading}
           disabled={success}
           loadingText="Signing in…"

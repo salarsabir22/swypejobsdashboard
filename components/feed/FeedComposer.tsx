@@ -166,7 +166,7 @@ export function FeedComposer({
                 type="button"
                 onClick={() => setOpen(true)}
                 className={cn(
-                  "flex h-12 w-full items-center rounded-full border border-border bg-card px-4 text-left font-body text-sm text-muted-foreground transition-colors",
+                  "flex h-11 w-full items-center rounded-full border border-border bg-card px-4 text-left font-body text-sm text-muted-foreground transition-colors",
                   "hover:bg-muted/50"
                 )}
               >

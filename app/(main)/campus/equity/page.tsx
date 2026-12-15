@@ -25,7 +25,7 @@ export default async function CampusEquityPage({
     >
       {!snapshot.equity.available ? (
         <DashboardPanel title="Consent required">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             Gender, first-generation, international, disability, and need-based aid stay hidden until students (or
             the registrar) share them with consent. Do not upload those fields without a lawful basis.
           </p>

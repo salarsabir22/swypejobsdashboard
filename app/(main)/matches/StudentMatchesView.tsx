@@ -268,7 +268,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
             ]
           })().map((step, i) => (
             <li key={step.label} className="rounded-2xl border border-sj-line bg-white p-4">
-              <span className="font-display text-[28px] font-bold leading-none tabular-nums text-sj-ink">{step.n}</span>
+              <span className="font-display text-[24px] font-bold leading-none tabular-nums text-sj-ink">{step.n}</span>
               <span className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-sj-ink">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sj-stone text-[11px] text-sj-ink-2">
                   {i + 1}

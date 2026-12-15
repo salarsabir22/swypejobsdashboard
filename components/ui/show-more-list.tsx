@@ -30,7 +30,7 @@ export function ShowMoreButton({
       type="button"
       variant="ghost"
       size="sm"
-      className={cn("h-11 w-full gap-1.5 rounded-none text-sm font-medium", className)}
+      className={cn("h-10 w-full gap-1.5 rounded-none text-sm font-medium", className)}
       onClick={onClick}
     >
       Show more

@@ -40,8 +40,8 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
   if (deadlinePassed(deadline)) {
     return (
       <div className="mx-auto max-w-xl space-y-4">
-        <h1 className="font-display text-[26px] sm:text-[28px] font-bold tracking-[-0.02em]">Applications have closed</h1>
-        <p className="text-[15px] text-muted-foreground">
+        <h1 className="font-display text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">Applications have closed</h1>
+        <p className="text-sm text-muted-foreground">
           {company?.company_name || "The employer"} stopped accepting applications for {job.title} on{" "}
           {formatDeadline(deadline)}.
         </p>
@@ -74,8 +74,8 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
       gap === "cv" ? "/resume" : gap === "skills" ? "/profile/details#skills" : gap === "education" ? "/profile/education" : "/profile/details"
     return (
       <div className="mx-auto max-w-xl space-y-4">
-        <h1 className="font-display text-[26px] sm:text-[28px] font-bold tracking-[-0.02em]">Finish your profile to apply</h1>
-        <p className="text-[15px] text-muted-foreground">
+        <h1 className="font-display text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">Finish your profile to apply</h1>
+        <p className="text-sm text-muted-foreground">
           {company?.company_name || "The employer"} sees your profile and CV when you apply to {job.title}. Before you apply:
         </p>
         <ul className="space-y-2">
@@ -83,7 +83,7 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
             <li key={gap}>
               <Link
                 href={`${gapHref(gap)}?next=/jobs/${job.id}/apply`}
-                className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-[15px] font-medium hover:border-primary"
+                className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium hover:border-primary"
               >
                 {APPLY_GAP_LABEL[gap]}
                 <span aria-hidden="true">→</span>
@@ -102,14 +102,14 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
   if (!eligibility.eligible) {
     return (
       <div className="mx-auto max-w-xl space-y-4">
-        <h1 className="font-display text-[26px] sm:text-[28px] font-bold tracking-[-0.02em]">This role isn’t open to your profile</h1>
-        <p className="text-[15px] text-muted-foreground">The employer limited who can apply:</p>
-        <ul className="list-disc space-y-1 pl-5 text-[15px] text-muted-foreground">
+        <h1 className="font-display text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">This role isn’t open to your profile</h1>
+        <p className="text-sm text-muted-foreground">The employer limited who can apply:</p>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           {eligibility.reasons.map((reason) => (
             <li key={reason}>{reason}</li>
           ))}
         </ul>
-        <p className="text-[15px] text-muted-foreground">Update your education on your profile if any of this has changed.</p>
+        <p className="text-sm text-muted-foreground">Update your education on your profile if any of this has changed.</p>
         <Button asChild>
           <Link href="/onboarding">Update education</Link>
         </Button>
@@ -131,8 +131,8 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
     <div className="mx-auto max-w-xl space-y-8">
       <div>
         <p className="text-[14px] text-muted-foreground">{company?.company_name}</p>
-        <h1 className="mt-1 font-display text-[26px] sm:text-[28px] font-bold tracking-[-0.02em]">{job.title}</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+        <h1 className="mt-1 font-display text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">{job.title}</h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {questions.length
             ? "Answer these before your application is sent. Mandatory questions are marked."
             : "Confirm to send your profile to this team."}

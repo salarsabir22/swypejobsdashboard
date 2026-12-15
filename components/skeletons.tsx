@@ -87,13 +87,13 @@ export function ChatThreadSkeleton() {
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col justify-end gap-3 px-4 py-4">
-        <Skeleton className="h-12 w-[70%] rounded-2xl" />
+        <Skeleton className="h-11 w-[70%] rounded-2xl" />
         <Skeleton className="ml-auto h-16 w-[55%] rounded-2xl" />
         <Skeleton className="h-10 w-[45%] rounded-2xl" />
-        <Skeleton className="ml-auto h-12 w-[62%] rounded-2xl" />
+        <Skeleton className="ml-auto h-11 w-[62%] rounded-2xl" />
       </div>
       <div className="border-t border-border p-3">
-        <Skeleton className="h-11 w-full rounded-full" />
+        <Skeleton className="h-10 w-full rounded-full" />
       </div>
     </div>
   )
@@ -273,12 +273,12 @@ export function ChannelChatSkeleton() {
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className={i % 2 ? "ml-auto w-[60%] space-y-2" : "flex gap-2"}>
             {i % 2 ? null : <Skeleton className="h-8 w-8 shrink-0 rounded-full" />}
-            <Skeleton className="h-12 w-full rounded-2xl" />
+            <Skeleton className="h-11 w-full rounded-2xl" />
           </div>
         ))}
       </div>
       <div className="border-t border-border p-3">
-        <Skeleton className="h-11 w-full rounded-full" />
+        <Skeleton className="h-10 w-full rounded-full" />
       </div>
     </div>
   )
@@ -348,10 +348,10 @@ export function AuthFormSkeleton() {
         <Skeleton className="h-4 w-44" />
       </div>
       <div className="mt-8 space-y-4">
-        <Skeleton className="h-12 w-full rounded-full" />
-        <Skeleton className="h-12 w-full rounded-full" />
-        <Skeleton className="h-12 w-full rounded-full" />
-        <Skeleton className="h-12 w-full rounded-full" />
+        <Skeleton className="h-11 w-full rounded-full" />
+        <Skeleton className="h-11 w-full rounded-full" />
+        <Skeleton className="h-11 w-full rounded-full" />
+        <Skeleton className="h-11 w-full rounded-full" />
       </div>
     </div>
   )
@@ -369,7 +369,7 @@ export function FormPageSkeleton() {
         <Skeleton className="h-24 w-full rounded-xl" />
         <Skeleton className="h-24 w-full rounded-xl" />
         <Skeleton className="h-24 w-full rounded-xl" />
-        <Skeleton className="h-11 w-28 rounded-full" />
+        <Skeleton className="h-10 w-28 rounded-full" />
       </div>
     </div>
   )
@@ -377,7 +377,7 @@ export function FormPageSkeleton() {
 
 export function LegalPageSkeleton() {
   return (
-    <main className="min-h-[50vh] bg-white px-5 py-16" role="status" aria-label="Loading">
+    <main className="min-h-[50vh] bg-white px-5 py-14" role="status" aria-label="Loading">
       <div className="mx-auto max-w-xl space-y-4">
         <Skeleton className="h-8 w-28 bg-black/10" />
         <Skeleton className="h-4 w-full bg-black/10" />
@@ -395,11 +395,11 @@ export function WaitlistPageSkeleton() {
         <Skeleton className="h-5 w-24 bg-white/15" />
         <Skeleton className="h-4 w-16 bg-white/10" />
       </div>
-      <div className="flex flex-1 items-center justify-center px-5 py-16">
+      <div className="flex flex-1 items-center justify-center px-5 py-14">
         <div className="w-full max-w-lg space-y-4 rounded-2xl border border-white/10 bg-white/[0.06] p-10">
           <Skeleton className="mx-auto h-6 w-28 bg-white/15" />
           <Skeleton className="mx-auto h-4 w-64 max-w-full bg-white/10" />
-          <Skeleton className="mx-auto h-11 w-32 rounded-full bg-white/15" />
+          <Skeleton className="mx-auto h-10 w-32 rounded-full bg-white/15" />
         </div>
       </div>
     </div>
@@ -418,13 +418,13 @@ export function LandingPageSkeleton() {
         </div>
         <Skeleton className="h-10 w-24 rounded-full bg-black/10" />
       </div>
-      <div className="mx-auto max-w-3xl space-y-6 px-5 py-24 text-center">
+      <div className="mx-auto max-w-3xl space-y-6 px-5 py-20 text-center">
         <Skeleton className="mx-auto h-6 w-40 rounded-full bg-black/10" />
-        <Skeleton className="mx-auto h-12 w-full max-w-lg bg-black/10" />
+        <Skeleton className="mx-auto h-11 w-full max-w-lg bg-black/10" />
         <Skeleton className="mx-auto h-6 w-80 max-w-full bg-black/10" />
         <div className="flex justify-center gap-3">
-          <Skeleton className="h-12 w-36 rounded-full bg-black/10" />
-          <Skeleton className="h-12 w-36 rounded-full bg-black/10" />
+          <Skeleton className="h-11 w-36 rounded-full bg-black/10" />
+          <Skeleton className="h-11 w-36 rounded-full bg-black/10" />
         </div>
       </div>
       <div className="mx-auto grid max-w-5xl gap-4 px-5 pb-16 sm:grid-cols-3">

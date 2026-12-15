@@ -61,7 +61,7 @@ export function StudentJobDetailView({
           </Link>
         </Button>
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-sj-ink sm:text-[32px]">{job.title}</h1>
+          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-sj-ink sm:text-[28px]">{job.title}</h1>
           {company?.company_name ? (
             <p className="font-body text-sm text-muted-foreground">
               <Link href={`/company/${job.recruiter_id}`} className="font-semibold text-sj-ink underline-offset-4 hover:underline">

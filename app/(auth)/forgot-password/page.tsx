@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
       <div>
         <div className="mb-6">
           <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Check your inbox</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             We sent a reset link to <span className="font-medium text-foreground">{email}</span>
           </p>
         </div>
@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
           <Button
             type="button"
             variant="outline"
-            className="mb-4 h-12 w-full border border-[#0E0E10]/30 bg-white font-semibold hover:bg-secondary"
+            className="mb-4 h-11 w-full border border-[#0E0E10]/30 bg-white font-semibold hover:bg-secondary"
             onClick={() => sendReset(true)}
             disabled={resent}
             loading={resending}
@@ -126,7 +126,7 @@ export default function ForgotPasswordPage() {
     <div>
       <div className="mb-6">
         <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Reset password</h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">We&apos;ll email you a secure link</p>
+        <p className="mt-2 text-sm text-muted-foreground">We&apos;ll email you a secure link</p>
       </div>
       <div>
         {error && (
@@ -162,7 +162,7 @@ export default function ForgotPasswordPage() {
 
           <Button
             type="submit"
-            className="h-12 w-full text-[15px] font-semibold"
+            className="h-11 w-full text-sm font-semibold"
             loading={loading}
             loadingText="Sending…"
           >

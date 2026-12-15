@@ -92,8 +92,8 @@ export default function NotificationsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-sj-ink sm:text-[28px]">Notifications</h1>
-          <p className="mt-1 text-[15px] text-sj-muted">
+          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-sj-ink sm:text-[24px]">Notifications</h1>
+          <p className="mt-1 text-sm text-sj-muted">
             {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
             {chatUnreadCount > 0 ? ` · ${chatUnreadCount} unread chat message${chatUnreadCount > 1 ? "s" : ""}` : ""}
           </p>

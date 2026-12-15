@@ -133,7 +133,7 @@ export function CampusSearch() {
         type="button"
         variant="outline"
         onClick={() => setOpen(true)}
-        className="h-11 min-h-11 w-full max-w-md justify-start rounded-full px-4 text-muted-foreground"
+        className="h-10 min-h-11 w-full max-w-md justify-start rounded-full px-4 text-muted-foreground"
         aria-label="Search jobs, students, alumni, and employers"
       >
         <Search className="h-4 w-4" />

@@ -43,7 +43,7 @@ export function CampusHomeKpi({
           </span>
         ) : null}
       </span>
-      <span className="mt-3 font-display text-[34px] font-bold leading-none tracking-[-0.02em] tabular-nums text-sj-ink">
+      <span className="mt-3 font-display text-[30px] font-bold leading-none tracking-[-0.02em] tabular-nums text-sj-ink">
         {value}
       </span>
       {detail ? <span className="mt-auto pt-3 text-[13px] leading-snug text-sj-muted">{detail}</span> : null}

@@ -169,7 +169,7 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
           onChange={(e) => setNewMessage(e.target.value)}
           placeholder="Write a message"
           disabled={sending}
-          className="h-11 flex-1 rounded-full px-4"
+          className="h-10 flex-1 rounded-full px-4"
         />
         <Button
           type="submit"

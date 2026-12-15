@@ -132,7 +132,7 @@ function FeedIdentityCard({
             <AvatarImage src={currentUser.avatarUrl || undefined} alt="" />
             <AvatarFallback className="text-sm">{getInitials(currentUser.fullName)}</AvatarFallback>
           </Avatar>
-          <p className="mt-2.5 truncate font-heading text-[15px] font-semibold leading-tight tracking-tight hover:underline">
+          <p className="mt-2.5 truncate font-heading text-sm font-semibold leading-tight tracking-tight hover:underline">
             {currentUser.fullName}
           </p>
           <p className="mt-1 line-clamp-2 font-body text-xs leading-snug text-muted-foreground">{headline}</p>

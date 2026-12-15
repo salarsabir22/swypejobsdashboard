@@ -159,7 +159,7 @@ export function JobCard({
             <span className="rounded-full bg-sj-red-bg px-2.5 py-0.5 text-xs font-semibold text-sj-red">Closing soon</span>
           ) : null}
         </div>
-        <h2 className="font-display text-[24px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[28px]">{job.title}</h2>
+        <h2 className="font-display text-[20px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[24px]">{job.title}</h2>
         <p className="mt-1.5 text-sm text-sj-muted">
           {typeLabel} · posted {formatRelativeTime(job.created_at)}
         </p>
@@ -187,7 +187,7 @@ export function JobCard({
         </div>
       ) : null}
 
-      <p className="line-clamp-3 min-h-0 text-[15px] leading-relaxed text-sj-ink-2 sm:line-clamp-4">
+      <p className="line-clamp-3 min-h-0 text-sm leading-relaxed text-sj-ink-2 sm:line-clamp-4">
         {job.description || "Open the listing for the full brief."}
       </p>
 

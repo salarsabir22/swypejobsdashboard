@@ -416,7 +416,7 @@ function DiscoverSearchBar({
       <Command
         shouldFilter={false}
         label={field.label}
-        className="h-11 overflow-hidden rounded-full border border-input bg-white"
+        className="h-10 overflow-hidden rounded-full border border-input bg-white"
       >
         <CommandInput
           value={draft}
@@ -425,7 +425,7 @@ function DiscoverSearchBar({
           onBlur={() => setFocused(false)}
           aria-label={field.label}
           placeholder={showHint ? "" : field.placeholder || "Search"}
-          className="h-11 py-0"
+          className="h-10 py-0"
         />
       </Command>
       {showHint ? (
@@ -475,7 +475,7 @@ function FiltersFab({
         <Button
           type="button"
           size="sm"
-          className="pointer-events-auto h-11 min-w-11 rounded-full px-4 shadow-[0_10px_28px_-12px_rgba(90,72,255,0.55)] transition-transform hover:scale-[1.04] active:scale-[0.97]"
+          className="pointer-events-auto h-10 min-w-11 rounded-full px-4 shadow-[0_10px_28px_-12px_rgba(90,72,255,0.55)] transition-transform hover:scale-[1.04] active:scale-[0.97]"
           onClick={onOpen}
           aria-label={count ? `Open filters, ${count} active` : "Open filters"}
         >

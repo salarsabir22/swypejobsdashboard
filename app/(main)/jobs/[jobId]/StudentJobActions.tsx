@@ -95,9 +95,9 @@ export function StudentJobActions({
       <div className="space-y-4" role="status" aria-label="Loading your status">
         <Skeleton className="h-4 w-48" />
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
-          <Skeleton className="h-12 flex-1 rounded-xl" />
-          <Skeleton className="h-12 flex-1 rounded-xl" />
-          <Skeleton className="h-12 flex-1 rounded-xl" />
+          <Skeleton className="h-11 flex-1 rounded-xl" />
+          <Skeleton className="h-11 flex-1 rounded-xl" />
+          <Skeleton className="h-11 flex-1 rounded-xl" />
         </div>
       </div>
     )
@@ -217,7 +217,7 @@ export function StudentJobActions({
         <Button
           type="button"
           variant="action"
-          className="h-12 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
+          className="h-11 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
           disabled={busy}
           loading={pendingAction === "left"}
           loadingText="Passing…"
@@ -229,7 +229,7 @@ export function StudentJobActions({
         <Button
           type="button"
           variant="action"
-          className="h-12 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
+          className="h-11 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
           disabled={busy}
           loading={pendingAction === "saved"}
           loadingText="Saving…"
@@ -241,7 +241,7 @@ export function StudentJobActions({
         <Button
           type="button"
           variant="action"
-          className="h-12 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
+          className="h-11 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
           disabled={busy}
           loading={pendingAction === "right"}
           loadingText="Applying…"

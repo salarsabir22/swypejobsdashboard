@@ -212,7 +212,7 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
   )
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-sj-page text-foreground selection:bg-sj-lav [--app-header-height:3.5rem] [--app-sidebar-width:0px] lg:[--app-header-height:0px] lg:[--app-sidebar-width:232px]">
+    <div className="min-h-screen overflow-x-hidden bg-sj-page text-foreground selection:bg-sj-lav [--app-header-height:3rem] [--app-sidebar-width:0px] lg:[--app-header-height:0px] lg:[--app-sidebar-width:216px]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-sj-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
@@ -220,10 +220,10 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col border-r border-sj-line bg-white lg:flex">
-        <div className="flex h-16 shrink-0 items-center justify-between px-5">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[216px] flex-col border-r border-sj-line bg-white lg:flex">
+        <div className="flex h-14 shrink-0 items-center justify-between px-4">
           <Link href={homeHref} aria-label="SwypeJobs home" className="rounded-md">
-            <Logo size={22} />
+            <Logo size={20} />
           </Link>
           <NotificationBell />
         </div>
@@ -231,11 +231,11 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
         {footer()}
       </aside>
 
-      <header className="fixed inset-x-0 top-0 z-50 h-14 border-b border-sj-line bg-white/90 backdrop-blur-xl lg:hidden">
+      <header className="fixed inset-x-0 top-0 z-50 h-12 border-b border-sj-line bg-white/90 backdrop-blur-xl lg:hidden">
         <div className="flex h-full items-center gap-1 px-2">
           <Drawer direction="left" handleOnly open={menuOpen} onOpenChange={setMenuOpen}>
             <DrawerTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full" aria-label="Open menu">
+              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full" aria-label="Open menu">
                 <Menu className="h-5 w-5" />
               </Button>
             </DrawerTrigger>

@@ -95,7 +95,7 @@ export default function ResetPasswordPage() {
           <Skeleton className="mx-auto h-7 w-48" />
           <Skeleton className="h-10 w-full rounded-xl" />
           <Skeleton className="h-10 w-full rounded-xl" />
-          <Skeleton className="h-11 w-full rounded-full" />
+          <Skeleton className="h-10 w-full rounded-full" />
         </div>
       </div>
     )
@@ -106,7 +106,7 @@ export default function ResetPasswordPage() {
       <div>
         <div className="mb-6">
           <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Link expired or invalid</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             Reset links last <span className="font-medium text-foreground">1 hour</span> and work once.
           </p>
         </div>
@@ -128,7 +128,7 @@ export default function ResetPasswordPage() {
       <div>
         <div className="mb-6">
           <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Password updated</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">You&apos;re all set. Redirecting to sign in…</p>
+          <p className="mt-2 text-sm text-muted-foreground">You&apos;re all set. Redirecting to sign in…</p>
         </div>
         <div>
           <div className="flex items-center justify-center gap-2 text-muted-foreground">
@@ -144,7 +144,7 @@ export default function ResetPasswordPage() {
     <div>
       <div className="mb-6">
         <h1 className="text-[clamp(2rem,4vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">New password</h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">Choose something strong you haven&apos;t used before</p>
+        <p className="mt-2 text-sm text-muted-foreground">Choose something strong you haven&apos;t used before</p>
       </div>
       <div>
         {error && (
@@ -153,7 +153,7 @@ export default function ResetPasswordPage() {
           </Alert>
         )}
 
-        <form onSubmit={handleReset} noValidate className="space-y-4 [&_input]:h-12 [&_input]:rounded-full [&_input]:bg-white [&_input]:px-5 [&_input]:text-[15px]">
+        <form onSubmit={handleReset} noValidate className="space-y-4 [&_input]:h-11 [&_input]:rounded-full [&_input]:bg-white [&_input]:px-5 [&_input]:text-sm">
           <div className="space-y-1.5">
             <Label htmlFor="reset-password">New password</Label>
             <div className="relative">
@@ -272,7 +272,7 @@ export default function ResetPasswordPage() {
 
           <Button
             type="submit"
-            className="h-12 w-full text-[15px] font-semibold"
+            className="h-11 w-full text-sm font-semibold"
             loading={loading}
             loadingText="Updating…"
             disabled={password !== confirm || password.length < PASSWORD_MIN_LENGTH}

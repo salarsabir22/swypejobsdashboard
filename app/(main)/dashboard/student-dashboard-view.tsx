@@ -189,7 +189,7 @@ export async function StudentDashboardView({
     <div className="space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">
-          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] sm:text-[28px]">
+          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] sm:text-[24px]">
             {greeting(firstName)}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">

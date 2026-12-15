@@ -23,7 +23,7 @@ export default async function IobmPortalLoginPage({
   return (
     <div className="w-full max-w-[400px] rounded-2xl border border-[#111111]/10 bg-white px-7 py-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
       <CoBrand size={32} priority className="justify-center" />
-      <h1 className="mt-5 text-[24px] font-normal leading-8 tracking-[-0.02em] text-[#111111]">Sign in</h1>
+      <h1 className="mt-5 text-[20px] font-normal leading-8 tracking-[-0.02em] text-[#111111]">Sign in</h1>
       <p className="mt-1 text-[14px] leading-5 text-[#5C6370]">{copy.kicker}</p>
       <p className="mt-3 text-[13px] leading-5 text-[#5C6370]">{copy.body}</p>
 

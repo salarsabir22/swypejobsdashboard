@@ -12,14 +12,14 @@ function JobCard() {
           <span className="text-[13px] text-sj-muted">Verified employer</span>
         </span>
       </div>
-      <p className="mt-3.5 font-display text-[26px] font-bold leading-[1.1] tracking-[-0.03em]">Junior Software Engineer</p>
+      <p className="mt-3.5 font-display text-[22px] font-bold leading-[1.1] tracking-[-0.03em]">Junior Software Engineer</p>
       <div className="mt-3.5 flex justify-between text-sm">
         <span className="text-sj-muted">Pay</span>
         <span className="font-semibold">PKR 110–140k / month</span>
       </div>
       <div className="mt-3.5 flex gap-2">
-        <span className="flex h-11 flex-1 items-center justify-center rounded-full border border-sj-line-2 font-semibold">Pass</span>
-        <span className="flex h-11 flex-1 items-center justify-center rounded-full bg-sj-violet font-bold text-white">Apply</span>
+        <span className="flex h-10 flex-1 items-center justify-center rounded-full border border-sj-line-2 font-semibold">Pass</span>
+        <span className="flex h-10 flex-1 items-center justify-center rounded-full bg-sj-violet font-bold text-white">Apply</span>
       </div>
     </div>
   )
@@ -42,7 +42,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         className="relative m-4 hidden flex-[1_1_560px] flex-col justify-between overflow-hidden rounded-[28px] bg-[linear-gradient(160deg,#6D4AFF_0%,#4B2BD9_100%)] p-14 text-white lg:flex"
       >
         <div className="pointer-events-none absolute -right-[140px] -top-[140px] h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.18)_0%,rgba(255,255,255,0)_70%)]" />
-        <p className="relative max-w-[460px] font-display text-[44px] font-bold leading-[1.05] tracking-[-0.035em]">
+        <p className="relative max-w-[460px] font-display text-[38px] font-bold leading-[1.05] tracking-[-0.035em]">
           Your first job. No connections needed.
         </p>
         <JobCard />

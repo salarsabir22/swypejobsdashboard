@@ -63,7 +63,7 @@ export function CandidateCard({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">{profile.full_name}</h2>
+          <h2 className="truncate font-display text-[18px] font-bold leading-tight tracking-[-0.02em]">{profile.full_name}</h2>
           {school ? <p className="truncate text-[13px] text-sj-muted">{school}</p> : null}
         </div>
         {asked.length ? (
@@ -117,7 +117,7 @@ export function CandidateCard({
       {profile.bio ? (
         <div className="min-h-0">
           <p className="text-[13px] font-semibold text-sj-muted">About</p>
-          <p className="mt-1 line-clamp-3 text-[15px] leading-relaxed text-sj-ink-2 lg:line-clamp-4">{profile.bio}</p>
+          <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-sj-ink-2 lg:line-clamp-4">{profile.bio}</p>
         </div>
       ) : null}
 

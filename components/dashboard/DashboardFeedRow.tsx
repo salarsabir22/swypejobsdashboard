@@ -27,7 +27,7 @@ export function DashboardFeedRow({
         <AvatarFallback className="text-xs">{getInitials(title)}</AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-heading text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</p>
+        <p className="truncate font-heading text-sm font-semibold tracking-[-0.01em] text-foreground">{title}</p>
         {subtitle ? <p className="truncate text-[13px] text-muted-foreground">{subtitle}</p> : null}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">

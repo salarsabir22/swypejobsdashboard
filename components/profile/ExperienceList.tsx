@@ -99,7 +99,7 @@ export function ExperienceList({
                 value={entry.kind}
                 onValueChange={(value) => patch(entry.id, { kind: value as WorkKind })}
               >
-                <SelectTrigger className="h-11 rounded-xl">
+                <SelectTrigger className="h-10 rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

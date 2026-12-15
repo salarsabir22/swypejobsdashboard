@@ -390,7 +390,7 @@ export function RecruiterDiscoverView({
           title="Shortlist candidates"
           description="Discover is tied to an open job so a shortlist actually maps to a role."
         />
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-16 text-center">
+        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-14 text-center">
           <p className="font-heading text-xl font-semibold">Post a role first</p>
           <p className="mt-2 max-w-sm font-body text-sm text-muted-foreground">
             Once a listing is live, candidates show up here for that job.
@@ -507,7 +507,7 @@ export function RecruiterDiscoverView({
         }
       />
       <div className="flex items-center justify-between gap-3 lg:hidden">
-        <h1 className="min-w-0 truncate font-display text-[22px] font-bold tracking-[-0.02em] lg:text-[28px]">Candidates</h1>
+        <h1 className="min-w-0 truncate font-display text-[18px] font-bold tracking-[-0.02em] lg:text-[24px]">Candidates</h1>
         <Button
           type="button"
           variant="ghost"
@@ -553,7 +553,7 @@ export function RecruiterDiscoverView({
     return (
       <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto lg:h-auto lg:overflow-visible">
         {emptyChrome}
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-16 text-center">
+        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-14 text-center">
           <p className="font-heading text-xl font-semibold">
             {allCandidates.length === 0 ? "That’s everyone for this role" : "Nothing matches these filters"}
           </p>
@@ -655,7 +655,7 @@ export function RecruiterDiscoverView({
                 onClick={() => void handleUndo()}
                 disabled={swiping || !lastSwipe || lastSwipe.jobId !== selectedJobId}
                 loading={pendingAction === "undo"}
-                className="h-12 w-12 shrink-0 rounded-full [&_svg]:size-5"
+                className="h-11 w-11 shrink-0 rounded-full [&_svg]:size-[18px]"
                 aria-label="Undo last swipe"
                 title="Undo (Z)"
               >
@@ -667,7 +667,7 @@ export function RecruiterDiscoverView({
                 onClick={() => void handleSwipe("left")}
                 disabled={swiping}
                 loading={pendingAction === "left"}
-                className="h-12 min-w-[7.5rem] flex-1 rounded-full text-[15px] font-semibold sm:max-w-[10rem]"
+                className="h-11 min-w-[7.5rem] flex-1 rounded-full text-sm font-semibold sm:max-w-[10rem]"
                 aria-label="Not a fit"
               >
                 <X className="h-4 w-4" strokeWidth={2} />
@@ -679,7 +679,7 @@ export function RecruiterDiscoverView({
                 onClick={() => void handleSwipe("right")}
                 disabled={swiping}
                 loading={pendingAction === "right"}
-                className="h-12 min-w-[9rem] flex-[1.4] rounded-full text-[15px] font-bold sm:max-w-[16rem]"
+                className="h-11 min-w-[9rem] flex-[1.4] rounded-full text-sm font-bold sm:max-w-[16rem]"
                 aria-label="Shortlist"
               >
                 <Star className="h-4 w-4" fill="currentColor" strokeWidth={1.5} />

@@ -29,11 +29,11 @@ export function DashboardFocusBanner({
           <h2 className="font-display text-[clamp(1.7rem,3.2vw,2.4rem)] font-bold leading-[1.05] tracking-[-0.03em] text-white">
             {title}
           </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/80">{description}</p>
+          <p className="mt-3 text-sm leading-relaxed text-white/80">{description}</p>
         </div>
         <Button
           asChild
-          className="h-12 shrink-0 rounded-full bg-white px-6 text-[15px] font-semibold text-sj-ink hover:bg-sj-lav"
+          className="h-11 shrink-0 rounded-full bg-white px-6 text-sm font-semibold text-sj-ink hover:bg-sj-lav"
         >
           <Link href={href}>
             {cta}

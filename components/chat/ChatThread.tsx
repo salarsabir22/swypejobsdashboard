@@ -815,7 +815,7 @@ export function ChatThread({
                 maxRows={5}
                 placeholder={pendingFiles.length ? "Add a caption…" : "Message"}
                 aria-label={pendingFiles.length ? "Caption" : "Message"}
-                className="max-h-36 min-h-[42px] flex-1 resize-none bg-transparent py-2.5 font-body text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+                className="max-h-36 min-h-[42px] flex-1 resize-none bg-transparent py-2.5 font-body text-sm text-foreground outline-none placeholder:text-muted-foreground"
               />
             </div>
             {canSend ? (

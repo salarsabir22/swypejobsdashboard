@@ -99,7 +99,7 @@ export function AdminNavMobileLinks({
       <Link
         href="/campus"
         onClick={onNavigate}
-        className="flex min-h-11 items-center rounded-xl px-3 text-[15px] font-medium text-foreground/80 hover:bg-secondary/70"
+        className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground/80 hover:bg-secondary/70"
       >
         Campus
       </Link>

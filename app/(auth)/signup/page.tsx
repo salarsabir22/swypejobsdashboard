@@ -245,8 +245,8 @@ export default function SignupPage() {
           Back
         </Button>
         <div className="mb-6">
-          <h1 className="font-display text-[40px] font-bold leading-[1.05] tracking-[-0.035em]">Check your inbox</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">
+          <h1 className="font-display text-[34px] font-bold leading-[1.05] tracking-[-0.035em]">Check your inbox</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             We sent a confirmation link to <span className="font-medium text-foreground">{email}</span>
           </p>
         </div>
@@ -275,7 +275,7 @@ export default function SignupPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="font-display text-[40px] font-bold leading-[1.05] tracking-[-0.035em]">Create your account</h1>
+        <h1 className="font-display text-[34px] font-bold leading-[1.05] tracking-[-0.035em]">Create your account</h1>
         <p className="mt-3 text-base text-sj-muted">
           Already have one?{" "}
           <Link href="/login" className="font-semibold text-sj-ink underline underline-offset-2">
@@ -344,7 +344,7 @@ export default function SignupPage() {
         <Button
           type="button"
           variant="outline"
-          className="mb-4 h-12 w-full rounded-full text-[15px]"
+          className="mb-4 h-11 w-full rounded-full text-sm"
           onClick={handleGoogleSignup}
           disabled={loading}
           loading={googleLoading}
@@ -360,7 +360,7 @@ export default function SignupPage() {
           <Separator className="flex-1" />
         </div>
 
-        <form onSubmit={handleSignup} noValidate className="space-y-4 [&_input]:h-12 [&_input]:rounded-[12px] [&_input]:px-4 [&_input]:text-[15px] [&_label]:text-sm [&_label]:font-semibold">
+        <form onSubmit={handleSignup} noValidate className="space-y-4 [&_input]:h-11 [&_input]:rounded-[12px] [&_input]:px-4 [&_input]:text-sm [&_label]:text-sm [&_label]:font-semibold">
           <div className="space-y-1.5">
             <Label htmlFor="signup-name">Full name <span className="text-destructive" aria-hidden>*</span></Label>
             <Input
@@ -386,7 +386,7 @@ export default function SignupPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="signup-staff-role">Role at the office</Label>
                 <Select value={staffRole} onValueChange={(value) => setStaffRole(value as (typeof STAFF_ROLES)[number]["id"])}>
-                  <SelectTrigger id="signup-staff-role" className="h-12 px-4">
+                  <SelectTrigger id="signup-staff-role" className="h-11 px-4">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -475,7 +475,7 @@ export default function SignupPage() {
 
           <Button
             type="submit"
-            className="h-12 w-full rounded-full text-[15px] font-bold"
+            className="h-11 w-full rounded-full text-sm font-bold"
             loading={loading}
             loadingText="Creating account…"
           >

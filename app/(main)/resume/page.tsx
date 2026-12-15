@@ -78,10 +78,10 @@ export default async function ResumePage({
     <div className="mx-auto max-w-[1400px] space-y-5">
       <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
+          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground sm:text-[24px]">
             CV builder
           </h1>
-          <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-sj-muted">
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-sj-muted">
             Built from your profile. Edit once, keep versions for different roles, and attach one when you apply.
           </p>
         </div>

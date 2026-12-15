@@ -43,7 +43,7 @@ function isOutOfRange(date: Date, min?: string, max?: string) {
 }
 
 const triggerClass =
-  "h-[42px] w-full min-w-0 justify-start rounded-[10px] border-input bg-white px-3 text-left font-normal text-foreground shadow-none hover:bg-white hover:text-foreground"
+  "h-[38px] w-full min-w-0 justify-start rounded-[10px] border-input bg-white px-3 text-left font-normal text-foreground shadow-none hover:bg-white hover:text-foreground"
 
 export function DatePicker({
   id,

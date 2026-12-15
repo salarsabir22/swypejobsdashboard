@@ -23,7 +23,7 @@ export function DashboardEmptyState({
         <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden />
       </div>
       <h3 className="mt-4 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">{title}</h3>
-      <p className="mt-1.5 max-w-md text-[15px] leading-relaxed text-sj-muted">{description}</p>
+      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-sj-muted">{description}</p>
       {(primaryAction || secondaryAction) && (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           {primaryAction ? (

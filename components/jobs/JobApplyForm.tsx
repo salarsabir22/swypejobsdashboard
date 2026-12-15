@@ -270,7 +270,7 @@ export function JobApplyForm({
         </div>
       ))}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" loading={busy} loadingText="Submitting…" className="h-12 px-6">
+        <Button type="submit" loading={busy} loadingText="Submitting…" className="h-11 px-6">
           Submit application
         </Button>
         <Button type="button" variant="ghost" asChild>

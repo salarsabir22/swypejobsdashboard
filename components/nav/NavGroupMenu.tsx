@@ -54,7 +54,7 @@ export function NavGroupMenu({
           className={cn(
             "relative gap-1",
             variant === "drawer"
-              ? "h-11 w-full min-h-11 justify-between rounded-xl px-3 text-[15px] font-medium"
+              ? "h-10 w-full min-h-11 justify-between rounded-xl px-3 text-sm font-medium"
               : "h-8 rounded-full px-3 text-[13px] font-medium",
             active
               ? "bg-secondary font-semibold text-primary"

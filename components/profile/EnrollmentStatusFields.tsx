@@ -46,7 +46,7 @@ export function EnrollmentStatusFields({
         <div className="space-y-1.5">
           <Label htmlFor="current-semester">What semester are you in?</Label>
           <Select value={currentSemester || undefined} onValueChange={onSemesterChange}>
-            <SelectTrigger id="current-semester" className="h-11 rounded-xl">
+            <SelectTrigger id="current-semester" className="h-10 rounded-xl">
               <SelectValue placeholder="Select semester…" />
             </SelectTrigger>
             <SelectContent>

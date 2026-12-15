@@ -43,7 +43,7 @@ export function SearchablePicker({
     <div className="relative">
       <Input
         id={id}
-        className="h-11 rounded-xl"
+        className="h-10 rounded-xl"
         placeholder={placeholder}
         value={open ? query : value}
         aria-required={ariaRequired || undefined}

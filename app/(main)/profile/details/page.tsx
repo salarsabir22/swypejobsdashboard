@@ -89,8 +89,8 @@ export default async function ProfileDetailsPage() {
           </Link>
         </Button>
         <div className="min-w-0">
-          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">Settings</h1>
-          <p className="text-[15px] text-sj-muted">
+          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground sm:text-[24px]">Settings</h1>
+          <p className="text-sm text-sj-muted">
             Your account, contact details and profile. Press Save when you are done.
           </p>
         </div>

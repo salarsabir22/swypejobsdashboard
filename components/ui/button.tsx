@@ -25,10 +25,10 @@ const buttonVariants = cva(
           "bg-sj-violet text-white shadow-none hover:bg-sj-violet-deep active:scale-[0.98] transition-all duration-300",
       },
       size: {
-        default: "h-10 px-5 py-2 text-[15px]",
-        sm: "h-9 px-3.5 text-xs",
-        lg: "h-14 px-8 text-[18px] font-medium",
-        icon: "h-10 w-10 p-0",
+        default: "h-9 px-4 py-1.5 text-sm",
+        sm: "h-8 px-3 text-xs",
+        lg: "h-11 px-6 text-[15px] font-semibold",
+        icon: "h-9 w-9 p-0",
       },
     },
     defaultVariants: {

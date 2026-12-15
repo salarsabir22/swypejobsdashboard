@@ -42,7 +42,7 @@ export default async function CareerSurveyPage() {
           </Link>
         </Button>
         <div className="min-w-0">
-          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">Career survey</h1>
+          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground sm:text-[24px]">Career survey</h1>
           <p className="font-body text-sm text-muted-foreground">
             A short first-destination update for the Career Development Center. Submit once a year; you can edit it later.
           </p>

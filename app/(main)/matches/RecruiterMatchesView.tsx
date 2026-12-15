@@ -239,7 +239,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate font-heading text-[15px] font-semibold tracking-tight text-foreground">
+                <p className="truncate font-heading text-sm font-semibold tracking-tight text-foreground">
                   {profile?.full_name}
                 </p>
                 <p className="mt-0.5 truncate font-body text-xs text-muted-foreground">
@@ -426,7 +426,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
         }
       />
 
-      <div className="hidden flex-wrap gap-x-6 gap-y-2 rounded-2xl border border-sj-line bg-white px-5 py-3.5 text-[15px] text-sj-muted lg:flex">
+      <div className="hidden flex-wrap gap-x-6 gap-y-2 rounded-2xl border border-sj-line bg-white px-5 py-3.5 text-sm text-sj-muted lg:flex">
         {[
           { label: "candidates", value: matches.length },
           { label: "shortlisted", value: stageCounts.shortlisted },

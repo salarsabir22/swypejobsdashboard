@@ -63,7 +63,7 @@ export async function RecruiterJobDetail({
           </Link>
         </Button>
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground sm:text-[26px]">{job.title}</h1>
+          <h1 className="font-display text-[18px] font-bold tracking-[-0.02em] text-foreground sm:text-[22px]">{job.title}</h1>
           <p className="font-body text-sm text-muted-foreground">{metaParts.join(" · ")}</p>
         </div>
         <ShareButton path={`/jobs/${jobId}`} title={job.title} label="Share job" />
@@ -82,7 +82,7 @@ export async function RecruiterJobDetail({
               <Skeleton className="h-6 w-40" />
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-14 rounded-xl" />
+                  <Skeleton key={i} className="h-12 rounded-xl" />
                 ))}
               </div>
             </CardContent>

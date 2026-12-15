@@ -821,7 +821,7 @@ export function StudentDiscoverView({
         }
       />
       <div className="flex items-center justify-between gap-3 lg:hidden">
-        <h1 className="min-w-0 truncate font-display text-[22px] font-bold tracking-[-0.02em] lg:text-[28px]">Discover</h1>
+        <h1 className="min-w-0 truncate font-display text-[18px] font-bold tracking-[-0.02em] lg:text-[24px]">Discover</h1>
         <Button type="button" variant="ghost" size="icon" className="rounded-full" onClick={() => void loadJobs("replace")} aria-label="Refresh feed">
           <RefreshCw className="h-4 w-4" />
         </Button>
@@ -861,7 +861,7 @@ export function StudentDiscoverView({
     return (
       <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto lg:h-auto lg:overflow-visible">
         {emptyChrome}
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-16 text-center">
+        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-14 text-center">
           <p className="font-heading text-xl font-semibold tracking-tight">
             {allJobs.length === 0
               ? "No new roles right now"
@@ -960,7 +960,7 @@ export function StudentDiscoverView({
                 onClick={() => void handleUndo()}
                 disabled={swiping || !lastSwipe}
                 loading={pendingAction === "undo"}
-                className="h-12 w-12 shrink-0 rounded-full [&_svg]:size-5"
+                className="h-11 w-11 shrink-0 rounded-full [&_svg]:size-[18px]"
                 aria-label="Undo last swipe"
                 title="Undo (Z)"
               >
@@ -972,7 +972,7 @@ export function StudentDiscoverView({
                 onClick={() => void handleSwipe("left")}
                 disabled={swiping}
                 loading={pendingAction === "left"}
-                className="h-12 min-w-[7.5rem] flex-1 rounded-full text-[15px] font-semibold sm:max-w-[10rem]"
+                className="h-11 min-w-[7.5rem] flex-1 rounded-full text-sm font-semibold sm:max-w-[10rem]"
                 aria-label="Pass"
               >
                 <X className="h-4 w-4" strokeWidth={2} />
@@ -985,7 +985,7 @@ export function StudentDiscoverView({
                 onClick={() => void handleSwipe("saved")}
                 disabled={swiping}
                 loading={pendingAction === "saved"}
-                className="h-12 w-12 shrink-0 rounded-full [&_svg]:size-5"
+                className="h-11 w-11 shrink-0 rounded-full [&_svg]:size-[18px]"
                 aria-label="Save for later"
                 title="Save (↑)"
               >
@@ -997,7 +997,7 @@ export function StudentDiscoverView({
                 onClick={() => void handleSwipe("right")}
                 disabled={swiping}
                 loading={pendingAction === "right"}
-                className="h-12 min-w-[7.5rem] flex-1 rounded-full text-[15px] font-bold sm:max-w-[10rem]"
+                className="h-11 min-w-[7.5rem] flex-1 rounded-full text-sm font-bold sm:max-w-[10rem]"
                 aria-label="Apply"
               >
                 <Check className="h-4 w-4" strokeWidth={2.4} />

@@ -56,7 +56,7 @@ export function FeedReactButton({
                 key={item.id}
                 type="button"
                 title={item.label}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-[22px] leading-none transition-transform hover:-translate-y-1 hover:scale-125"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[18px] leading-none transition-transform hover:-translate-y-1 hover:scale-125"
                 onClick={() => {
                   onReact(item.id)
                   setOpen(false)
@@ -72,7 +72,7 @@ export function FeedReactButton({
       <Button
         type="button"
         variant="ghost"
-        className={cn("h-11 min-w-0 w-full shrink rounded-none px-1 font-heading text-xs sm:px-3 sm:text-sm", meta?.className)}
+        className={cn("h-10 min-w-0 w-full shrink rounded-none px-1 font-heading text-xs sm:px-3 sm:text-sm", meta?.className)}
         onClick={() => {
           if (holdOpened.current) {
             holdOpened.current = false

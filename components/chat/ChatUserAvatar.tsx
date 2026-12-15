@@ -15,7 +15,7 @@ export function ChatUserAvatar({
   size?: "sm" | "md" | "lg"
 }) {
   const dim = size === "sm" ? "h-8 w-8" : size === "lg" ? "h-14 w-14" : "h-10 w-10"
-  const text = size === "lg" ? "text-[15px]" : size === "sm" ? "text-[10px]" : "text-xs"
+  const text = size === "lg" ? "text-sm" : size === "sm" ? "text-[10px]" : "text-xs"
 
   return (
     <div className="relative shrink-0">

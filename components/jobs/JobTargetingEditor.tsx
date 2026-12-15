@@ -89,7 +89,7 @@ export function JobTargetingEditor({
         <div className="flex min-w-0 gap-2">
           <Input
             id="target-programs"
-            className="h-11 rounded-xl"
+            className="h-10 rounded-xl"
             placeholder="e.g. BBA, BS Computer Science"
             value={programInput}
             onChange={(e) => setProgramInput(e.target.value)}
@@ -100,7 +100,7 @@ export function JobTargetingEditor({
               }
             }}
           />
-          <Button type="button" variant="secondary" className="h-11 shrink-0 rounded-xl" onClick={() => addProgram(programInput)}>
+          <Button type="button" variant="secondary" className="h-10 shrink-0 rounded-xl" onClick={() => addProgram(programInput)}>
             Add
           </Button>
         </div>
@@ -165,7 +165,7 @@ export function JobTargetingEditor({
           <Label htmlFor="target-cgpa">Minimum CGPA</Label>
           <Input
             id="target-cgpa"
-            className="h-11 rounded-xl"
+            className="h-10 rounded-xl"
             inputMode="decimal"
             placeholder="e.g. 3.00"
             value={value.minCgpa}
@@ -179,7 +179,7 @@ export function JobTargetingEditor({
         <div className="space-y-2">
           <Label htmlFor="target-experience">Experience</Label>
           <Select value={value.experienceLevel} onValueChange={(v) => onChange({ ...value, experienceLevel: v as ExperienceLevel })}>
-            <SelectTrigger id="target-experience" className="h-11 rounded-xl">
+            <SelectTrigger id="target-experience" className="h-10 rounded-xl">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -199,7 +199,7 @@ export function JobTargetingEditor({
       <div className="space-y-2">
         <Label htmlFor="target-department">Departments</Label>
         <div className="flex min-w-0 gap-2">
-          <Input id="target-department" className="h-11 rounded-xl" value={departmentInput} placeholder="e.g. Finance" onChange={(e) => setDepartmentInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const p = departmentInput.trim(); if (p) onChange({ ...value, departments: [...value.departments, p] }); setDepartmentInput("") } }} />
+          <Input id="target-department" className="h-10 rounded-xl" value={departmentInput} placeholder="e.g. Finance" onChange={(e) => setDepartmentInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const p = departmentInput.trim(); if (p) onChange({ ...value, departments: [...value.departments, p] }); setDepartmentInput("") } }} />
           <Button type="button" variant="outline" className="rounded-xl" onClick={() => { const p = departmentInput.trim(); if (p) onChange({ ...value, departments: [...value.departments, p] }); setDepartmentInput("") }}>Add</Button>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -215,7 +215,7 @@ export function JobTargetingEditor({
       <div className="space-y-2">
         <Label htmlFor="target-location">Candidate locations</Label>
         <div className="flex min-w-0 gap-2">
-          <Input id="target-location" className="h-11 rounded-xl" value={locationInput} placeholder="Karachi, Lahore, Remote" onChange={(e) => setLocationInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const p = locationInput.trim(); if (p) onChange({ ...value, locationPreferences: [...value.locationPreferences, p] }); setLocationInput("") } }} />
+          <Input id="target-location" className="h-10 rounded-xl" value={locationInput} placeholder="Karachi, Lahore, Remote" onChange={(e) => setLocationInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const p = locationInput.trim(); if (p) onChange({ ...value, locationPreferences: [...value.locationPreferences, p] }); setLocationInput("") } }} />
           <Button type="button" variant="outline" className="rounded-xl" onClick={() => { const p = locationInput.trim(); if (p) onChange({ ...value, locationPreferences: [...value.locationPreferences, p] }); setLocationInput("") }}>Add</Button>
         </div>
         <div className="flex flex-wrap gap-1.5">

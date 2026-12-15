@@ -19,7 +19,7 @@ export default async function EmployerInvitePage({ params }: { params: Promise<{
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 px-4 py-16">
+    <div className="mx-auto max-w-lg space-y-6 px-4 py-14">
       <h1 className="font-heading text-2xl font-semibold tracking-tight">Campus invitation</h1>
       {!invite ? (
         <p className="text-sm text-muted-foreground">This invitation is missing or the table hasn’t been migrated yet.</p>

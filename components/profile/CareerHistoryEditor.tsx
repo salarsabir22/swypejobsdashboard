@@ -172,7 +172,7 @@ export function CareerHistoryEditor({ userId, initial }: { userId: string; initi
       </Card>
 
       <div className="sticky bottom-20 z-10 flex justify-end lg:bottom-4">
-        <Button type="button" className="h-12 rounded-full px-6" onClick={() => void save()} loading={saving} loadingText="Saving…" disabled={!dirty && !saving}>
+        <Button type="button" className="h-11 rounded-full px-6" onClick={() => void save()} loading={saving} loadingText="Saving…" disabled={!dirty && !saving}>
           Save changes
         </Button>
       </div>

@@ -299,7 +299,7 @@ export function ProfileHero({
               ) : null}
             </div>
             <div className="min-w-0 pt-3 sm:pt-4">
-              <h1 className="truncate font-display text-[26px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
+              <h1 className="truncate font-display text-[22px] font-bold tracking-[-0.02em] text-foreground sm:text-[24px]">
                 {name}
               </h1>
               {headline ? <p className="mt-1 truncate font-body text-sm text-muted-foreground">{headline}</p> : null}

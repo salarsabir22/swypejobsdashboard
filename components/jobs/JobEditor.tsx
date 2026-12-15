@@ -335,7 +335,7 @@ export function JobEditor({
           </Link>
         </Button>
         <div className="min-w-0">
-          <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
+          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground sm:text-[24px]">
             {campus ? "Edit listing" : editing ? "Update job" : "Post a job"}
           </h1>
           {campus ? (
@@ -404,7 +404,7 @@ export function JobEditor({
               </Label>
               <Input
                 id="job-title"
-                className="h-11 rounded-xl"
+                className="h-10 rounded-xl"
                 placeholder="e.g. Frontend engineer intern"
                 value={title}
                 onChange={(e) => { setTitle(e.target.value); clearError("title") }}
@@ -420,7 +420,7 @@ export function JobEditor({
                 Type <span className="font-normal text-muted-foreground">(required)</span>
               </Label>
               <Select value={jobType || undefined} onValueChange={(v) => { setJobType(v as typeof jobType); clearError("job_type") }}>
-                <SelectTrigger id="job-type" className="h-11 rounded-xl" aria-invalid={Boolean(errors.job_type)}>
+                <SelectTrigger id="job-type" className="h-10 rounded-xl" aria-invalid={Boolean(errors.job_type)}>
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -439,7 +439,7 @@ export function JobEditor({
             <div className="space-y-2">
               <Label htmlFor="job-category">Category</Label>
               <Select value={category || undefined} onValueChange={setCategory}>
-                <SelectTrigger id="job-category" className="h-11 rounded-xl">
+                <SelectTrigger id="job-category" className="h-10 rounded-xl">
                   <SelectValue placeholder="e.g. Sales, Engineering" />
                 </SelectTrigger>
                 <SelectContent>
@@ -484,7 +484,7 @@ export function JobEditor({
                 <Input
                   id="req-skill-input"
                   aria-invalid={Boolean(errors.required_skills)}
-                  className="h-11 rounded-xl"
+                  className="h-10 rounded-xl"
                   placeholder="Add a skill"
                   value={reqSkillInput}
                   onChange={(e) => setReqSkillInput(e.target.value)}
@@ -499,7 +499,7 @@ export function JobEditor({
                 <Button
                   type="button"
                   variant="secondary"
-                  className="h-11 shrink-0 rounded-xl"
+                  className="h-10 shrink-0 rounded-xl"
                   onClick={() => { addSkill(reqSkillInput, requiredSkills, setRequiredSkills, () => setReqSkillInput("")); clearError("required_skills") }}
                 >
                   Add
@@ -545,7 +545,7 @@ export function JobEditor({
               <Label>Nice-to-have skills</Label>
               <div className="flex min-w-0 gap-2">
                 <Input
-                  className="h-11 rounded-xl"
+                  className="h-10 rounded-xl"
                   placeholder="Add a skill"
                   value={nthSkillInput}
                   onChange={(e) => setNthSkillInput(e.target.value)}
@@ -559,7 +559,7 @@ export function JobEditor({
                 <Button
                   type="button"
                   variant="secondary"
-                  className="h-11 shrink-0 rounded-xl"
+                  className="h-10 shrink-0 rounded-xl"
                   onClick={() => addSkill(nthSkillInput, niceToHaveSkills, setNiceToHaveSkills, () => setNthSkillInput(""))}
                 >
                   Add
@@ -595,7 +595,7 @@ export function JobEditor({
                 </Label>
                 <Input
                   id="job-location"
-                  className="h-11 rounded-xl"
+                  className="h-10 rounded-xl"
                   placeholder="e.g. Karachi"
                   value={location}
                   onChange={(e) => { setLocation(e.target.value); clearError("location") }}
@@ -607,7 +607,7 @@ export function JobEditor({
               <Button
                 type="button"
                 variant={isRemote ? "default" : "outline"}
-                className="h-11 shrink-0 rounded-xl sm:min-w-[7rem]"
+                className="h-10 shrink-0 rounded-xl sm:min-w-[7rem]"
                 aria-pressed={isRemote}
                 onClick={() => { setIsRemote(!isRemote); clearError("location") }}
               >
@@ -616,7 +616,7 @@ export function JobEditor({
               <Button
                 type="button"
                 variant={isInternational ? "default" : "outline"}
-                className="h-11 shrink-0 rounded-xl"
+                className="h-10 shrink-0 rounded-xl"
                 onClick={() => setIsInternational(!isInternational)}
               >
                 International
@@ -630,7 +630,7 @@ export function JobEditor({
                 </Label>
                 <Input
                   id="salary-min"
-                  className="h-11 rounded-xl"
+                  className="h-10 rounded-xl"
                   inputMode="numeric"
                   placeholder="e.g. 80000"
                   value={salaryMin}
@@ -645,7 +645,7 @@ export function JobEditor({
                 </Label>
                 <Input
                   id="salary-max"
-                  className="h-11 rounded-xl"
+                  className="h-10 rounded-xl"
                   inputMode="numeric"
                   placeholder="e.g. 150000"
                   value={salaryMax}
@@ -659,7 +659,7 @@ export function JobEditor({
               <Label htmlFor="salary-note">Pay note (optional)</Label>
               <Input
                 id="salary-note"
-                className="h-11 rounded-xl"
+                className="h-10 rounded-xl"
                 placeholder="e.g. stipend + lunch, equity TBD"
                 value={salaryNote}
                 onChange={(e) => setSalaryNote(e.target.value)}
@@ -671,13 +671,13 @@ export function JobEditor({
               <div className="flex min-w-0 gap-2">
                 <DatePicker
                   id="job-deadline"
-                  className="h-11 rounded-xl"
+                  className="h-10 rounded-xl"
                   min={todayIso()}
                   value={deadline}
                   onChange={(v) => { setDeadline(v); clearError("application_deadline") }}
                 />
                 {deadline ? (
-                  <Button type="button" variant="outline" className="h-11 shrink-0 rounded-xl" onClick={() => setDeadline("")}>
+                  <Button type="button" variant="outline" className="h-10 shrink-0 rounded-xl" onClick={() => setDeadline("")}>
                     Clear
                   </Button>
                 ) : null}
@@ -767,18 +767,18 @@ export function JobEditor({
 
             <div className="flex gap-3">
               {step > 0 ? (
-                <Button type="button" variant="outline" className="h-12 rounded-xl px-6" onClick={() => setStep((n) => Math.max(0, n - 1))}>
+                <Button type="button" variant="outline" className="h-11 rounded-xl px-6" onClick={() => setStep((n) => Math.max(0, n - 1))}>
                   Back
                 </Button>
               ) : null}
               {step < lastStep ? (
-                <Button type="button" className="h-12 flex-1 rounded-xl" onClick={goNext}>
+                <Button type="button" className="h-11 flex-1 rounded-xl" onClick={goNext}>
                   Next: {STEPS[step + 1].label}
                 </Button>
               ) : (
                 <Button
                   type="submit"
-                  className="h-12 flex-1 rounded-xl"
+                  className="h-11 flex-1 rounded-xl"
                   loading={loading}
                   loadingText={editing ? "Saving…" : "Publishing…"}
                 >

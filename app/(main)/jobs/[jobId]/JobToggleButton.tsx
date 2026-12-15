@@ -52,13 +52,13 @@ export function JobToggleButton({ jobId, isActive, closed = false }: { jobId: st
       </p>
       <div className="grid gap-2 sm:grid-cols-3">
         {state === "active" ? (
-          <Button variant="outline" className="h-12 rounded-xl" loading={loading === "pause"} loadingText="Pausing…" onClick={() => void act("pause")}>
+          <Button variant="outline" className="h-11 rounded-xl" loading={loading === "pause"} loadingText="Pausing…" onClick={() => void act("pause")}>
             Pause listing
           </Button>
         ) : (
           <Button
             variant="gradient"
-            className="h-12 rounded-xl"
+            className="h-11 rounded-xl"
             loading={loading === "activate" || loading === "reopen"}
             loadingText="Turning on…"
             onClick={() => void act(state === "closed" ? "reopen" : "activate")}
@@ -69,7 +69,7 @@ export function JobToggleButton({ jobId, isActive, closed = false }: { jobId: st
         {state !== "closed" ? (
           <ConfirmAction
             variant="outline"
-            className="h-12 rounded-xl"
+            className="h-11 rounded-xl"
             title="Close this job?"
             description="It stops taking applications and leaves Discover. Your pipeline and chats stay."
             confirmLabel="Close job"
@@ -80,7 +80,7 @@ export function JobToggleButton({ jobId, isActive, closed = false }: { jobId: st
         ) : null}
         <ConfirmAction
           variant="ghost"
-          className="h-12 rounded-xl text-destructive"
+          className="h-11 rounded-xl text-destructive"
           title="Delete this job?"
           description="It disappears for everyone. Applications already received stay in your records. This can’t be undone here."
           confirmLabel="Delete job"

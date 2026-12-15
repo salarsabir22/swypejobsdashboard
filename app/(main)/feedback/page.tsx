@@ -54,7 +54,7 @@ export default function FeedbackPage() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <div>
-        <h1 className="font-display tracking-[-0.02em] text-[26px] sm:text-[28px] font-bold">Feedback</h1>
+        <h1 className="font-display tracking-[-0.02em] text-[22px] sm:text-[24px] font-bold">Feedback</h1>
         <p className="mt-2 font-body text-sm text-muted-foreground">
           Tell us what works, what doesn’t, and what to build next.
         </p>
@@ -113,7 +113,7 @@ export default function FeedbackPage() {
                 Write at least one answer.
               </p>
             ) : null}
-            <Button type="submit" className="h-11 w-full rounded-full" loading={sending} loadingText="Sending…">
+            <Button type="submit" className="h-10 w-full rounded-full" loading={sending} loadingText="Sending…">
               Send feedback
             </Button>
           </form>

@@ -43,8 +43,8 @@ export function AdminFrame({
             <Badge variant="secondary">Settings</Badge>
           ) : null}
         </div>
-        <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] sm:text-[28px]">{title}</h1>
-        <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{description}</p>
+        <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] sm:text-[24px]">{title}</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
       </header>
       {mode === "observability" ? (
         <Alert>
