@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Send, Trash2 } from "lucide-react"
+import { forgetSwipedJob } from "@/lib/swipe/swipe-memory"
 
 type SavedJobActionsProps = {
   swipeId: string
@@ -35,7 +36,9 @@ export function SavedJobActions({ swipeId, jobId, jobTitle, userId, isActive }: 
       setBusy(null)
       return
     }
-    toast({ title: "Removed from saved" })
+    // Discover also remembers swiped jobs in this browser; forget this one so it returns to the feed.
+    forgetSwipedJob(userId, jobId)
+    toast({ title: "Removed from saved", description: "It's back in Discover if it's still open." })
     setBusy(null)
     router.refresh()
   }

@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -25,24 +24,15 @@ export default function FeedbackPage() {
     }
     setEmptyError(false)
     setSending(true)
-    const supabase = createClient()
-    const { data } = await supabase.auth.getUser()
-    const user = data.user
-    if (!user) {
-      setSending(false)
-      return
-    }
-    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    const { error } = await supabase.from("product_feedback").insert({
-      user_id: user.id,
-      role: profile?.role ?? null,
-      liked: liked.trim() || null,
-      disliked: disliked.trim() || null,
-      improve: improve.trim() || null,
-    })
+    const res = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ liked, disliked, improve }),
+    }).catch(() => null)
     setSending(false)
-    if (error) {
-      toast({ variant: "destructive", title: "Could not send", description: error.message })
+    if (!res?.ok) {
+      const payload = (await res?.json().catch(() => null)) as { error?: string } | null
+      toast({ variant: "destructive", title: "Could not send", description: payload?.error || "Check your connection and try again." })
       return
     }
     setLiked("")

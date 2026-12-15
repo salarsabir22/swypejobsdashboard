@@ -2,7 +2,7 @@
 
 import { CheckCheck, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { APP_TIMEZONE } from "@/lib/datetime"
+import { formatPkTime } from "@/lib/datetime"
 
 export type MessageDeliveryStatus = "sending" | "sent" | "read"
 
@@ -65,8 +65,7 @@ export function MessageTicks({ status, onPrimaryBubble, variant = "default" }: M
   )
 }
 
-/** Compact time like WhatsApp (e.g. 2:34 pm) */
+/** Compact 12-hour time (9:03 PM), the same clock as the day dividers above the messages. */
 export function messageTimeLabel(iso: string) {
-  const d = new Date(iso)
-  return d.toLocaleTimeString("en-GB", { timeZone: APP_TIMEZONE, hour: "numeric", minute: "2-digit" })
+  return formatPkTime(iso, "")
 }

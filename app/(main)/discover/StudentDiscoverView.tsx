@@ -843,11 +843,6 @@ export function StudentDiscoverView({
       <DiscoverHeader
         title="Roles for you"
         description="Swipe through live listings from verified teams. Apply, save, or pass — you can undo the last card."
-        action={
-          <Button type="button" variant="outline" className="rounded-full" onClick={() => void loadJobs("replace")}>
-            Refresh feed
-          </Button>
-        }
       />
       {filters}
     </div>
@@ -859,9 +854,9 @@ export function StudentDiscoverView({
 
   if (!currentJob) {
     return (
-      <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto lg:h-auto lg:overflow-visible">
+      <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto max-lg:pb-[calc(var(--discover-filters-fab)+1.5rem)] lg:h-auto lg:overflow-visible">
         {emptyChrome}
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-14 text-center">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-8 text-center lg:min-h-[40vh] lg:py-14">
           <p className="font-heading text-xl font-semibold tracking-tight">
             {allJobs.length === 0
               ? "No new roles right now"

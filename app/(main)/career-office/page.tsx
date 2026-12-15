@@ -82,8 +82,9 @@ export default async function StudentCareerOfficePage() {
         />
       ) : null}
 
+      {/* Phones: the tab row above already links to these, so skip the cards. */}
       {campusConnected ? (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="hidden gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-5">
         {[
           { href: "/discover", label: "Curated jobs", icon: Briefcase },
           { href: "/events", label: "Events", icon: Calendar },
@@ -137,8 +138,8 @@ export default async function StudentCareerOfficePage() {
             ))}
           </ul>
         )}
-        <p className="mt-4 text-sm">
-          <Link href="/discover" className="text-primary hover:underline">
+        <p className="mt-2 text-sm">
+          <Link href="/discover" className="inline-flex min-h-11 items-center text-primary hover:underline">
             Open Discover
           </Link>
         </p>
@@ -165,8 +166,8 @@ export default async function StudentCareerOfficePage() {
             ))}
           </ul>
         )}
-        <p className="mt-4 text-sm">
-          <Link href="/events" className="text-primary hover:underline">
+        <p className="mt-2 text-sm">
+          <Link href="/events" className="inline-flex min-h-11 items-center text-primary hover:underline">
             All events
           </Link>
         </p>
@@ -189,8 +190,8 @@ export default async function StudentCareerOfficePage() {
             ))}
           </ul>
         )}
-        <p className="mt-4 text-sm">
-          <Link href="/announcements" className="text-primary hover:underline">
+        <p className="mt-2 text-sm">
+          <Link href="/announcements" className="inline-flex min-h-11 items-center text-primary hover:underline">
             All announcements
           </Link>
         </p>

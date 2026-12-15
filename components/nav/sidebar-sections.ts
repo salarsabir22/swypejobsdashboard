@@ -35,6 +35,8 @@ export type SidebarLink = {
   label: string
   icon?: LucideIcon
   exact?: boolean
+  /** Other paths that count as this entry (pages reached through its in-page tabs). */
+  activePrefixes?: string[]
 }
 
 export type SidebarItem = SidebarLink & {
@@ -76,10 +78,10 @@ function fromCampus(items: CampusNavItem[]): SidebarItem[] {
   }))
 }
 
-/** Job seeker and alumni sidebar (Dec 2026 redesign): six destinations, sub-pages nested under each. */
+/** Job seeker and alumni sidebar (Dec 2026 redesign): Home first, sub-pages nested under each. */
 function studentSections(isAlumni: boolean): SidebarSection[] {
   const items: SidebarItem[] = [
-    ...(isAlumni ? [{ href: "/dashboard", label: "Alumni home", icon: Home, exact: true }] : []),
+    { href: "/dashboard", label: isAlumni ? "Alumni home" : "Home", icon: Home, exact: true },
     {
       href: "/discover",
       label: "Discover",
@@ -93,20 +95,13 @@ function studentSections(isAlumni: boolean): SidebarSection[] {
     { href: "/matches", label: "Applications", icon: ListChecks },
     { href: "/chat", label: "Messages", icon: MessageSquare },
     { href: "/community", label: "Community", icon: Users },
+    // Career center pages carry their own tab row (Overview, Advising, Notices…), so the sidebar
+    // shows one entry instead of repeating those tabs as a sub-menu (tester feedback, Dec 16).
     {
       href: "/career-office",
       label: "Career center",
       icon: GraduationCap,
-      children: [
-        { href: "/career-office", label: "Overview" },
-        { href: "/appointments", label: "Advising" },
-        { href: "/announcements", label: "Notices" },
-        { href: "/events", label: "Events" },
-        { href: "/opportunities", label: "Study abroad" },
-        { href: "/internships", label: "Internship credit" },
-        { href: "/calendar", label: "My calendar" },
-        ...(isAlumni ? [{ href: "/mentorship", label: "Mentorship" }] : []),
-      ],
+      activePrefixes: ["/appointments", "/announcements", "/events", "/opportunities", "/internships", "/calendar", "/mentorship"],
     },
     {
       href: "/profile",
@@ -115,9 +110,7 @@ function studentSections(isAlumni: boolean): SidebarSection[] {
       children: [
         { href: "/profile", label: "Profile", exact: true },
         { href: "/resume", label: "CV builder" },
-        ...(isAlumni
-          ? [{ href: "/profile/experience", label: "Employment history" }]
-          : [{ href: "/dashboard", label: "My activity", exact: true }]),
+        ...(isAlumni ? [{ href: "/profile/experience", label: "Employment history" }] : []),
       ],
     },
   ]
@@ -239,8 +232,8 @@ export function homeHrefFor(role: UserRole | "admin", isAlumni?: boolean) {
   if (role === "admin") return "/admin"
   if (role === "university") return "/campus"
   if (role === "recruiter") return "/discover"
-  // Discover is the job seeker's first screen; alumni land on Alumni home.
-  return isAlumni ? "/dashboard" : "/discover"
+  // Students and alumni land on Home (jobs for you, applications, next steps).
+  return "/dashboard"
 }
 
 export function roleLabelFor(role: UserRole | "admin", isAlumni?: boolean, staffRole?: string | null) {

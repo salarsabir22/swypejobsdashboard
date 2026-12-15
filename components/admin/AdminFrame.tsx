@@ -1,4 +1,3 @@
-import { SourceBadge } from "@/components/campus/SourceBadge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 
@@ -63,10 +62,9 @@ export function AdminFrame({
           </AlertDescription>
         </Alert>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <SourceBadge source="platform" />
-        <SourceBadge source="verified" />
-      </div>
+      <p className="text-[0.8125rem] text-muted-foreground">
+        Figures come from live platform activity: sign-ups, swipes, applications and hires.
+      </p>
       {children}
     </div>
   )

@@ -580,6 +580,7 @@ export function FeedPageClient({ currentUser }: { currentUser: FeedCurrentUser }
       </aside>
 
       <div className="min-w-0 space-y-4">
+        <h1 className="sr-only">Feed</h1>
         <FeedComposer
           key={composerKey}
           currentUser={currentUser}

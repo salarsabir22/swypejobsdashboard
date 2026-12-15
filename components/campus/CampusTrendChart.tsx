@@ -1,7 +1,6 @@
 "use client"
 
-import { useId } from "react"
-import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { chartAxisTick } from "@/components/dashboard/chart-theme"
 import { ChartTooltip } from "@/components/dashboard/ChartTooltip"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -28,7 +27,6 @@ export function CampusTrendChart({
 }) {
   const hasJobs = points.some((point) => (point.jobs || 0) > 0)
   const hasApps = points.some((point) => (point.applications || 0) > 0)
-  const gid = useId().replace(/:/g, "")
 
   return (
     <Card className="campus-raised min-w-0 border-0">
@@ -42,29 +40,16 @@ export function CampusTrendChart({
       <CardContent>
         <div className="relative h-[240px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id={`${gid}-jobs`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={NAVY} stopOpacity={0.28} />
-                  <stop offset="100%" stopColor={NAVY} stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id={`${gid}-apps`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={BLUE} stopOpacity={0.32} />
-                  <stop offset="100%" stopColor={BLUE} stopOpacity={0} />
-                </linearGradient>
-              </defs>
+            {/* Daily counts are small whole numbers: bars show each day honestly, lines turned single posts into spikes. */}
+            <BarChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={1} barCategoryGap="20%">
               <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
               <XAxis dataKey="label" tick={chartAxisTick} tickLine={false} axisLine={{ stroke: AXIS }} interval="preserveStartEnd" minTickGap={16} />
               <YAxis allowDecimals={false} tick={chartAxisTick} tickLine={false} axisLine={false} width={28} />
-              <Tooltip content={<ChartTooltip />} />
-              <Legend wrapperStyle={{ fontSize: 11, color: NAVY }} />
-              {hasJobs || !hasApps ? (
-                <Area type="monotone" dataKey="jobs" name={jobsKey} stroke={NAVY} fill={`url(#${gid}-jobs)`} strokeWidth={2.25} />
-              ) : null}
-              {hasApps || !hasJobs ? (
-                <Area type="monotone" dataKey="applications" name={appsKey} stroke={BLUE} fill={`url(#${gid}-apps)`} strokeWidth={2} />
-              ) : null}
-            </AreaChart>
+              <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(109, 74, 255, 0.06)" }} />
+              <Legend wrapperStyle={{ fontSize: 11, color: NAVY }} iconType="circle" iconSize={8} />
+              {hasJobs || !hasApps ? <Bar dataKey="jobs" name={jobsKey} fill={NAVY} radius={[3, 3, 0, 0]} maxBarSize={18} /> : null}
+              {hasApps || !hasJobs ? <Bar dataKey="applications" name={appsKey} fill={BLUE} radius={[3, 3, 0, 0]} maxBarSize={18} /> : null}
+            </BarChart>
           </ResponsiveContainer>
           {!hasJobs && !hasApps ? (
             <p className="pointer-events-none absolute inset-x-8 top-12 text-center font-body text-sm text-muted-foreground">

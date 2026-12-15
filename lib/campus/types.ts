@@ -134,6 +134,8 @@ export type CampusSnapshot = {
     appsPerStudent: number
     interviewsPerStudent: number
     zeroActivity: AttentionStudent[]
+    /** Every registered student with no swipe, save or application (zeroActivity is capped at 40 for outreach). */
+    zeroActivityTotal: number
     byYear: CountRow[]
     byMajor: CountRow[]
     byCollege: CountRow[]

@@ -50,13 +50,14 @@ export default async function ChannelPage({ params }: { params: Promise<{ channe
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="font-heading truncate text-sm font-semibold text-foreground">#{channel.name}</p>
+          <h1 className="font-heading truncate text-sm font-semibold text-foreground">#{channel.name}</h1>
           <p className="font-data mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
             <Users className="h-3 w-3 shrink-0" />
             {memberCount ?? 0} members
           </p>
         </div>
-        <JoinChannelButton channelId={channelId} isMember={isMember} userId={user.id} />
+        {/* Non-members get one Join, in the middle of the page; the header only offers Leave. */}
+        {isMember ? <JoinChannelButton channelId={channelId} isMember userId={user.id} /> : null}
       </div>
 
       {isMember ? (
@@ -67,7 +68,7 @@ export default async function ChannelPage({ params }: { params: Promise<{ channe
             <Users className="h-7 w-7 text-muted-foreground" />
           </div>
           <div className="max-w-sm space-y-2">
-            <h3 className="font-heading text-lg font-semibold text-foreground">#{channel.name}</h3>
+            <h2 className="font-heading text-lg font-semibold text-foreground">#{channel.name}</h2>
             <p className="font-body text-sm text-muted-foreground">
               {channel.description || "Join to view history and post messages."}
             </p>

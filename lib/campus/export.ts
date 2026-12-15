@@ -335,7 +335,7 @@ export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExpor
       sheets: keep([
         sheet("Summary", [
           sourced("Students needing attention", kpis.needingAttention),
-          { metric: "Zero activity", value: engagement.zeroActivity.length, sample_n: engagement.registered, source: "Platform", note: "" },
+          { metric: "Zero activity", value: engagement.zeroActivityTotal, sample_n: engagement.registered, source: "Platform", note: "" },
           { metric: "At-risk programmes", value: engagement.atRiskDepartments.length, sample_n: engagement.byMajor.length, source: "Platform", note: "" },
         ]),
         sheet(

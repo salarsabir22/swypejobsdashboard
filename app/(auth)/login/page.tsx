@@ -77,29 +77,24 @@ export default function LoginPage() {
     setSuccess(true)
     clearSignupIntent()
     const next = safeInternalPath(new URLSearchParams(window.location.search).get("next"))
-    const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle()
+    // The session is already set. If the lookups below stall, go anyway: /dashboard sends each
+    // role to its home and the app layout still enforces onboarding.
+    const fallback = window.setTimeout(() => {
+      window.location.href = next || "/dashboard"
+    }, 8000)
+    // One round trip for all three rows, then decide where to go.
+    const [{ data: profile }, { data: student }, { data: recruiter }] = await Promise.all([
+      supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle(),
+      supabase.from("student_profiles").select(STUDENT_ONBOARDING_SELECT).eq("id", data.user.id).maybeSingle(),
+      supabase.from("recruiter_profiles").select(RECRUITER_ONBOARDING_SELECT).eq("id", data.user.id).maybeSingle(),
+    ])
     const role = await resolveAppRole(supabase, data.user.id, {
       profileRole: profile?.role,
       metaRole: typeof data.user.user_metadata?.role === "string" ? data.user.user_metadata.role : null,
     })
-    let studentReady = false
-    let recruiterReady = false
-    if (role === "student") {
-      const { data: student } = await supabase
-        .from("student_profiles")
-        .select(STUDENT_ONBOARDING_SELECT)
-        .eq("id", data.user.id)
-        .maybeSingle()
-      studentReady = isStudentOnboardingComplete(student)
-    }
-    if (role === "recruiter") {
-      const { data: recruiter } = await supabase
-        .from("recruiter_profiles")
-        .select(RECRUITER_ONBOARDING_SELECT)
-        .eq("id", data.user.id)
-        .maybeSingle()
-      recruiterReady = isRecruiterOnboardingComplete(recruiter)
-    }
+    const studentReady = role === "student" && isStudentOnboardingComplete(student)
+    const recruiterReady = role === "recruiter" && isRecruiterOnboardingComplete(recruiter)
+    window.clearTimeout(fallback)
     window.location.href = postAuthRedirect({
       role,
       studentReady,

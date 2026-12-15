@@ -109,6 +109,11 @@ export function StudentJobDetailView({
                 {job.location}
               </Badge>
             ) : null}
+            {!job.is_remote && (job as { is_hybrid?: boolean | null }).is_hybrid ? (
+              <Badge variant="outline" className="font-normal text-muted-foreground">
+                Hybrid
+              </Badge>
+            ) : null}
             {pay ? (
               <Badge variant="outline" className="font-normal">
                 {pay}

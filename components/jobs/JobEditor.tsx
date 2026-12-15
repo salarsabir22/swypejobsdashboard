@@ -25,6 +25,8 @@ import { formatSalary } from "@/lib/jobs/salary"
 import { ScreeningQuestionsEditor } from "@/components/jobs/ScreeningQuestionsEditor"
 import { JobTargetingEditor, type JobTargetingValue } from "@/components/jobs/JobTargetingEditor"
 import { UniversityPicker } from "@/components/profile/UniversityPicker"
+import { SearchablePicker } from "@/components/ui/searchable-picker"
+import { CITY_OTHER, PAKISTANI_CITIES } from "@/lib/pakistan-cities"
 import type { Job } from "@/types"
 
 const SKILL_SUGGESTIONS = [
@@ -76,6 +78,7 @@ function JobPreview({
   category,
   location,
   isRemote,
+  isHybrid,
   pay,
   deadline,
   description,
@@ -86,12 +89,17 @@ function JobPreview({
   category: string
   location: string
   isRemote: boolean
+  isHybrid: boolean
   pay: string | null
   deadline: string
   description: string
   skills: string[]
 }) {
-  const place = isRemote ? (location.trim() ? `Remote · ${location.trim()}` : "Remote") : location.trim()
+  const place = isRemote
+    ? location.trim() ? `Remote · ${location.trim()}` : "Remote"
+    : isHybrid
+      ? location.trim() ? `Hybrid · ${location.trim()}` : "Hybrid"
+      : location.trim()
   const text = description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
   return (
     <Card className="" aria-label="Student preview">
@@ -148,6 +156,13 @@ export function JobEditor({
   const [jobType, setJobType] = useState(job?.job_type ?? "")
   const [location, setLocation] = useState(job?.location ?? "")
   const [isRemote, setIsRemote] = useState(Boolean(job?.is_remote))
+  const [isHybrid, setIsHybrid] = useState(Boolean(job?.is_hybrid) && !job?.is_remote)
+  const workMode: "onsite" | "hybrid" | "remote" = isRemote ? "remote" : isHybrid ? "hybrid" : "onsite"
+  const setWorkMode = (mode: "onsite" | "hybrid" | "remote") => {
+    setIsRemote(mode === "remote")
+    setIsHybrid(mode === "hybrid")
+    clearError("location")
+  }
   const [isInternational, setIsInternational] = useState(Boolean(job?.is_international))
   const [requiredSkills, setRequiredSkills] = useState<string[]>(job?.required_skills ?? [])
   const [niceToHaveSkills, setNiceToHaveSkills] = useState<string[]>(job?.nice_to_have_skills ?? [])
@@ -221,6 +236,7 @@ export function JobEditor({
       job_type: jobType,
       location: location.trim() || null,
       is_remote: isRemote,
+      is_hybrid: isHybrid,
       is_international: isInternational,
       required_skills: requiredSkills,
       nice_to_have_skills: niceToHaveSkills,
@@ -588,35 +604,54 @@ export function JobEditor({
 
             <div className={step === 1 ? "space-y-6" : "hidden"}>
 
+            <div className="space-y-2">
+              <Label>Work mode</Label>
+              <div role="radiogroup" aria-label="Work mode" className="grid grid-cols-3 gap-2 sm:max-w-md">
+                {([
+                  ["onsite", "On-site"],
+                  ["hybrid", "Hybrid"],
+                  ["remote", "Remote"],
+                ] as const).map(([mode, label]) => (
+                  <Button
+                    key={mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={workMode === mode}
+                    variant={workMode === mode ? "default" : "outline"}
+                    className="h-10 rounded-xl"
+                    onClick={() => setWorkMode(mode)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
               <div className="min-w-0 flex-1 space-y-2 sm:min-w-[12rem]">
                 <Label htmlFor="job-location">
-                  Location <span className="font-normal text-muted-foreground">(required unless remote)</span>
+                  City{" "}
+                  <span className="font-normal text-muted-foreground">
+                    {isRemote ? "(optional for remote roles)" : "(required)"}
+                  </span>
                 </Label>
-                <Input
+                <SearchablePicker
                   id="job-location"
-                  className="h-10 rounded-xl"
-                  placeholder="e.g. Karachi"
+                  options={PAKISTANI_CITIES}
+                  otherLabel={CITY_OTHER}
+                  placeholder="Search a city in Pakistan"
                   value={location}
-                  onChange={(e) => { setLocation(e.target.value); clearError("location") }}
-                  aria-invalid={Boolean(errors.location)}
-                  disabled={isRemote}
+                  onChange={(value) => { setLocation(value === CITY_OTHER ? "" : value); clearError("location") }}
+                  ariaInvalid={Boolean(errors.location)}
+                  ariaDescribedBy={errors.location ? "job-location-error" : undefined}
                 />
                 <FieldError id="job-location-error" message={errors.location} />
               </div>
               <Button
                 type="button"
-                variant={isRemote ? "default" : "outline"}
-                className="h-10 shrink-0 rounded-xl sm:min-w-[7rem]"
-                aria-pressed={isRemote}
-                onClick={() => { setIsRemote(!isRemote); clearError("location") }}
-              >
-                Remote
-              </Button>
-              <Button
-                type="button"
                 variant={isInternational ? "default" : "outline"}
                 className="h-10 shrink-0 rounded-xl"
+                aria-pressed={isInternational}
                 onClick={() => setIsInternational(!isInternational)}
               >
                 International
@@ -771,12 +806,15 @@ export function JobEditor({
                   Back
                 </Button>
               ) : null}
+              {/* Distinct keys: without them React reuses one <button> and flips it to type="submit"
+                  during the "Next" click, so the browser publishes the job on arrival at Audience. */}
               {step < lastStep ? (
-                <Button type="button" className="h-11 flex-1 rounded-xl" onClick={goNext}>
+                <Button key="next" type="button" className="h-11 flex-1 rounded-xl" onClick={goNext}>
                   Next: {STEPS[step + 1].label}
                 </Button>
               ) : (
                 <Button
+                  key="publish"
                   type="submit"
                   className="h-11 flex-1 rounded-xl"
                   loading={loading}
@@ -797,6 +835,7 @@ export function JobEditor({
           category={category}
           location={location}
           isRemote={isRemote}
+          isHybrid={isHybrid}
           pay={formatSalary({ min: salaryMin ? Number(salaryMin) : null, max: salaryMax ? Number(salaryMax) : null, note: salaryNote })}
           deadline={deadline}
           description={description}

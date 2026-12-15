@@ -199,7 +199,7 @@ export default function AppointmentsPage() {
         description={`Book resume review, 1:1 coaching, career advice, and interview prep with ${careerOffice}.`}
         action={
           <Button variant="outline" size="icon" className="h-10 w-10" asChild>
-            <Link href="/dashboard" aria-label="Back to Home">
+            <Link href="/career-office" aria-label="Back to Career center">
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>

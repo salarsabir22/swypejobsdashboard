@@ -188,7 +188,47 @@ export default async function AdminUsersPage({
         hrefFor={(value) => hrefFor(1, role, queryText, value)}
       />
 
-      <div className="overflow-x-auto rounded-2xl border border-border">
+      {/* Phones: one card per user. */}
+      <ul className="space-y-2 md:hidden" aria-label="Users">
+        {(profiles || []).length === 0 ? (
+          <li className="rounded-2xl border border-border p-6 text-center text-sm text-muted-foreground">No users on this page.</li>
+        ) : (
+          (profiles || []).map((profile) => {
+            const stu = studentMap.get(profile.id)
+            return (
+              <li key={profile.id} className="space-y-3 rounded-2xl border border-border bg-card p-4">
+                <div className="flex items-start gap-3">
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage src={profile.avatar_url || undefined} />
+                    <AvatarFallback>{getInitials(profile.full_name || "?")}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-medium">{profile.full_name || "—"}</p>
+                      <Badge variant="outline">{profile.role}</Badge>
+                    </div>
+                    <p className="text-[0.8125rem] text-muted-foreground">
+                      {[stu ? `${stu.university || "—"} · ${stu.graduation_year || "—"}` : null, `Joined ${formatDate(profile.created_at)}`]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-start gap-2">
+                  {profile.role === "recruiter" || profile.role === "student" ? (
+                    <Button asChild size="sm" variant="outline" className="h-11 rounded-full">
+                      <Link href={profile.role === "recruiter" ? `/company/${profile.id}` : `/candidates/${profile.id}`}>View as</Link>
+                    </Button>
+                  ) : null}
+                  <UserModerationPanel userId={profile.id} initialStatus={modMap.get(profile.id)} />
+                </div>
+              </li>
+            )
+          })
+        )}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-2xl border border-border md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -232,11 +272,13 @@ export default async function AdminUsersPage({
                     </TableCell>
                     <TableCell className="text-[0.8125rem] text-muted-foreground">{formatDate(profile.created_at)}</TableCell>
                     <TableCell className="space-y-2">
-                      <Button asChild size="sm" variant="outline" className="rounded-full">
-                        <Link href={profile.role === "recruiter" ? `/company/${profile.id}` : `/candidates/${profile.id}`}>
-                          View as
-                        </Link>
-                      </Button>
+                      {profile.role === "recruiter" || profile.role === "student" ? (
+                        <Button asChild size="sm" variant="outline" className="rounded-full">
+                          <Link href={profile.role === "recruiter" ? `/company/${profile.id}` : `/candidates/${profile.id}`}>
+                            View as
+                          </Link>
+                        </Button>
+                      ) : null}
                       <UserModerationPanel userId={profile.id} initialStatus={modMap.get(profile.id)} />
                     </TableCell>
                   </TableRow>

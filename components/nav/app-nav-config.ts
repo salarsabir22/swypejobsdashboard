@@ -1,13 +1,13 @@
-import { Briefcase, Building2, Columns3, Layers, ListChecks, MessageSquare, UserRound, Users, UsersRound, type LucideIcon } from "lucide-react"
+import { Briefcase, Building2, Columns3, Home, Layers, ListChecks, MessageSquare, UserRound, UsersRound, type LucideIcon } from "lucide-react"
 
 export type TabItem = { href: string; label: string; icon: LucideIcon }
 
-/** Mobile bottom tabs (Dec 2026 redesign). Career center opens from Me. */
+/** Mobile bottom tabs. Home first (matches the sidebar); Community and Career center live in the menu. */
 export const studentTabs: TabItem[] = [
+  { href: "/dashboard", icon: Home, label: "Home" },
   { href: "/discover", icon: Layers, label: "Discover" },
   { href: "/matches", icon: ListChecks, label: "Applications" },
   { href: "/chat", icon: MessageSquare, label: "Messages" },
-  { href: "/community", icon: Users, label: "Community" },
   { href: "/profile", icon: UserRound, label: "Me" },
 ]
 

@@ -24,6 +24,7 @@ function itemActive(pathname: string, search: string, item: SidebarItem) {
   if (item.children?.length) {
     return item.children.some((child) => linkActive(pathname, child.href, search, child.exact)) || linkActive(pathname, item.href, search, item.exact)
   }
+  if (item.activePrefixes?.some((prefix) => isNavPathActive(pathname, prefix))) return true
   return linkActive(pathname, item.href, search, item.exact)
 }
 

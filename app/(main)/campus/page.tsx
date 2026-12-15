@@ -1,11 +1,13 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import {
+  ArrowRight,
   Briefcase,
   Building2,
+  BarChart3,
   Calendar,
-  Check,
   ClipboardCheck,
+  Megaphone,
   Globe,
   Handshake,
   TrendingUp,
@@ -50,7 +52,8 @@ export default async function CampusHomePage({
 
   const [snapshot, reviewsRes, invitesRes, meRes] = await Promise.all([
     loadCampusSnapshot(access, uni, params.range, { from: params.from, to: params.to }),
-    admin.from("campus_job_reviews").select("job_id, university, status").limit(200),
+    (uni ? admin.from("campus_job_reviews").select("job_id", { count: "exact", head: true }).eq("university", uni) : admin.from("campus_job_reviews").select("job_id", { count: "exact", head: true }))
+      .or("status.is.null,status.in.(pending,held)"),
     uni
       ? admin.from("employer_invitations").select("id, status").eq("university", uni).eq("status", "pending")
       : admin.from("employer_invitations").select("id, status").eq("status", "pending").limit(80),
@@ -65,14 +68,11 @@ export default async function CampusHomePage({
     day: "numeric",
     month: "long",
   })
-  const reviews = reviewsRes.data
   const invites = invitesRes.data
   const canExport = canCampus(snapshot.access, "export")
   const canAct = canCampus(snapshot.access, "view_actions")
 
-  const pendingJobs = (reviews || []).filter(
-    (row) => (!uni || row.university === uni) && (row.status === "pending" || !row.status || row.status === "held")
-  ).length
+  const pendingJobs = reviewsRes.count || 0
   const pendingEmployers = (invites || []).length
   const atRisk = snapshot.engagement.atRiskDepartments.length
   const jobPosts = snapshot.market.jobPostsInRange
@@ -127,9 +127,9 @@ export default async function CampusHomePage({
     {
       href: "/campus/departments",
       // Same unit as the Departments page headline: students, not departments.
-      title: "Students with no activity",
-      count: snapshot.engagement.zeroActivity.length,
-      hint: `${atRisk} programme${atRisk === 1 ? "" : "s"} below campus activity`,
+      title: "Students who haven't started",
+      count: snapshot.engagement.zeroActivityTotal,
+      hint: `Never applied, saved or swiped${atRisk ? ` · ${atRisk} programme${atRisk === 1 ? "" : "s"} with low activity` : ""}`,
       icon: TriangleAlert,
     },
     {
@@ -172,29 +172,32 @@ export default async function CampusHomePage({
     },
     {
       href: "/campus/departments",
-      count: snapshot.engagement.zeroActivity.length,
-      title: "Students with no activity",
-      hint: `${atRisk} programme${atRisk === 1 ? "" : "s"} below campus activity`,
+      count: snapshot.engagement.zeroActivityTotal,
+      title: "Students who haven't started",
+      hint: `Never applied, saved or swiped${atRisk ? ` · ${atRisk} programme${atRisk === 1 ? "" : "s"} with low activity` : ""}`,
       cta: "Open",
     },
   ].filter((row) => row.count > 0)
 
+  // "Needs you today" and the stat cards already show some of these; list only the rest.
+  const shownAbove = new Set(["/campus/jobs", "/campus/applications", "/campus/opportunities", ...needs.map((row) => row.href)])
+  const otherQueues = pending.filter((row) => !shownAbove.has(row.href))
+
   const actions = [
-    { href: "/campus/approvals", label: "Approve jobs", show: canAct },
-    { href: "/campus/events", label: "Manage events", show: canCampus(snapshot.access, "view_events") },
-    { href: "/campus/reports", label: "View reports", show: canCampus(snapshot.access, "view_reports") },
-    { href: "/campus/announcements", label: "Add announcement", show: canAct },
+    { href: "/campus/approvals", label: "Approve jobs", icon: ClipboardCheck, show: canAct },
+    { href: "/campus/events", label: "Manage events", icon: Calendar, show: canCampus(snapshot.access, "view_events") },
+    { href: "/campus/reports", label: "View reports", icon: BarChart3, show: canCampus(snapshot.access, "view_reports") },
+    { href: "/campus/announcements", label: "Add announcement", icon: Megaphone, show: canAct },
   ].filter((item) => item.show)
 
   const insights = [
     {
       icon: TrendingUp,
-      href: "/campus/applications",
-      value: fmtNum(snapshot.engagement.applicationsMonth),
-      copy:
-        appsDelta == null
-          ? `${fmtNum(snapshot.engagement.applicants)} applicants in ${windowLabel}`
-          : `${appsDelta > 0 ? "+" : ""}${appsDelta}% vs the prior days in this window · ${fmtNum(snapshot.engagement.applicants)} applicants`,
+      href: "/campus/people",
+      value: snapshot.engagement.registered
+        ? `${Math.round((snapshot.engagement.applicants / snapshot.engagement.registered) * 100)}%`
+        : "—",
+      copy: `of ${fmtNum(snapshot.engagement.registered)} registered students applied in ${windowLabel}`,
     },
     {
       icon: Handshake,
@@ -246,7 +249,7 @@ export default async function CampusHomePage({
                     {row.count}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-sj-ink">{row.title}</span>
+                    <span className="block font-semibold leading-snug text-sj-ink sm:truncate">{row.title}</span>
                     <span className="block truncate text-sm text-sj-muted">{row.hint}</span>
                   </span>
                   <span className="shrink-0 text-sm font-semibold text-sj-ink group-hover:underline">{row.cta} →</span>
@@ -259,7 +262,7 @@ export default async function CampusHomePage({
         )}
       </section>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <CampusHomeKpi
           href={href("/campus/market")}
           icon={Briefcase}
@@ -301,13 +304,13 @@ export default async function CampusHomePage({
         <Card className={PANEL}>
           <CardContent className="p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Pending items</h2>
+              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Other queues</h2>
               <Link href={href("/campus/pending")} className="text-sm font-semibold text-sj-ink hover:underline">
                 View all
               </Link>
             </div>
             <ul className="space-y-1">
-              {pending.map((row) => (
+              {otherQueues.map((row) => (
                 <li key={row.title}>
                   <Link
                     href={href(row.href)}
@@ -331,8 +334,8 @@ export default async function CampusHomePage({
         </Card>
 
         <CampusTrendChart
-          title="Placement trends"
-          description="Live job posts and student applications in this window."
+          title="Activity"
+          description="New job posts and student applications per day."
           jobsKey="Job posts"
           appsKey="Applications"
           periodLabel={snapshot.period.label}
@@ -354,9 +357,10 @@ export default async function CampusHomePage({
                     className="flex min-h-11 items-center gap-3 rounded-2xl px-2 text-sm font-medium text-[#0E0E10] hover:bg-sj-lav-2"
                   >
                     <span className={cn("grid size-7 place-items-center rounded-full", ICON)}>
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+                      <item.icon className="h-3.5 w-3.5" aria-hidden />
                     </span>
-                    {item.label}
+                    <span className="flex-1">{item.label}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-sj-muted" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -374,40 +378,40 @@ export default async function CampusHomePage({
                 <Link
                   key={item.href}
                   href={href(item.href)}
-                  className="group rounded-xl border border-sj-line bg-white p-4 transition-colors hover:border-sj-line-2"
+                  className="group flex items-center gap-3 rounded-xl border border-sj-line bg-white p-3.5 transition-colors hover:border-sj-line-2 sm:block sm:p-4"
                 >
-                  <span className={cn("grid size-10 place-items-center rounded-full", ICON)}>
+                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", ICON)}>
                     <item.icon className="h-4 w-4" aria-hidden />
                   </span>
-                  <p className="mt-3 text-xl font-semibold tabular-nums text-[#0E0E10]">{item.value}</p>
+                  <div className="min-w-0">
+                  <p className="text-xl sm:mt-3 font-semibold tabular-nums text-[#0E0E10]">{item.value}</p>
                   <p className="mt-1 text-[0.8125rem] leading-snug text-sj-muted">{item.copy}</p>
-                  <p className="mt-2 text-[12px] font-semibold text-sj-violet-deep opacity-0 transition-opacity group-hover:opacity-100">
+                  <p className="mt-2 hidden text-[12px] font-semibold text-sj-violet-deep opacity-0 transition-opacity group-hover:opacity-100 sm:block">
                     Open list →
                   </p>
+                  </div>
                 </Link>
               ))}
             </div>
           </CardContent>
         </Card>
 
-        <article className="relative min-h-[13.5rem] overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#6D4AFF_0%,#4B2BD9_100%)] text-white">
-          <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.18)_0%,rgba(255,255,255,0)_70%)]" />
-          <div className="relative flex h-full min-h-[13.5rem] flex-col justify-end p-5">
-            <p className="text-[11px] font-semibold text-white/55">
-              {event?.kind ? event.kind.replace(/_/g, " ") : "Upcoming event"}
-            </p>
-            <p className="mt-2 font-heading text-xl font-semibold">{event?.title || "Career fair"}</p>
-            <p className="mt-1 text-sm text-white/70">
-              {event
-                ? [eventWhen(event.starts_at), event.location, `${event.rsvps} RSVPs`, event.hires ? `${event.hires} hires` : null]
-                    .filter(Boolean)
-                    .join(" · ")
-                : "No campus career fair is on the calendar yet."}
-            </p>
-            <Button asChild className="mt-4 h-10 w-fit rounded-full bg-white text-sj-ink hover:bg-sj-lav">
-              <Link href={href("/campus/events")}>View details</Link>
-            </Button>
-          </div>
+        {/* Flat card, same as the rest of the page; with no event it asks for one instead of advertising a fair. */}
+        <article className="flex min-h-[13.5rem] flex-col justify-end rounded-2xl border border-sj-lav-line bg-sj-lav-2 p-5">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-sj-violet-deep">
+            {event?.kind ? event.kind.replace(/_/g, " ") : "Next event"}
+          </p>
+          <p className="mt-2 font-heading text-xl font-semibold text-sj-ink">{event?.title || "Nothing scheduled"}</p>
+          <p className="mt-1 text-sm text-sj-muted">
+            {event
+              ? [eventWhen(event.starts_at), event.location, `${event.rsvps} RSVPs`, event.hires ? `${event.hires} hires` : null]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "Add a career fair, workshop or employer session so students can RSVP."}
+          </p>
+          <Button asChild className="mt-4 h-10 w-fit rounded-full">
+            <Link href={href("/campus/events")}>{event ? "View details" : "Add an event"}</Link>
+          </Button>
         </article>
       </div>
     </CampusFrame>

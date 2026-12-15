@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { BadgeCheck, Check, GraduationCap, Heart, MapPin, MessageCircle, Sparkles, X } from "lucide-react"
+import { BadgeCheck, Check, GraduationCap, MapPin, MessageCircle, Send, Sparkles, X } from "lucide-react"
 import { Logo } from "@/components/brand/Logo"
 
 /** The deck of job cards on the violet panel. Decorative only. */
@@ -51,7 +51,7 @@ function JobDeck() {
             <X className="h-4 w-4" /> Pass
           </span>
           <span className="flex h-10 flex-[1.4] items-center justify-center gap-1.5 rounded-full bg-sj-violet text-sm font-bold text-white">
-            <Heart className="h-4 w-4 fill-white" /> Apply
+            <Check className="h-4 w-4" strokeWidth={2.5} /> Apply
           </span>
         </div>
       </div>
@@ -81,7 +81,7 @@ function JobDeck() {
 }
 
 const POINTS = [
-  { icon: Heart, label: "Swipe to apply", sub: "One tap, no cover letters" },
+  { icon: Send, label: "Swipe to apply", sub: "One tap, no cover letters" },
   { icon: BadgeCheck, label: "Verified employers", sub: "Every company is checked" },
   { icon: GraduationCap, label: "Your career center", sub: "Events and advising, built in" },
 ]

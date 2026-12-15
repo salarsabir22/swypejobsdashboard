@@ -22,6 +22,16 @@ export default async function DiscoverPage() {
   // Career office staff and admins never get the student swipe deck (or its Apply button).
   if (profile.role === "university") redirect("/campus")
   if (profile.role === "admin") redirect("/admin")
+  // A CDC staff record wins over a stale profile role (tester saw a CDC super admin get the
+  // student deck with Apply). Service-role read so row-level security can't hide the record.
+  if (profile.role !== "recruiter") {
+    const { data: staff } = await createAdminClient()
+      .from("campus_staff")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle()
+    if (staff) redirect("/campus")
+  }
 
   if (profile.role === "recruiter") {
     const { data: company } = await supabase

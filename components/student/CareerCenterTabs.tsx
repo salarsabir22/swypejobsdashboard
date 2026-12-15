@@ -19,7 +19,11 @@ export function CareerCenterTabs({ alumni = false }: { alumni?: boolean }) {
   const pathname = usePathname()
   const tabs = alumni ? [...TABS, { href: "/mentorship", label: "Mentorship" }] : TABS
   return (
-    <nav aria-label="Career center" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+    // Phones: the row scrolls sideways; the fade on the right shows there is more.
+    <nav
+      aria-label="Career center"
+      className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none]"
+    >
       {tabs.map((tab) => {
         const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`)
         return (
@@ -28,7 +32,7 @@ export function CareerCenterTabs({ alumni = false }: { alumni?: boolean }) {
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+              "inline-flex min-h-10 shrink-0 items-center rounded-full px-3.5 text-sm transition-colors sm:min-h-9",
               active
                 ? "bg-sj-ink font-semibold text-white"
                 : "border border-sj-line bg-white font-medium text-sj-ink-2 hover:border-sj-line-2 hover:text-sj-ink"

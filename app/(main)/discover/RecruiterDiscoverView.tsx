@@ -385,12 +385,12 @@ export function RecruiterDiscoverView({
 
   if (jobs.length === 0) {
     return (
-      <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto lg:h-auto lg:overflow-visible">
+      <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto max-lg:pb-[calc(var(--discover-filters-fab)+1.5rem)] lg:h-auto lg:overflow-visible">
         <DiscoverHeader
           title="Shortlist candidates"
           description="Discover is tied to an open job so a shortlist actually maps to a role."
         />
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-14 text-center">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-8 text-center lg:min-h-[40vh] lg:py-14">
           <p className="font-heading text-xl font-semibold">Post a role first</p>
           <p className="mt-2 max-w-sm font-body text-sm text-muted-foreground">
             Once a listing is live, candidates show up here for that job.
@@ -539,11 +539,6 @@ export function RecruiterDiscoverView({
             ? `Review people for ${selectedTitle}. Applicants appear first. Shortlist opens chat; pass hides them from this role.`
             : "Pick a live role, then swipe."
         }
-        action={
-          <Button type="button" variant="outline" className="rounded-full" onClick={() => void loadCandidates(selectedJobId)}>
-            Refresh
-          </Button>
-        }
       />
       {filters}
     </div>
@@ -551,9 +546,9 @@ export function RecruiterDiscoverView({
 
   if (!currentCandidate) {
     return (
-      <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto lg:h-auto lg:overflow-visible">
+      <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto max-lg:pb-[calc(var(--discover-filters-fab)+1.5rem)] lg:h-auto lg:overflow-visible">
         {emptyChrome}
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-14 text-center">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-8 text-center lg:min-h-[40vh] lg:py-14">
           <p className="font-heading text-xl font-semibold">
             {allCandidates.length === 0 ? "That’s everyone for this role" : "Nothing matches these filters"}
           </p>

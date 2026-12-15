@@ -96,6 +96,8 @@ export interface Job {
   location: string | null
   category: string | null
   is_remote: boolean
+  /** On-site some days, remote others. Needs a location. */
+  is_hybrid?: boolean | null
   is_active: boolean
   salary_min?: number | null
   salary_max?: number | null

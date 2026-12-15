@@ -25,10 +25,10 @@ export function CampusHomeKpi({
     <Link
       prefetch={false}
       href={href}
-      className="group flex min-h-[9.5rem] flex-col rounded-2xl border border-sj-line bg-white p-5 transition-colors hover:border-sj-line-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sj-violet focus-visible:ring-offset-2"
+      className="group flex min-h-[7.5rem] min-w-0 flex-col rounded-2xl border border-sj-line bg-white p-4 transition-colors sm:min-h-[9.5rem] sm:p-5 hover:border-sj-line-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sj-violet focus-visible:ring-offset-2"
     >
-      <span className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-sj-muted">
+      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium text-sj-muted">
           <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
           {label}
         </span>
@@ -43,10 +43,11 @@ export function CampusHomeKpi({
           </span>
         ) : null}
       </span>
-      <span className="mt-3 font-display text-[1.875rem] font-bold leading-none tracking-[-0.02em] tabular-nums text-sj-ink">
+      <span className="mt-2.5 font-display text-[1.625rem] font-bold sm:mt-3 sm:text-[1.875rem] leading-none tracking-[-0.02em] tabular-nums text-sj-ink">
         {value}
       </span>
-      {detail ? <span className="mt-auto pt-3 text-[0.8125rem] leading-snug text-sj-muted">{detail}</span> : null}
+      {/* Two cards per row on phones: keep the detail to two short lines there. */}
+      {detail ? <span className="mt-auto line-clamp-2 pt-2.5 text-[12px] leading-snug text-sj-muted sm:line-clamp-none sm:pt-3 sm:text-[0.8125rem]">{detail}</span> : null}
     </Link>
   )
 }

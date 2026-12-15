@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client"
 import {
   Loader2, X, Plus, GraduationCap, Building2, CheckCircle2,
   AlertCircle, Info, ExternalLink, FileText, ImageIcon,
-  Heart, Briefcase, MessageCircle, Star, TrendingUp, Users,
+  Check, Handshake, Briefcase, MessageCircle, Star, TrendingUp, Users,
   ChevronRight, Send, Bell, Video, Lock, Globe
 } from "lucide-react"
 import { CompanyPicker } from "@/components/profile/CompanyPicker"
@@ -261,7 +261,7 @@ function StudentSwipeScreen({ cardIdx }: { cardIdx: number }) {
               size="icon"
               className="h-14 w-14 ring-2 ring-primary/20"
             >
-              <Heart className="h-6 w-6 fill-current" />
+              <Check className="h-6 w-6" strokeWidth={2.5} />
             </Button>
             <Button type="button" size="icon" variant="secondary" className="h-11 w-11">
               <Star className="h-[18px] w-[18px] text-muted-foreground" />
@@ -278,7 +278,7 @@ function StudentSwipeScreen({ cardIdx }: { cardIdx: number }) {
         </div>
         <div className="h-1 w-1 rounded-full bg-muted-foreground/25" />
         <div className="flex items-center gap-1.5 text-muted-foreground">
-          <Heart className="h-3 w-3 opacity-70" />
+          <Check className="h-3 w-3 opacity-70" />
           <span className="font-body text-[10px]">Apply</span>
         </div>
         <div className="h-1 w-1 rounded-full bg-muted-foreground/25" />
@@ -308,7 +308,7 @@ function StudentMatchScreen() {
             <GraduationCap className="h-8 w-8 text-black" />
           </div>
           <div className="w-9 h-9 rounded-full bg-neutral-200 border-2 border-border flex items-center justify-center -mx-1 z-20 shadow-[0_0_16px_-4px_rgba(255,255,255,0.8)]">
-            <Heart className="h-4 w-4 text-black fill-white" />
+            <Handshake className="h-4 w-4 text-black" />
           </div>
           <div className="w-16 h-16 rounded-full bg-neutral-700 border-[3px] border-border flex items-center justify-center z-10">
             <Building2 className="h-8 w-8 text-black" />
@@ -437,7 +437,7 @@ function StudentProfileScreen() {
         <p className="mb-2 text-xsr text-muted-foreground">Activity</p>
         <div className="space-y-1.5">
           {[
-            { icon: Heart, text: "Systems Limited liked your profile", t: "2m ago", c: "text-foreground", bg: "bg-primary/10" },
+            { icon: Star, text: "Systems Limited shortlisted you", t: "2m ago", c: "text-foreground", bg: "bg-primary/10" },
             { icon: MessageCircle, text: "New message from Jazz", t: "1h ago", c: "text-muted-foreground", bg: "bg-muted" },
             { icon: TrendingUp, text: "Profile views +23% this week", t: "Today", c: "text-muted-foreground", bg: "bg-muted" },
           ].map(({ icon: Icon, text, t, c, bg }) => (
@@ -584,7 +584,7 @@ function RecruiterSwipeScreen({ cardIdx }: { cardIdx: number }) {
               size="icon"
               className="h-14 w-14 ring-2 ring-primary/20"
             >
-              <Heart className="h-6 w-6 fill-current" />
+              <Check className="h-6 w-6" strokeWidth={2.5} />
             </Button>
             <Button type="button" size="icon" variant="secondary" className="h-11 w-11">
               <Star className="h-[18px] w-[18px] text-muted-foreground" />
@@ -619,7 +619,7 @@ function RecruiterMatchScreen() {
             <span className="font-heading text-xl font-bold text-primary">A</span>
           </div>
           <div className="z-20 -mx-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-border bg-primary text-primary-foreground">
-            <Heart className="h-4 w-4 fill-current" />
+            <Handshake className="h-4 w-4" />
           </div>
           <div className="z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-border bg-muted">
             <Building2 className="h-8 w-8 text-foreground" />
@@ -893,13 +893,13 @@ const RECRUITER_SCREENS = [
 ]
 const STUDENT_FEATURES = [
   { icon: Briefcase, text: "Browse and apply to roles" },
-  { icon: Heart, text: "Alerts when interest is mutual" },
+  { icon: Handshake, text: "Alerts when interest is mutual" },
   { icon: MessageCircle, text: "Message recruiters in the app" },
   { icon: TrendingUp, text: "See activity on your profile" },
 ]
 const RECRUITER_FEATURES = [
   { icon: Users, text: "Review students in a swipe feed" },
-  { icon: Heart, text: "Notifications for mutual matches" },
+  { icon: Handshake, text: "Notifications for mutual matches" },
   { icon: ChevronRight, text: "Track candidates in a pipeline" },
   { icon: MessageCircle, text: "Message candidates in the app" },
 ]

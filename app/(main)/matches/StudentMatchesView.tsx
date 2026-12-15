@@ -59,6 +59,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
   const [data, setData] = useState<StudentMatchesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [view, setView] = useState<"active" | "closed" | "passed">("active")
   const activeRequest = useRef<AbortController | null>(null)
 
   const loadApplications = useCallback(async () => {
@@ -242,17 +243,20 @@ export function StudentMatchesView({ userId }: { userId: string }) {
           </div>
         }
       />
-      <div className="-mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <Link href="/notifications" className="font-semibold text-sj-ink underline-offset-2 hover:underline">
+      <div className="-mt-4 flex flex-wrap gap-x-4 text-sm">
+        <Link href="/notifications" className="inline-flex min-h-11 items-center font-semibold text-sj-ink underline-offset-2 hover:underline">
           Notifications →
         </Link>
-        <Link href="/saved" className="font-semibold text-sj-ink underline-offset-2 hover:underline">
+        <Link href="/saved" className="inline-flex min-h-11 items-center font-semibold text-sj-ink underline-offset-2 hover:underline">
           Saved jobs{savedCount ? ` · ${savedCount}` : ""} →
         </Link>
       </div>
 
       {appliedCount > 0 ? (
-        <ol aria-label="How an application moves" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <ol
+          aria-label="Your applications by stage"
+          className="grid grid-cols-2 overflow-hidden rounded-2xl border border-sj-line bg-white sm:grid-cols-5"
+        >
           {(() => {
             const reached = (names: string[]) => rows.filter((r) => names.includes(r.status)).length
             const offer = reached(["Offer", "Hired"])
@@ -266,15 +270,10 @@ export function StudentMatchesView({ userId }: { userId: string }) {
               { n: interview, label: "Interview", hint: "A time is booked" },
               { n: offer, label: "Offer", hint: "You got the job" },
             ]
-          })().map((step, i) => (
-            <li key={step.label} className="rounded-2xl border border-sj-line bg-white p-4">
+          })().map((step) => (
+            <li key={step.label} className="border-b border-r border-sj-line p-4 last:border-r-0 sm:border-b-0">
               <span className="font-display text-[1.5rem] font-bold leading-none tabular-nums text-sj-ink">{step.n}</span>
-              <span className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-sj-ink">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sj-stone text-[11px] text-sj-ink-2">
-                  {i + 1}
-                </span>
-                {step.label}
-              </span>
+              <span className="mt-2 block text-sm font-semibold text-sj-ink">{step.label}</span>
               <span className="mt-0.5 block text-[0.8125rem] text-sj-muted">{step.hint}</span>
             </li>
           ))}
@@ -310,8 +309,39 @@ export function StudentMatchesView({ userId }: { userId: string }) {
         </Card>
       ) : (
         <>
+          <div role="tablist" aria-label="Filter applications" className="flex flex-wrap gap-2">
+            {([
+              ["active", "Active", rows.filter((r) => r.status !== "Closed").length],
+              ["closed", "Closed", rows.filter((r) => r.status === "Closed").length],
+              ["passed", "Passed", passed.length],
+            ] as const).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={view === key}
+                onClick={() => setView(key)}
+                className={
+                  view === key
+                    ? "inline-flex h-9 items-center rounded-full bg-sj-ink px-4 text-sm font-semibold text-white"
+                    : "inline-flex h-9 items-center rounded-full border border-sj-line bg-white px-4 text-sm font-medium text-sj-ink-2 hover:bg-sj-lav-2"
+                }
+              >
+                {label} · {count}
+              </button>
+            ))}
+          </div>
+          {view === "passed" ? null : rows.filter((r) => (view === "closed" ? r.status === "Closed" : r.status !== "Closed")).length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-sj-line px-5 py-10 text-center text-sm text-sj-muted">
+              {view === "closed"
+                ? "Nothing closed. A role moves here if the employer closes it or passes on you."
+                : "No active applications. Closed ones are under Closed."}
+            </p>
+          ) : (
           <StudentApplicationList
-            items={rows.map(({ app, match, status, viewedAt }) => {
+            items={rows
+              .filter((r) => (view === "closed" ? r.status === "Closed" : r.status !== "Closed"))
+              .map(({ app, match, status, viewedAt }) => {
               const job = app.jobs
               const company = job?.recruiter_profiles
               const convId = conversationId(match)
@@ -333,10 +363,18 @@ export function StudentMatchesView({ userId }: { userId: string }) {
               }
             })}
           />
+          )}
         </>
       )}
 
-      {passed.length ? (
+      {view === "passed" || !applications.length ? (
+        passed.length === 0 ? (
+          applications.length ? (
+            <p className="rounded-2xl border border-dashed border-sj-line px-5 py-10 text-center text-sm text-sj-muted">
+              Roles you pass on in Discover show up here, so you can change your mind.
+            </p>
+          ) : null
+        ) : (
         <PassedJobsList
           items={passed.map((row) => {
             const job = row.jobs
@@ -352,6 +390,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
             }
           })}
         />
+        )
       ) : null}
     </div>
   )

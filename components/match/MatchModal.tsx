@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Heart } from "lucide-react"
+import { Handshake } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -81,7 +81,7 @@ export function MatchModal({
           <div className="flex items-center justify-center pt-1">
             <Face src={selfImageUrl} name={selfName} contain={selfContain} />
             <div className="relative z-10 -mx-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background">
-              <Heart className="h-3.5 w-3.5" fill="currentColor" aria-hidden />
+              <Handshake className="h-4 w-4" strokeWidth={2} aria-hidden />
             </div>
             <Face src={imageUrl} name={name} contain={imageContain} />
           </div>

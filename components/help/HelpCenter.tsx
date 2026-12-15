@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { Search } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,7 +14,7 @@ export type HelpTopic = { href: string; title: string; body: string }
 
 const KINDS = ["Something is not working", "A job looks fake", "An idea", "Something else"] as const
 
-export function HelpCenter({ topics, role, hours }: { topics: HelpTopic[]; role: string | null; hours: string }) {
+export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: string | null; hours: string }) {
   const { toast } = useToast()
   const [query, setQuery] = useState("")
   const [kind, setKind] = useState<(typeof KINDS)[number]>(KINDS[0])
@@ -37,23 +36,19 @@ export function HelpCenter({ topics, role, hours }: { topics: HelpTopic[]; role:
     }
     setError(null)
     setSending(true)
-    const supabase = createClient()
-    const { data } = await supabase.auth.getUser()
-    if (!data.user) {
-      setSending(false)
-      return
-    }
     const body = text.trim()
-    const { error: insertError } = await supabase.from("product_feedback").insert({
-      user_id: data.user.id,
-      role,
-      liked: null,
-      disliked: kind === "An idea" ? null : `[${kind}] ${body}`,
-      improve: kind === "An idea" ? body : null,
-    })
+    const res = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        disliked: kind === "An idea" ? null : `[${kind}] ${body}`,
+        improve: kind === "An idea" ? body : null,
+      }),
+    }).catch(() => null)
     setSending(false)
-    if (insertError) {
-      toast({ variant: "destructive", title: "Could not send", description: insertError.message })
+    if (!res?.ok) {
+      const payload = (await res?.json().catch(() => null)) as { error?: string } | null
+      toast({ variant: "destructive", title: "Could not send", description: payload?.error || "Check your connection and try again." })
       return
     }
     setText("")

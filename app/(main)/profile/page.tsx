@@ -17,7 +17,6 @@ import {
   Mail,
   Phone,
 } from "lucide-react"
-import { formatDate } from "@/lib/utils"
 import Link from "next/link"
 import { ProfileVideoBlock } from "@/components/profile/ProfileVideoBlock"
 import { ShareButton } from "@/components/share/ShareButton"
@@ -56,8 +55,6 @@ export default async function ProfilePage() {
     recruiterRes,
     matchCountRes,
     activityCountRes,
-    savedRes,
-    appliedRes,
     recruiterJobs,
     postsCountRes,
   ] = await Promise.all([
@@ -90,26 +87,6 @@ export default async function ProfilePage() {
           .eq("student_id", user.id)
           .eq("direction", "right")
       : supabase.from("jobs").select("id", { count: "exact", head: true }).eq("recruiter_id", user.id),
-    isStudent
-      ? supabase
-          .from("job_swipes")
-          .select(
-            "id, created_at, job_id, jobs(id, title, is_active, job_type, location, is_remote, recruiter_profiles(company_name, logo_url))",
-          )
-          .eq("student_id", user.id)
-          .eq("direction", "saved")
-          .order("created_at", { ascending: false })
-          .limit(12)
-      : Promise.resolve({ data: [] as any[] }),
-    isStudent
-      ? supabase
-          .from("job_swipes")
-          .select("id, created_at, jobs(title, recruiter_profiles(company_name))")
-          .eq("student_id", user.id)
-          .eq("direction", "right")
-          .order("created_at", { ascending: false })
-          .limit(8)
-      : Promise.resolve({ data: [] as any[] }),
     isRecruiter
       ? supabase
           .from("jobs")
@@ -127,7 +104,6 @@ export default async function ProfilePage() {
   const activityCount = activityCountRes.count
   const postCount = postsCountRes.error ? 0 : postsCountRes.count ?? 0
 
-  const savedRows = savedRes.data || []
   const rp = recruiterProfile as any
   const sp = studentProfile as any
   const avatarBucket = isRecruiter && rp?.logo_url ? "logos" : "avatars"
@@ -293,18 +269,6 @@ export default async function ProfilePage() {
           ) : null}
 
           {isRecruiter ? <RecruiterIntegrationsCard calendlyUrl={rp?.calendly_url} /> : null}
-
-          {isStudent ? (
-            <MatchPreferencesCard userId={user.id} gender={sp?.gender} department={sp?.department} locations={sp?.preferred_locations} />
-          ) : null}
-
-          {isStudent || isRecruiter ? (
-            <EmailPreferencesCard
-              userId={user.id}
-              enabled
-              role={isStudent ? "student" : "recruiter"}
-            />
-          ) : null}
 
           <Card id="about" className="">
             <CardContent className="p-5">
@@ -586,69 +550,6 @@ export default async function ProfilePage() {
                 </CardContent>
               </Card>
 
-              <Card id="applied" className="">
-                <CardContent className="p-5">
-                  <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Recent applications</h2>
-                  {(appliedRes.data || []).length === 0 ? (
-                    <p className="font-body text-sm text-muted-foreground">Nothing applied yet. Discover is waiting.</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {(appliedRes.data || []).map((row: any) => (
-                        <li key={row.id} className="flex items-center justify-between gap-2 text-sm">
-                          <span className="truncate">
-                            {row.jobs?.title || "Role"}
-                            <span className="text-muted-foreground">
-                              {" "}
-                              · {row.jobs?.recruiter_profiles?.company_name || row.jobs?.recruiter_profiles?.[0]?.company_name || ""}
-                            </span>
-                          </span>
-                          <span className="shrink-0 text-xs text-muted-foreground">{formatDate(row.created_at)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card id="saved" className="">
-                <CardContent className="space-y-3 p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Saved jobs</h2>
-                    <Button asChild variant="outline" size="sm" className="rounded-full">
-                      <Link href="/saved">Open saved</Link>
-                    </Button>
-                  </div>
-                  {savedRows.length === 0 ? (
-                    <p className="font-body text-sm text-muted-foreground">No bookmarks yet. Save roles from Discover.</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {savedRows.slice(0, 3).map((row: any) => {
-                        const job = Array.isArray(row.jobs) ? row.jobs[0] : row.jobs
-                        if (!job) return null
-                        const company = Array.isArray(job.recruiter_profiles)
-                          ? job.recruiter_profiles[0]
-                          : job.recruiter_profiles
-                        return (
-                          <li key={row.id} className="flex items-center justify-between gap-2 text-sm">
-                            <Link href={`/jobs/${job.id}`} className="min-w-0 truncate hover:underline">
-                              {job.title}
-                              <span className="text-muted-foreground">
-                                {" "}
-                                · {company?.company_name || "Employer"}
-                              </span>
-                            </Link>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                  {savedRows.length > 3 ? (
-                    <Button asChild variant="link" className="h-auto p-0 text-primary">
-                      <Link href="/saved">View all {savedRows.length} saved roles</Link>
-                    </Button>
-                  ) : null}
-                </CardContent>
-              </Card>
             </>
           ) : null}
 
@@ -672,6 +573,18 @@ export default async function ProfilePage() {
                 )}
               </CardContent>
             </Card>
+          ) : null}
+
+          {isStudent || isRecruiter ? (
+            <section aria-labelledby="profile-preferences" className="space-y-4 pt-2">
+              <h2 id="profile-preferences" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
+                Preferences
+              </h2>
+              {isStudent ? (
+                <MatchPreferencesCard userId={user.id} gender={sp?.gender} department={sp?.department} locations={sp?.preferred_locations} />
+              ) : null}
+              <EmailPreferencesCard userId={user.id} enabled role={isStudent ? "student" : "recruiter"} />
+            </section>
           ) : null}
         </div>
       </div>

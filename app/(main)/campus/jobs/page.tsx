@@ -17,7 +17,10 @@ import { ReferralStatusSelect } from "@/components/campus/ReferralStatusSelect"
 import type { ReferralStatus } from "@/lib/campus/referrals"
 import { formatPkDate } from "@/lib/datetime"
 
-export default async function CampusJobsPage({ searchParams }: { searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string }> }) {
+const PAGE_SIZE = 25
+
+export default async function CampusJobsPage({ searchParams }: { searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string; page?: string }> }) {
+  const params = await searchParams
   const { snapshot } = await loadCampusPage(searchParams, "view_actions")
   const university = snapshot.access.university
   const canEdit = isCampusSuperAdmin(snapshot.access)
@@ -126,6 +129,32 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
     },
   ]
 
+  // Show 25 listings at a time; the stage totals above still cover all of them.
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const page = Math.min(totalPages, Math.max(1, Number.parseInt(params.page || "1", 10) || 1))
+  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const pageHref = (n: number) => {
+    const qs = new URLSearchParams()
+    for (const key of ["campus", "range", "from", "to"] as const) {
+      if (params[key]) qs.set(key, params[key] as string)
+    }
+    if (n > 1) qs.set("page", String(n))
+    const q = qs.toString()
+    return `/campus/jobs${q ? `?${q}` : ""}#listings`
+  }
+  const listingActions = (row: (typeof rows)[number], phone = false) => (
+    <>
+      <Button asChild size="sm" variant="outline" className={phone ? "h-11 flex-1 rounded-full" : "rounded-full"}>
+        <Link href={`/campus/jobs/${row.id}/preview`}>Preview</Link>
+      </Button>
+      {canEdit ? (
+        <Button asChild size="sm" variant="outline" className={phone ? "h-11 flex-1 rounded-full" : "rounded-full"}>
+          <Link href={`/campus/jobs/${row.id}/edit`}>Edit</Link>
+        </Button>
+      ) : null}
+    </>
+  )
+
   return (
     <CampusFrame
       snapshot={snapshot}
@@ -183,10 +212,14 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
           </DashboardPanel>
         </div>
       ) : null}
-      <DashboardPanel title="Listings">
+      <div id="listings" className="scroll-mt-24">
+      <DashboardPanel
+        title="Listings"
+        description={rows.length > PAGE_SIZE ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + pageRows.length} of ${rows.length}` : undefined}
+      >
         <div className="mb-4">
-          <Button asChild size="sm" variant="outline" className="rounded-full">
-            <Link href="/campus/approvals">Moderation</Link>
+          <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+            <Link href="/campus/approvals">Review pending jobs</Link>
           </Button>
         </div>
         {!rows.length ? (
@@ -196,6 +229,27 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
             description="When employers post roles for this campus, they appear here with application counts."
           />
         ) : (
+          <>
+          <ul className="space-y-3 md:hidden">
+            {pageRows.map((row) => (
+              <li key={row.id} id={`m-${row.id}`} className="rounded-2xl border border-border p-3.5">
+                <p className="font-medium leading-snug">{row.title}</p>
+                <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">
+                  {row.company} · {row.type}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <StatusBadge value={row.listing} />
+                  <StatusBadge value={row.review} />
+                </div>
+                {/* One line of counts: four boxes of zeros made every card twice as tall. */}
+                <p className="mt-2 text-[0.8125rem] tabular-nums text-muted-foreground">
+                  {row.applied} applied · {row.shortlisted} shortlisted · {row.interview} interview · {row.hired} hired
+                </p>
+                <div className="mt-2.5 flex gap-2">{listingActions(row, true)}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -209,7 +263,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => (
+              {pageRows.map((row) => (
                 <TableRow key={row.id} id={row.id}>
                   <TableCell>
                     <p className="font-medium">{row.title}</p>
@@ -228,23 +282,38 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
                   <TableCell>{row.interview}</TableCell>
                   <TableCell>{row.hired}</TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1.5">
-                      <Button asChild size="sm" variant="outline" className="rounded-full">
-                        <Link href={`/campus/jobs/${row.id}/preview`}>Preview</Link>
-                      </Button>
-                      {canEdit ? (
-                        <Button asChild size="sm" variant="outline" className="rounded-full">
-                          <Link href={`/campus/jobs/${row.id}/edit`}>Edit</Link>
-                        </Button>
-                      ) : null}
-                    </div>
+                    <div className="flex justify-end gap-1.5">{listingActions(row)}</div>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          </div>
+          {totalPages > 1 ? (
+            <nav aria-label="Listings pages" className="mt-4 flex items-center justify-between gap-3">
+              {page > 1 ? (
+                <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+                  <Link href={pageHref(page - 1)}>← Newer</Link>
+                </Button>
+              ) : (
+                <span />
+              )}
+              <span className="text-[0.8125rem] text-muted-foreground">
+                Page {page} of {totalPages}
+              </span>
+              {page < totalPages ? (
+                <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+                  <Link href={pageHref(page + 1)}>Older →</Link>
+                </Button>
+              ) : (
+                <span />
+              )}
+            </nav>
+          ) : null}
+          </>
         )}
       </DashboardPanel>
+      </div>
     </CampusFrame>
   )
 }

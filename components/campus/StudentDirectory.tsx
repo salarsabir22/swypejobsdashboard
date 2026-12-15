@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { cn } from "@/lib/utils"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -147,6 +148,86 @@ export function StudentDirectory({
     )
   }
 
+  type DirectoryRow = (typeof students)[number]
+  const rowCheckbox = (row: DirectoryRow) => (
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={Boolean(selected[row.id])}
+                    onChange={(e) =>
+                      setSelected((prev) => {
+                        const next = { ...prev }
+                        if (e.target.checked) next[row.id] = true
+                        else delete next[row.id]
+                        return next
+                      })
+                    }
+                    aria-label={`Select ${row.name}`}
+                  />
+  )
+  // Shared by the table (desktop) and the cards (phones). Buttons are 44px tall on phones.
+  const rowActions = (row: DirectoryRow) => (
+                  <div className="flex flex-wrap justify-end gap-1.5 md:flex-nowrap">
+                    <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-3 md:h-8 md:px-2.5" title="Open profile">
+                      <Link href={`/candidates/${row.id}`}>Profile</Link>
+                    </Button>
+                    {canMutate ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-11 rounded-full px-3 md:h-8 md:px-2.5"
+                        title="Send message"
+                        onClick={() => openMessage(row)}
+                      >
+                        <MessageSquare className="size-3.5" strokeWidth={1.75} />
+                        <span className="md:sr-only">Message</span>
+                      </Button>
+                    ) : null}
+                    {canMutate && kind === "students" ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-11 rounded-full px-3 md:h-8 md:px-2.5"
+                        title="Mark as graduated"
+                        onClick={() => openGraduate(row)}
+                      >
+                        <GraduationCap className="size-3.5" strokeWidth={1.75} />
+                        <span className="md:sr-only">Graduated</span>
+                      </Button>
+                    ) : null}
+                    {canMutate ? (
+                      row.suspended ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="h-11 rounded-full px-3 md:h-8 md:px-2.5"
+                          disabled={busy}
+                          onClick={() =>
+                            void post({ action: "restore", studentId: row.id }, "Campus partnership restored")
+                          }
+                        >
+                          Reconnect
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-11 rounded-full px-3 md:h-8 md:px-2.5 text-destructive"
+                          title="Disconnect from career center"
+                          onClick={() => openSuspend(row)}
+                        >
+                          <ShieldOff className="size-3.5" strokeWidth={1.75} />
+                          <span className="md:sr-only">Disconnect</span>
+                        </Button>
+                      )
+                    ) : null}
+                  </div>
+  )
+
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -171,7 +252,56 @@ export function StudentDirectory({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Phones: one card per student instead of a 9-column table. */}
+      {students.length ? (
+        <label className="flex min-h-11 items-center gap-3 px-4 text-sm md:hidden">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={allPageSelected}
+            onChange={(e) => toggleAllPage(e.target.checked)}
+          />
+          Select all on this page
+        </label>
+      ) : null}
+      <ul className="space-y-2 md:hidden" aria-label="Students">
+        {students.map((row) => (
+          <li
+            key={row.id}
+            className={cn("rounded-2xl border border-border bg-card p-4", selected[row.id] && "border-primary bg-sj-lav-2")}
+          >
+            <div className="flex items-start gap-3">
+              <div className="pt-0.5">{rowCheckbox(row)}</div>
+              <div className="min-w-0 flex-1">
+                <Link href={`/candidates/${row.id}`} className="font-medium text-primary hover:underline">
+                  {row.name}
+                </Link>
+                {row.suspended ? (
+                  <Badge variant="outline" className="ml-2 align-middle">
+                    Disconnected
+                  </Badge>
+                ) : null}
+                <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">
+                  {[row.program, row.college, row.classYear ? `Class of ${row.classYear}` : null, row.campusStudentId]
+                    .filter(Boolean)
+                    .join(" · ") || "No programme yet"}
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="h-1.5 w-24 overflow-hidden rounded-full bg-sj-lav">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${row.completionPercent}%` }} />
+                  </div>
+                  <span className="text-[12px] tabular-nums text-muted-foreground">
+                    Profile {row.completionPercent}% · active {row.lastActiveLabel}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 [&>div]:justify-start">{rowActions(row)}</div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -201,20 +331,7 @@ export function StudentDirectory({
             {students.map((row) => (
               <TableRow key={row.id} data-state={selected[row.id] ? "selected" : undefined}>
                 <TableCell>
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-primary"
-                    checked={Boolean(selected[row.id])}
-                    onChange={(e) =>
-                      setSelected((prev) => {
-                        const next = { ...prev }
-                        if (e.target.checked) next[row.id] = true
-                        else delete next[row.id]
-                        return next
-                      })
-                    }
-                    aria-label={`Select ${row.name}`}
-                  />
+                  {rowCheckbox(row)}
                 </TableCell>
                 <TableCell className="min-w-[10rem] font-medium">
                   <Link href={`/candidates/${row.id}`} className="text-primary hover:underline">
@@ -240,65 +357,7 @@ export function StudentDirectory({
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-[0.8125rem] text-muted-foreground">{row.lastActiveLabel}</TableCell>
                 <TableCell>
-                  <div className="flex flex-wrap justify-end gap-1.5">
-                    <Button asChild size="sm" variant="outline" className="h-8 rounded-full px-2.5" title="Open profile">
-                      <Link href={`/candidates/${row.id}`}>Profile</Link>
-                    </Button>
-                    {canMutate ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-8 rounded-full px-2.5"
-                        title="Send message"
-                        onClick={() => openMessage(row)}
-                      >
-                        <MessageSquare className="size-3.5" strokeWidth={1.75} />
-                        <span className="sr-only sm:not-sr-only sm:inline">Message</span>
-                      </Button>
-                    ) : null}
-                    {canMutate && kind === "students" ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-8 rounded-full px-2.5"
-                        title="Mark as graduated"
-                        onClick={() => openGraduate(row)}
-                      >
-                        <GraduationCap className="size-3.5" strokeWidth={1.75} />
-                        <span className="sr-only">Mark graduated</span>
-                      </Button>
-                    ) : null}
-                    {canMutate ? (
-                      row.suspended ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          className="h-8 rounded-full px-2.5"
-                          disabled={busy}
-                          onClick={() =>
-                            void post({ action: "restore", studentId: row.id }, "Campus partnership restored")
-                          }
-                        >
-                          Reconnect
-                        </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="h-8 rounded-full px-2.5 text-destructive"
-                          title="Disconnect from career center"
-                          onClick={() => openSuspend(row)}
-                        >
-                          <ShieldOff className="size-3.5" strokeWidth={1.75} />
-                          <span className="sr-only sm:not-sr-only sm:inline">Disconnect</span>
-                        </Button>
-                      )
-                    ) : null}
-                  </div>
+                  {rowActions(row)}
                 </TableCell>
               </TableRow>
             ))}

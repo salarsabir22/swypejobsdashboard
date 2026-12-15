@@ -52,7 +52,7 @@ export async function RecruiterJobDetail({
     currency: job.salary_currency,
     note: job.compensation_note,
   })
-  const metaParts = [formatJobType(job.job_type), job.is_remote ? "Remote" : job.location || null, pay].filter(Boolean)
+  const metaParts = [formatJobType(job.job_type), job.is_remote ? "Remote" : job.is_hybrid ? [job.location, "Hybrid"].filter(Boolean).join(", ") : job.location || null, pay].filter(Boolean)
 
   return (
     <div className="space-y-10">
@@ -67,7 +67,7 @@ export async function RecruiterJobDetail({
           <p className="font-body text-sm text-muted-foreground">{metaParts.join(" · ")}</p>
         </div>
         <ShareButton path={`/jobs/${jobId}`} title={job.title} label="Share job" />
-        <Button asChild variant="outline" className="rounded-full">
+        <Button asChild variant="outline" size="sm" className="rounded-full gap-1.5">
           <Link href={`/jobs/${jobId}/edit`}>
             <Pencil className="h-4 w-4" />
             Edit

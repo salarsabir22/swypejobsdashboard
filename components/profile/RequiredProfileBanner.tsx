@@ -78,19 +78,25 @@ export function RequiredProfileBanner({ userId, missing }: { userId: string; mis
     <section
       role="region"
       aria-label="Complete your profile"
-      className="mb-6 space-y-3 rounded-2xl border border-foreground/80 bg-background p-4"
+      className="mb-4 space-y-2.5 rounded-2xl border border-foreground/80 bg-background p-3 sm:mb-6 sm:space-y-3 sm:p-4"
     >
       <div className="flex items-start gap-2.5">
         <AlertCircle className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
         <div>
-          <p className="text-sm font-semibold">Finish your profile to keep applying</p>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-sm font-semibold">
+            {/* Phones: one short line, the buttons say the rest. */}
+            <span className="sm:hidden">
+              Add {left.length === 2 ? "your CV and gender" : left[0] === "cv" ? "your CV" : "your gender"} to apply to jobs
+            </span>
+            <span className="hidden sm:inline">Finish your profile to keep applying</span>
+          </p>
+          <p className="hidden text-[0.8125rem] text-muted-foreground sm:block">
             Your career office requires {left.length === 2 ? "a CV and your gender" : left[0] === "cv" ? "a CV" : "your gender"} on
             every student profile. You can’t apply to jobs until {left.length === 2 ? "both are" : "it’s"} added.
           </p>
         </div>
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
         {left.includes("cv") ? (
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -104,7 +110,7 @@ export function RequiredProfileBanner({ userId, missing }: { userId: string; mis
             <Button
               type="button"
               size="sm"
-              className="rounded-full"
+              className="h-11 rounded-full sm:h-9"
               loading={uploading}
               loadingText="Uploading…"
               onClick={() => fileInput.current?.click()}
@@ -112,7 +118,7 @@ export function RequiredProfileBanner({ userId, missing }: { userId: string; mis
               <Upload className="size-4" />
               Upload CV (PDF)
             </Button>
-            <Button asChild size="sm" variant="ghost" className="rounded-full">
+            <Button asChild size="sm" variant="ghost" className="h-11 rounded-full sm:h-9">
               <Link href="/resume">or build one</Link>
             </Button>
           </div>
@@ -120,7 +126,7 @@ export function RequiredProfileBanner({ userId, missing }: { userId: string; mis
         {left.includes("gender") ? (
           <div className="flex flex-wrap items-center gap-2">
             <Select value={gender} onValueChange={setGender}>
-              <SelectTrigger className="h-9 w-[11rem] rounded-full" aria-label="Gender">
+              <SelectTrigger className="h-11 w-[11rem] rounded-full sm:h-9" aria-label="Gender">
                 <SelectValue placeholder="Select gender" />
               </SelectTrigger>
               <SelectContent>
@@ -135,7 +141,7 @@ export function RequiredProfileBanner({ userId, missing }: { userId: string; mis
               type="button"
               size="sm"
               variant="outline"
-              className="rounded-full"
+              className="h-11 rounded-full sm:h-9"
               disabled={!gender}
               loading={savingGender}
               onClick={() => void saveGender()}

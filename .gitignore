@@ -43,3 +43,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local QA data exports (production rows); never commit
+.qa-backups/
+qa-reports/

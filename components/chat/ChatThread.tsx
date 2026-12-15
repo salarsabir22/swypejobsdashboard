@@ -775,7 +775,7 @@ export function ChatThread({
             />
             <ChatAttachTray open={attachOpen} onClose={() => setAttachOpen(false)} onFiles={queueFiles} />
             <div className="flex items-end gap-2">
-            <div className="flex min-w-0 flex-1 items-end rounded-full border border-border bg-card py-0.5 pl-0.5 pr-3 shadow-[0_10px_28px_rgba(0,0,0,0.22)] focus-within:border-primary/40">
+            <div className="flex min-w-0 flex-1 items-end gap-0.5 rounded-full border border-border bg-card py-0.5 pl-1 pr-4 shadow-[0_10px_28px_rgba(0,0,0,0.22)] focus-within:border-primary/40">
               <Button
                 type="button"
                 variant="ghost"
@@ -815,7 +815,7 @@ export function ChatThread({
                 maxRows={5}
                 placeholder={pendingFiles.length ? "Add a caption…" : "Message"}
                 aria-label={pendingFiles.length ? "Caption" : "Message"}
-                className="max-h-36 min-h-[42px] flex-1 resize-none bg-transparent py-2.5 font-body text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                className="max-h-36 min-h-10 flex-1 resize-none bg-transparent py-2.5 font-body text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground"
               />
             </div>
             {canSend ? (

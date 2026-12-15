@@ -81,6 +81,11 @@ export function ApprovalsInbox({
   const [busy, setBusy] = useState(false)
   const [reasonFor, setReasonFor] = useState<{ ids: string[]; status: "held" | "rejected" } | null>(null)
   const [reason, setReason] = useState("")
+  // 134 pending jobs is a very long page on a phone: show 25 at a time.
+  const PAGE = 25
+  const [limit, setLimit] = useState(PAGE)
+  // Phones only show a preview for a row the user tapped (desktop always previews the active row).
+  const [tapped, setTapped] = useState<string | null>(null)
 
   useEffect(() => setItems(initial), [initial])
 
@@ -98,6 +103,8 @@ export function ApprovalsInbox({
     setTab(next)
     setSelected(new Set())
     setActiveId(null)
+    setTapped(null)
+    setLimit(PAGE)
     const url = new URL(window.location.href)
     url.searchParams.set("tab", next)
     window.history.replaceState(null, "", url.toString())
@@ -114,6 +121,8 @@ export function ApprovalsInbox({
       setItems((prev) => prev.map((i) => (ids.includes(i.jobId) ? { ...i, status: nextStatus, reason: why || null, unreviewed: false } : i)))
       setSelected(new Set())
       setActiveId(nextActive?.jobId || null)
+      // On phones, open the next job so a reviewer can work down the queue.
+      setTapped((cur) => (cur && ids.includes(cur) ? nextActive?.jobId || null : cur))
       setBusy(true)
       try {
         await decide(ids, status, why)
@@ -165,8 +174,10 @@ export function ApprovalsInbox({
       if (reasonFor || target.closest("input, textarea, select, [contenteditable=true]")) return
       const idx = visible.findIndex((i) => i.jobId === active?.jobId)
       if (e.key === "j" || e.key === "ArrowDown") {
-        const next = visible[Math.min(visible.length - 1, idx + 1)]
+        const nextIdx = Math.min(visible.length - 1, idx + 1)
+        const next = visible[nextIdx]
         if (next) setActiveId(next.jobId)
+        if (nextIdx >= limit) setLimit((n) => n + PAGE)
       } else if (e.key === "k" || e.key === "ArrowUp") {
         const prev = visible[Math.max(0, idx - 1)]
         if (prev) setActiveId(prev.jobId)
@@ -188,9 +199,63 @@ export function ApprovalsInbox({
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [active, apply, busy, canDecide, reasonFor, tab, visible])
+  }, [active, apply, busy, canDecide, limit, reasonFor, tab, visible])
 
   const allSelected = visible.length > 0 && visible.every((i) => selected.has(i.jobId))
+  const shown = visible.slice(0, limit)
+
+  const renderDetail = (item: ApprovalItem) => (
+    <>
+              <div className="space-y-1">
+                <h2 className="font-heading text-lg font-semibold">{item.title}</h2>
+                <p className="text-sm text-muted-foreground">
+                  {[item.company, item.jobType ? humanLabel(item.jobType) : null, item.location].filter(Boolean).join(" · ")}
+                </p>
+                <p className="text-sm font-medium">{item.pay || <span className="text-destructive">No pay listed</span>}</p>
+                {item.deadline ? <p className="text-xs text-muted-foreground">Apply by {formatPkDate(item.deadline)}</p> : null}
+              </div>
+              {item.reason ? (
+                <p className="rounded-xl bg-secondary p-3 text-sm">
+                  <span className="font-medium">Reason given:</span> {item.reason}
+                </p>
+              ) : null}
+              <div className="max-h-72 overflow-auto whitespace-pre-line text-sm leading-relaxed">
+                {item.description?.trim() || <span className="text-destructive">No description.</span>}
+              </div>
+              {item.skills.length ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {item.skills.map((s) => (
+                    <Badge key={s} variant="secondary" className="font-normal">{s}</Badge>
+                  ))}
+                </div>
+              ) : null}
+              <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+                {canDecide && tab !== "approved" ? (
+                  <Button className="rounded-full" disabled={busy} onClick={() => void apply([item.jobId], "approved")}>
+                    Approve
+                  </Button>
+                ) : null}
+                {canDecide && tab !== "held" ? (
+                  <Button variant="outline" className="rounded-full" disabled={busy} onClick={() => askReason([item.jobId], "held")}>
+                    Hold
+                  </Button>
+                ) : null}
+                {canDecide ? (
+                  <Button variant="ghost" className="rounded-full text-destructive" disabled={busy} onClick={() => askReason([item.jobId], "rejected")}>
+                    Decline
+                  </Button>
+                ) : null}
+                <Button asChild variant="ghost" className="ml-auto rounded-full">
+                  <Link href={`/campus/jobs/${item.jobId}/preview`}>Student view</Link>
+                </Button>
+                {canEdit ? (
+                  <Button asChild variant="ghost" className="rounded-full">
+                    <Link href={`/campus/jobs/${item.jobId}/edit`}>Edit</Link>
+                  </Button>
+                ) : null}
+              </div>
+    </>
+  )
 
   return (
     <div className="space-y-4">
@@ -203,7 +268,7 @@ export function ApprovalsInbox({
             aria-selected={tab === t.id}
             onClick={() => switchTab(t.id)}
             className={cn(
-              "rounded-full border px-4 py-1.5 text-sm font-medium transition",
+              "min-h-11 rounded-full border px-4 text-sm font-medium transition sm:min-h-9",
               tab === t.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"
             )}
           >
@@ -258,7 +323,7 @@ export function ApprovalsInbox({
               </div>
             ) : null}
             <ul className="space-y-2" aria-label={`${humanLabel(tab)} jobs`}>
-              {visible.map((item) => (
+              {shown.map((item) => (
                 <li key={item.jobId}>
                   <div
                     className={cn(
@@ -282,7 +347,15 @@ export function ApprovalsInbox({
                         }
                       />
                     ) : null}
-                    <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setActiveId(item.jobId)}>
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 text-left"
+                      aria-expanded={tapped === item.jobId}
+                      onClick={() => {
+                        setActiveId(item.jobId)
+                        setTapped((cur) => (cur === item.jobId ? null : item.jobId))
+                      }}
+                    >
                       <p className="truncate text-sm font-medium">{item.title}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {[item.company, item.location, item.pay].filter(Boolean).join(" · ")}
@@ -300,61 +373,25 @@ export function ApprovalsInbox({
                       </div>
                     </button>
                   </div>
+                  {tapped === item.jobId ? (
+                    <div className="mt-2 space-y-4 rounded-2xl border border-border bg-card p-4 lg:hidden" aria-label="Job preview">
+                      {renderDetail(item)}
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
+            {visible.length > shown.length ? (
+              <Button variant="outline" className="h-11 w-full rounded-full" onClick={() => setLimit((n) => n + PAGE)}>
+                Show {Math.min(PAGE, visible.length - shown.length)} more · {visible.length - shown.length} left
+              </Button>
+            ) : null}
           </div>
 
           {active ? (
-            <aside className="space-y-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-20 lg:self-start" aria-label="Job preview">
-              <div className="space-y-1">
-                <h2 className="font-heading text-lg font-semibold">{active.title}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {[active.company, active.jobType ? humanLabel(active.jobType) : null, active.location].filter(Boolean).join(" · ")}
-                </p>
-                <p className="text-sm font-medium">{active.pay || <span className="text-destructive">No pay listed</span>}</p>
-                {active.deadline ? <p className="text-xs text-muted-foreground">Apply by {formatPkDate(active.deadline)}</p> : null}
-              </div>
-              {active.reason ? (
-                <p className="rounded-xl bg-secondary p-3 text-sm">
-                  <span className="font-medium">Reason given:</span> {active.reason}
-                </p>
-              ) : null}
-              <div className="max-h-72 overflow-auto whitespace-pre-line text-sm leading-relaxed">
-                {active.description?.trim() || <span className="text-destructive">No description.</span>}
-              </div>
-              {active.skills.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {active.skills.map((s) => (
-                    <Badge key={s} variant="secondary" className="font-normal">{s}</Badge>
-                  ))}
-                </div>
-              ) : null}
-              <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-                {canDecide && tab !== "approved" ? (
-                  <Button className="rounded-full" disabled={busy} onClick={() => void apply([active.jobId], "approved")}>
-                    Approve
-                  </Button>
-                ) : null}
-                {canDecide && tab !== "held" ? (
-                  <Button variant="outline" className="rounded-full" disabled={busy} onClick={() => askReason([active.jobId], "held")}>
-                    Hold
-                  </Button>
-                ) : null}
-                {canDecide ? (
-                  <Button variant="ghost" className="rounded-full text-destructive" disabled={busy} onClick={() => askReason([active.jobId], "rejected")}>
-                    Decline
-                  </Button>
-                ) : null}
-                <Button asChild variant="ghost" className="ml-auto rounded-full">
-                  <Link href={`/campus/jobs/${active.jobId}/preview`}>Student view</Link>
-                </Button>
-                {canEdit ? (
-                  <Button asChild variant="ghost" className="rounded-full">
-                    <Link href={`/campus/jobs/${active.jobId}/edit`}>Edit</Link>
-                  </Button>
-                ) : null}
-              </div>
+            // Desktop: preview beside the list. Phones get it inline under the tapped row instead.
+            <aside className="hidden space-y-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-20 lg:block lg:self-start" aria-label="Job preview">
+              {renderDetail(active)}
             </aside>
           ) : null}
         </div>

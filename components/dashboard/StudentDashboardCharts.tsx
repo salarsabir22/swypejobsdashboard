@@ -68,8 +68,8 @@ export function StudentDashboardCharts({
                   <YAxis allowDecimals={false} tick={chartAxisTick} tickLine={false} axisLine={false} width={28} />
                   <Tooltip content={<ChartTooltip />} />
                   <Legend wrapperStyle={{ fontSize: 11, color: "var(--muted-foreground)" }} />
-                  <Area type="monotone" dataKey="applied" name="Applied" stroke={chartPrimary} fill="url(#appliedFill)" strokeWidth={2.25} />
-                  <Area type="monotone" dataKey="saved" name="Saved" stroke={chartSecondary} fill="url(#savedFill)" strokeWidth={2} />
+                  <Area type="linear" dataKey="applied" name="Applied" stroke={chartPrimary} fill="url(#appliedFill)" strokeWidth={2.25} />
+                  <Area type="linear" dataKey="saved" name="Saved" stroke={chartSecondary} fill="url(#savedFill)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
               {!hasActivity ? (
@@ -109,7 +109,7 @@ export function StudentDashboardCharts({
                 <YAxis allowDecimals={false} tick={chartAxisTick} tickLine={false} axisLine={false} width={28} />
                 <Tooltip content={<ChartTooltip />} />
                 <Area
-                  type="monotone"
+                  type="linear"
                   dataKey="matches"
                   name="Matches"
                   stroke={chartPrimary}

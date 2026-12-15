@@ -79,6 +79,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
   const [tab, setTab] = useState<"all" | "starred" | "archived">("all")
   const [stage, setStage] = useState<StageTab>("chatting")
   const [layout, setLayout] = useState<"board" | "list">("board")
+  const [jobFilter, setJobFilter] = useState<string>("all")
   const [overallStats, setOverallStats] = useState<OverallStats>({
     totalMatches: 0,
     shortlisted: 0,
@@ -185,9 +186,16 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     setMatches((prev) => prev.map((m) => (m.id === matchId ? { ...m, recruiter_notes: notes } : m)))
   }
 
-  const active = matches.filter((m) => !m.is_archived)
-  const shortlisted = matches.filter((m) => m.is_shortlisted && !m.is_archived)
-  const archived = matches.filter((m) => m.is_archived)
+  // One pipeline per job: the dropdown narrows every column, count and tab to that role.
+  const jobOptions = Array.from(
+    new Map(
+      matches.filter((m) => m.job_id).map((m) => [m.job_id as string, m.jobs?.title || "Untitled role"])
+    ).entries()
+  ).sort((a, b) => a[1].localeCompare(b[1]))
+  const inJob = jobFilter === "all" ? matches : matches.filter((m) => m.job_id === jobFilter)
+  const active = inJob.filter((m) => !m.is_archived)
+  const shortlisted = inJob.filter((m) => m.is_shortlisted && !m.is_archived)
+  const archived = inJob.filter((m) => m.is_archived)
   const displayed = tab === "all" ? active : tab === "starred" ? shortlisted : archived
   const stageCounts: Record<StageTab, number> = {
     chatting: active.filter((m) => (m.pipeline_status || "chatting") === "chatting").length,
@@ -242,10 +250,12 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
                 <p className="truncate font-heading text-sm font-semibold tracking-tight text-foreground">
                   {profile?.full_name}
                 </p>
-                <p className="mt-0.5 truncate font-body text-xs text-muted-foreground">
-                  {match.jobs?.title || "Role"}
-                  {schoolLine ? ` · ${schoolLine}` : ""}
+                <p className="mt-0.5 truncate font-body text-xs font-medium text-sj-ink-2" title={match.jobs?.title || undefined}>
+                  For {match.jobs?.title || "a role"}
                 </p>
+                {schoolLine ? (
+                  <p className="truncate font-body text-[11px] text-muted-foreground">{schoolLine}</p>
+                ) : null}
               </div>
               <Button
                 type="button"
@@ -401,7 +411,9 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
         description={
           matches.length === 0
             ? "When you shortlist someone, they land here with the job attached."
-            : `${matches.length} candidate${matches.length !== 1 ? "s" : ""} across your roles.`
+            : jobFilter === "all"
+              ? `${matches.length} candidate${matches.length !== 1 ? "s" : ""} across your roles.`
+              : `${inJob.length} candidate${inJob.length !== 1 ? "s" : ""} for ${jobOptions.find(([id]) => id === jobFilter)?.[1] || "this role"}.`
         }
         action={
           <div className="hidden items-center gap-2 lg:flex">
@@ -426,11 +438,33 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
         }
       />
 
+      {jobOptions.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium text-sj-ink-2">Job</span>
+          <Select value={jobFilter} onValueChange={setJobFilter}>
+            <SelectTrigger className="h-9 w-full rounded-full sm:w-[320px]" aria-label="Show the pipeline for one job">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All jobs ({matches.length})</SelectItem>
+              {jobOptions.map(([id, title]) => (
+                <SelectItem key={id} value={id}>
+                  {title} ({matches.filter((m) => m.job_id === id).length})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+
       <div className="hidden flex-wrap gap-x-6 gap-y-2 rounded-2xl border border-sj-line bg-white px-5 py-3.5 text-sm text-sj-muted lg:flex">
         {[
-          { label: "candidates", value: matches.length },
+          { label: "candidates", value: inJob.length },
           { label: "shortlisted", value: stageCounts.shortlisted },
-          { label: "in conversation", value: overallStats.inConversation },
+          {
+            label: "in conversation",
+            value: inJob.filter((m) => (Array.isArray(m.conversations) ? m.conversations.length > 0 : Boolean(m.conversations))).length,
+          },
           { label: "archived", value: archived.length },
         ].map(({ label, value }) => (
           <span key={label}>

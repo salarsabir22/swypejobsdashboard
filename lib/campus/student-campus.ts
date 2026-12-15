@@ -65,7 +65,16 @@ export async function readStudentCampusMembership(
   const university = canonicalizeUniversity(raw) || null
   const isAlumni = row?.is_alumni === true || user.user_metadata?.alumni === true
 
+  // Only students get a student row. Recruiters open Discover too, and IoBM SSO recruiters and
+  // career staff carry a university in their metadata: writing for them listed them as students.
+  let isStudent = false
   if (university && university !== fromRow) {
+    let roleQuery = supabase.from("profiles").select("role").eq("id", user.id)
+    if (signal) roleQuery = roleQuery.abortSignal(signal)
+    const { data: roleRow } = await roleQuery.maybeSingle()
+    isStudent = (roleRow as { role?: string | null } | null)?.role === "student"
+  }
+  if (university && university !== fromRow && isStudent) {
     const payload = { id: user.id, university }
     let updateQuery = supabase.from("student_profiles").update({ university }).eq("id", user.id)
     if (signal) updateQuery = updateQuery.abortSignal(signal)

@@ -72,7 +72,7 @@ export function RecruiterDashboardCharts({
                 <Tooltip content={<ChartTooltip />} />
                 <Legend wrapperStyle={{ fontSize: 11, color: "var(--muted-foreground)" }} />
                 <Area
-                  type="monotone"
+                  type="linear"
                   dataKey="applications"
                   name="Applications"
                   stroke={chartSecondary}
@@ -80,7 +80,7 @@ export function RecruiterDashboardCharts({
                   strokeWidth={2.25}
                 />
                 <Area
-                  type="monotone"
+                  type="linear"
                   dataKey="matches"
                   name="Matches"
                   stroke={chartPrimary}

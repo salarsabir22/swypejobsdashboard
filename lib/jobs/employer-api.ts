@@ -13,6 +13,7 @@ export const EMPLOYER_JOB_FIELDS = new Set([
   "job_type",
   "location",
   "is_remote",
+  "is_hybrid",
   "is_international",
   "required_skills",
   "nice_to_have_skills",
@@ -38,6 +39,7 @@ export const EMPLOYER_JOB_FIELDS = new Set([
 /** Columns that may be missing on older databases; everything else must save or the request fails. */
 const OPTIONAL_COLUMNS = new Set([
   "moderation_status",
+  "is_hybrid",
   "is_international",
   "degree_programs",
   "graduation_years",
@@ -97,7 +99,14 @@ export async function loadEmployer() {
     supabase.from("recruiter_profiles").select("id, is_approved, company_name").eq("id", user.id).maybeSingle(),
   ])
   if (profile?.role !== "recruiter") {
-    return { error: NextResponse.json({ error: "Only employer accounts can post jobs." }, { status: 403 }) }
+    // Usually a session switched in another tab (account switcher): say which account this request came from.
+    const who = user.email ? ` You're signed in as ${user.email}${profile?.role ? ` (${profile.role} account)` : ""}.` : ""
+    return {
+      error: NextResponse.json(
+        { error: `Only employer accounts can post jobs.${who} Sign in with your employer account and try again.` },
+        { status: 403 }
+      ),
+    }
   }
   const gate = employerCanPublish({
     emailConfirmed: Boolean(user.email_confirmed_at),

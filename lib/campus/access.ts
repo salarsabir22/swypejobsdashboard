@@ -39,6 +39,16 @@ export async function readCampusAccess(): Promise<CampusAccess | null> {
       .maybeSingle()
     staff = retry.error ? null : (retry.data as typeof staff)
   }
+  // The session read can come back empty if row-level security hides the row. Look up the
+  // signed-in user's own staff record with the service role before treating them as non-staff.
+  if (!staff?.university && role === "university") {
+    const { data: own } = await createAdminClient()
+      .from("campus_staff")
+      .select("*") // access_grants may not be migrated yet; * never names a missing column
+      .eq("user_id", user.id)
+      .maybeSingle()
+    if (own) staff = own as typeof staff
+  }
 
   if (staff?.university) {
     return {
@@ -62,7 +72,9 @@ export const getCampusAccess = cache(async (): Promise<CampusAccess> => {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect("/login?next=/campus")
-  redirect("/discover")
+  // Not campus staff: go to their own home. Never to /discover, which is the student swipe deck.
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+  redirect(profile?.role === "recruiter" ? "/discover" : "/dashboard")
 })
 
 /**

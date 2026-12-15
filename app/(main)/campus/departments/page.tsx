@@ -9,6 +9,9 @@ import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
+const KPI_LINK =
+  "block rounded-2xl transition-shadow hover:shadow-[0_6px_20px_rgba(16,24,40,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+
 export default async function CampusDepartmentsPage({
   searchParams,
 }: {
@@ -28,18 +31,26 @@ export default async function CampusDepartmentsPage({
       title="At-risk departments"
       description={`Programmes with no applications or low student activity for ${snapshot.period.label.toLowerCase()}. Open a student profile to follow up.`}
     >
+      {/* Each count jumps to the rows behind it, so the number is never a dead end. */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <DashboardKpiCard icon={AlertTriangle} label="Flagged programmes" value={rows.length} tone="amber" />
-        <DashboardKpiCard icon={Send} label="No applications" value={noApps} hint={snapshot.period.shortLabel} />
-        <DashboardKpiCard
-          icon={Users}
-          label="Students with zero activity"
-          value={zeroActivity.length}
-          tone="teal"
-          hint="Listed below · open profile to follow up"
-        />
+        <Link href="#flagged" className={KPI_LINK} aria-label={`Flagged programmes: ${rows.length}. Show which`}>
+          <DashboardKpiCard icon={AlertTriangle} label="Flagged programmes" value={rows.length} tone="amber" hint="See which programmes ↓" />
+        </Link>
+        <Link href="#flagged" className={KPI_LINK} aria-label={`Programmes with no applications: ${noApps}. Show which`}>
+          <DashboardKpiCard icon={Send} label="No applications" value={noApps} hint={`${snapshot.period.shortLabel} · see which ↓`} />
+        </Link>
+        <Link href="#zero-activity" className={KPI_LINK} aria-label={`Students with zero activity: ${snapshot.engagement.zeroActivityTotal}. Show who`}>
+          <DashboardKpiCard
+            icon={Users}
+            label="Students with zero activity"
+            value={snapshot.engagement.zeroActivityTotal}
+            tone="teal"
+            hint="See who ↓ · open a profile to follow up"
+          />
+        </Link>
       </div>
 
+      <div id="zero-activity" className="scroll-mt-24" />
       <DashboardPanel
         title="Students with zero activity"
         description="Registered students with no swipes in this campus. CDC staff can open each profile."
@@ -57,6 +68,7 @@ export default async function CampusDepartmentsPage({
         />
       </DashboardPanel>
 
+      <div id="flagged" className="scroll-mt-24" />
       <DashboardPanel title="Low-activity alerts" description="Departments with at least two students and either no applications or a low activity rate.">
         {rows.length ? (
           <Table>
@@ -71,8 +83,8 @@ export default async function CampusDepartmentsPage({
             </TableHeader>
             <TableBody>
               {rows.map((row) => (
-                <TableRow key={row.department}>
-                  <TableCell>{row.department}</TableCell>
+                <TableRow key={row.department} className={row.applications === 0 ? "bg-sj-amber-bg/50" : undefined}>
+                  <TableCell className="font-medium">{row.department}</TableCell>
                   <TableCell className="tabular-nums">{row.students}</TableCell>
                   <TableCell className="tabular-nums">{row.activeMonth}</TableCell>
                   <TableCell className="tabular-nums">{row.applications}</TableCell>

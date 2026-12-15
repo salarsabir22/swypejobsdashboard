@@ -2,6 +2,7 @@ import { cache } from "react"
 import { unstable_cache } from "next/cache"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { countBy, inLastDays, pct } from "@/lib/campus/helpers"
+import { APP_TIMEZONE } from "@/lib/datetime"
 import type { AdminSnapshot } from "@/lib/admin/types"
 import type { AdminStaffRole } from "@/lib/admin/access"
 
@@ -94,7 +95,9 @@ async function buildAdminSnapshot(staffRole: AdminStaffRole): Promise<AdminSnaps
   const dau = uniqueOn(1)
   const wau = uniqueOn(7)
   const mau = uniqueOn(30)
-  const hour = (iso: string) => `${new Date(iso).getUTCHours().toString().padStart(2, "0")}:00 UTC`
+  // Staff and students are in Pakistan: show the hour in PKT, not UTC.
+  const pkHour = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: APP_TIMEZONE })
+  const hour = (iso: string) => `${pkHour.format(new Date(iso))}:00 PKT`
   const peakHours = countBy(activityIso.filter((d) => inLastDays(d, 7)).map(hour)).slice(0, 8)
 
   const studentsComplete = students.filter((s) => s.degree && (s.skills?.length || 0) >= 3 && s.resume_url).length

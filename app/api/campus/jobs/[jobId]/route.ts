@@ -14,6 +14,7 @@ const EDITABLE = new Set([
   "job_type",
   "location",
   "is_remote",
+  "is_hybrid",
   "is_international",
   "required_skills",
   "nice_to_have_skills",

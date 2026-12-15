@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, Briefcase, Inbox, Star, Users } from "lucide-react"
+import { ArrowRight, Briefcase, Check, Inbox, Star, Users } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { createClient } from "@/lib/supabase/server"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
@@ -12,7 +12,7 @@ import { DashboardFeedRow } from "@/components/dashboard/DashboardFeedRow"
 import { RecruiterDashboardCharts } from "@/components/dashboard/RecruiterDashboardCharts"
 import { CompletenessCard } from "@/components/profile/CompletenessCard"
 import { recruiterCompleteness } from "@/lib/profile/completeness"
-import { formatDate } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 import { daysLastN, shortDayLabel } from "@/lib/dashboard/time-series"
 import { Button } from "@/components/ui/button"
 import { countCreatedBetween, weekOverWeekHint } from "@/lib/dashboard/period-metrics"
@@ -66,7 +66,7 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
       supabase.from("matches").select("id", { count: "exact", head: true }).eq("recruiter_id", userId).eq("is_shortlisted", true),
       supabase
         .from("recruiter_profiles")
-        .select("logo_url, description, website_url, industry")
+        .select("logo_url, description, website_url, industry, is_approved")
         .eq("id", userId)
         .maybeSingle(),
       supabase.from("profiles").select("profile_video_url").eq("id", userId).maybeSingle(),
@@ -161,8 +161,52 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
   const firstName = fullName?.split(" ")[0]
   const interviewCount = stageCount("interview")
 
-  const focus =
-    jobs.length === 0
+  const verified = companyRes.data?.is_approved === true
+  // A brand-new company sees a short checklist instead of a wall of zeros.
+  const isNew = jobs.length === 0 && matches === 0
+  const steps = [
+    {
+      label: "Company verified",
+      detail: verified ? "Students can see your jobs." : "We check every company before its jobs reach students.",
+      done: verified,
+      href: null,
+      cta: "",
+    },
+    {
+      label: "Complete your company page",
+      detail: "Logo, about and website: students compare employers on these.",
+      done: completeness.percent >= 80,
+      href: "/company",
+      cta: "Edit page",
+    },
+    {
+      label: "Post your first job",
+      detail: verified
+        ? "Each campus's career office approves it before students see it."
+        : "Saved as a draft until your company is verified, then sent for campus approval.",
+      done: jobs.length > 0,
+      href: "/jobs/new",
+      cta: "Post a job",
+    },
+    {
+      label: "Review candidates",
+      detail: "Swipe on students for a live job to start conversations.",
+      done: matches > 0,
+      href: jobs.length > 0 ? "/discover" : null,
+      cta: "Open Discover",
+    },
+  ]
+  // Unverified companies can write jobs, but the job API saves them as drafts until approval.
+  const focus = !verified
+    ? {
+        kicker: "Verification",
+        title: "Your company is being verified",
+        description:
+          "You can write jobs now: they're saved as drafts and go live once your company is approved. A complete company page with logo, about and website speeds this up.",
+        href: "/company",
+        cta: "Complete company page",
+      }
+    : jobs.length === 0
       ? {
           kicker: "Next step",
           title: "Post a role to open Discover",
@@ -174,7 +218,7 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
         ? {
             kicker: "Company page",
             title: `Your company profile is ${completeness.percent}% complete`,
-            description: "Students compare employers the way they do on Handshake — logo, about, and a live site.",
+            description: "Students compare employers by logo, about, and website before they apply.",
             href: "/onboarding",
             cta: "Complete page",
           }
@@ -215,18 +259,60 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
             "Hiring overview"
           )
         }
-        description="Post a job in two clicks. Partnerships control which campuses see partner-only listings."
+        description={verified ? "Each job reaches a campus once its career office approves it." : "Finish your company page while we verify your company."}
         action={
-          <Button asChild variant="outline" className="rounded-full">
-            <Link href="/jobs/new">
-              New job
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-          </Button>
+          verified && jobs.length > 0 ? (
+            <Button asChild variant="outline" className="rounded-full">
+              <Link href="/jobs/new">
+                New job
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
       <DashboardFocusBanner {...focus} />
+
+      {isNew ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <section aria-labelledby="getting-started" className="rounded-2xl border border-border bg-card p-5">
+            <h2 id="getting-started" className="font-heading text-lg font-semibold">
+              Get started
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Your numbers show up here once students start applying.
+            </p>
+            <ol className="mt-4 divide-y divide-border">
+              {steps.map((step, i) => (
+                <li key={step.label} className="flex items-center gap-4 py-3">
+                  <span
+                    className={cn(
+                      "grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                      step.done ? "bg-sj-green-bg text-sj-green" : "border border-border text-muted-foreground"
+                    )}
+                    aria-hidden
+                  >
+                    {step.done ? <Check className="h-4 w-4" /> : i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("text-sm font-medium", step.done && "text-muted-foreground line-through")}>{step.label}</p>
+                    <p className="text-[0.8125rem] text-muted-foreground">{step.detail}</p>
+                  </div>
+                  {!step.done && step.href ? (
+                    <Link href={step.href} className="shrink-0 text-sm font-medium text-primary hover:underline">
+                      {step.cta}
+                    </Link>
+                  ) : null}
+                  <span className="sr-only">{step.done ? "Done" : "Not done"}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <CompletenessCard percent={completeness.percent} items={completeness.items} />
+        </div>
+      ) : (
+        <>
 
       <section aria-labelledby="rec-kpi-heading">
         <h2 id="rec-kpi-heading" className="sr-only">
@@ -269,18 +355,6 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
           { label: "Hired", value: stageCount("hired") },
         ]}
       />
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <RecruiterDashboardCharts
-            timeline={timeline}
-            jobBars={jobBars}
-            conversionRate={conversionRate}
-            footnote={chartFootnote}
-          />
-        </div>
-        <CompletenessCard percent={completeness.percent} items={completeness.items} />
-      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <DashboardPanel title="Roles" description="Views and inbound per posting." badge={`${jobs.length} jobs`}>
@@ -360,6 +434,19 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
           )}
         </DashboardPanel>
       </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <RecruiterDashboardCharts
+            timeline={timeline}
+            jobBars={jobBars}
+            conversionRate={conversionRate}
+            footnote={chartFootnote}
+          />
+        </div>
+        <CompletenessCard percent={completeness.percent} items={completeness.items} />
+      </div>
+        </>
+      )}
     </div>
   )
 }

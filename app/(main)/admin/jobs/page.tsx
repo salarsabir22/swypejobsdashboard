@@ -1,6 +1,6 @@
 import { requireAdminModule } from "@/lib/admin/access"
 import { createClient } from "@/lib/supabase/server"
-import { jobFlags, jobQualityScore } from "@/lib/admin/flags"
+import { jobFlags, jobQualityScore, salaryLooksWrong } from "@/lib/admin/flags"
 import { AdminFrame } from "@/components/admin/AdminFrame"
 import { BulkJobActions } from "@/components/admin/BulkJobActions"
 import { JobModerationPanel } from "@/components/admin/JobModerationPanel"
@@ -8,6 +8,7 @@ import { ExportButton } from "@/components/admin/ExportButton"
 import { AdminFilterTabs, AdminPagination } from "@/components/admin/AdminPagination"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { Badge } from "@/components/ui/badge"
+import { humanLabel } from "@/lib/status-label"
 import { inLastDays } from "@/lib/campus/helpers"
 
 const PAGE_SIZE = 10
@@ -125,6 +126,8 @@ export default async function AdminJobsPage({
             const flags = jobFlags(text)
             if (!(job as { salary_min?: number | null }).salary_min && !(job as { salary_max?: number | null }).salary_max) {
               flags.push("missing_salary")
+            } else if (salaryLooksWrong(job as { salary_min?: number | null; salary_max?: number | null })) {
+              flags.push("check_salary")
             }
             const key = `${job.recruiter_id}:${(job.title || "").trim().toLowerCase()}`
             if ((titles.get(key) || 0) > 1) flags.push("duplicate")
@@ -138,16 +141,22 @@ export default async function AdminJobsPage({
                 badge={job.is_active ? "Live" : "Off"}
               >
                 <div className="mb-3 flex flex-wrap gap-2">
-                  <Badge variant="secondary">Quality {quality}</Badge>
+                  <Badge
+                    variant="secondary"
+                    className={quality < 40 ? "bg-red-50 text-red-800" : quality < 70 ? "bg-amber-50 text-amber-900" : undefined}
+                  >
+                    Quality {quality}
+                  </Badge>
+                  {/* Problems in amber so they stand apart from plain facts like type and city. */}
                   {flags.map((f) => (
-                    <Badge key={f} variant="outline">
-                      {f}
+                    <Badge key={f} variant="outline" className="border-amber-300 bg-amber-50 text-amber-900">
+                      {humanLabel(f)}
                     </Badge>
                   ))}
-                  <Badge variant="outline">{job.job_type}</Badge>
+                  <Badge variant="outline">{humanLabel(job.job_type, "Role")}</Badge>
                   <Badge variant="outline">{job.location || "No location"}</Badge>
                 </div>
-                <p className="mb-3 line-clamp-3 text-[0.8125rem] text-muted-foreground">{job.description || "No description"}</p>
+                <p className="mb-3 line-clamp-3 break-words text-[0.8125rem] text-muted-foreground [overflow-wrap:anywhere]">{job.description || "No description"}</p>
                 <JobModerationPanel jobId={job.id} flags={flags} isActive={Boolean(job.is_active)} />
               </DashboardPanel>
             )

@@ -125,7 +125,7 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
           <span className="block h-full rounded-full bg-sj-violet" style={{ width: `${strength.percent}%` }} />
         </span>
         {strength.next ? (
-          <span className="mt-2 block truncate text-xs text-sj-muted">Next: {strength.next.label.toLowerCase()}</span>
+          <span className="mt-2 block truncate text-xs text-sj-muted">Next: {strength.next.label}</span>
         ) : null}
       </Link>
     ) : null
@@ -222,7 +222,7 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
 
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[216px] flex-col border-r border-sj-line bg-white lg:flex">
         <div className="flex h-14 shrink-0 items-center justify-between px-4">
-          <Link href={homeHref} aria-label="SwypeJobs home" className="rounded-md">
+          <Link href={homeHref} aria-label="SwypeJobs home" className="flex h-11 items-center rounded-md">
             <Logo size={20} />
           </Link>
           <NotificationBell />
@@ -253,7 +253,7 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
             </DrawerContent>
           </Drawer>
 
-          <Link href={homeHref} aria-label="SwypeJobs home" className="flex min-w-0 flex-1 items-center rounded-md px-1">
+          <Link href={homeHref} aria-label="SwypeJobs home" className="flex h-11 min-w-0 flex-1 items-center rounded-md px-1">
             <Logo size={20} />
           </Link>
           <NotificationBell />

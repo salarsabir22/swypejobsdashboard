@@ -234,6 +234,7 @@ async function buildCampusSnapshot(
   const withResume = students.filter((s) => s.resume_url).length
   const withSkills = students.filter((s) => (s.skills?.length || 0) >= 3).length
 
+  const zeroActivityTotal = students.filter((s) => !swipesByStudent.has(s.id)).length
   const zeroActivity: AttentionStudent[] = students
     .filter((s) => !swipesByStudent.has(s.id))
     .slice(0, 40)
@@ -619,7 +620,7 @@ async function buildCampusSnapshot(
       ? { id: "quiet", severity: "medium" as const, title: "Students going quiet", detail: "No swipe activity in 14 days.", href: "/campus/actions?segment=quiet", count: goingQuiet.length }
       : null,
     zeroActivity.length
-      ? { id: "zero", severity: "medium" as const, title: "Registered with zero activity", detail: "Priority outreach list.", href: "/campus/actions?segment=zero", count: zeroActivity.length }
+      ? { id: "zero", severity: "medium" as const, title: "Registered with zero activity", detail: "Priority outreach list.", href: "/campus/actions?segment=zero", count: zeroActivityTotal }
       : null,
     supplyGaps.some((g) => g.gap > 10)
       ? { id: "gaps", severity: "low" as const, title: "Demand gaps vs. student majors", detail: "Employer outreach lists are ready.", href: "/campus/market", count: supplyGaps.filter((g) => g.gap > 0).length }
@@ -760,6 +761,7 @@ async function buildCampusSnapshot(
       appsPerStudent: signup ? Math.round((appsInRange.length / signup) * 10) / 10 : 0,
       interviewsPerStudent: signup ? Math.round((interviews.length / signup) * 10) / 10 : 0,
       zeroActivity,
+      zeroActivityTotal,
       byYear: countBy(students.map((s) => (s.graduation_year ? String(s.graduation_year) : null))),
       byMajor: studentsByMajor.slice(0, 12),
       byCollege: countBy(students.map((s) => s.institution_type || s.university)),

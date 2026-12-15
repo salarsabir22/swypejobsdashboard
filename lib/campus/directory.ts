@@ -70,10 +70,12 @@ type StudentRow = {
 }
 
 const SELECT_FULL =
-  "id, degree, college, campus_student_id, graduation_year, university, skills, resume_url, linkedin_url, still_enrolled, is_alumni, work_history, projects, updated_at, profiles!inner(full_name, avatar_url, bio, profile_video_url, updated_at)"
+  "id, degree, college, campus_student_id, graduation_year, university, skills, resume_url, linkedin_url, still_enrolled, is_alumni, work_history, projects, updated_at, profiles!inner(role, full_name, avatar_url, bio, profile_video_url, updated_at)"
 const SELECT_BASIC =
-  "id, degree, college, campus_student_id, graduation_year, university, skills, resume_url, linkedin_url, still_enrolled, is_alumni, work_history, projects, updated_at, profiles!inner(full_name, avatar_url, bio, updated_at)"
+  "id, degree, college, campus_student_id, graduation_year, university, skills, resume_url, linkedin_url, still_enrolled, is_alumni, work_history, projects, updated_at, profiles!inner(role, full_name, avatar_url, bio, updated_at)"
 /** For databases without student_profiles.is_alumni: alumni status falls back to graduation year. */
+// profiles!inner(role, …) + .eq("profiles.role", "student") below: recruiters and staff can carry a
+// stray student_profiles row (created at signup), and must never be listed as students.
 const SELECT_NO_ALUMNI = SELECT_BASIC.replace(" is_alumni,", "")
 
 function asProfile(raw: StudentRow["profiles"]): ProfileJoin {
@@ -389,6 +391,7 @@ async function queryPage(opts: {
       admin.from("student_profiles").select(select, { count: "exact" }),
       opts.university
     )
+      .eq("profiles.role", "student")
       .order("updated_at", { ascending: false })
       .range(opts.from, opts.to)
     builder = applySqlFilters(builder, {
@@ -408,6 +411,7 @@ async function queryPage(opts: {
       admin.from("student_profiles").select(SELECT_NO_ALUMNI, { count: "exact" }),
       opts.university
     )
+      .eq("profiles.role", "student")
       .order("updated_at", { ascending: false })
       .range(opts.from, opts.to)
     if (opts.searchIds?.length) builder = builder.in("id", opts.searchIds.slice(0, 400))
@@ -433,6 +437,7 @@ async function fetchAllMatchingRows(opts: {
 
   while (offset < 20000) {
     let builder = withCampusMatch(admin.from("student_profiles").select(select), opts.university)
+      .eq("profiles.role", "student")
       .order("updated_at", { ascending: false })
       .range(offset, offset + pageSize - 1)
     builder = applySqlFilters(builder, {

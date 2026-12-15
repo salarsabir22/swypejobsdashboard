@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { Card } from "@/components/ui/card"
 import { ChevronDown } from "lucide-react"
-import { InfoTip } from "./InfoTip"
 import { cn } from "@/lib/utils"
 
 export function DiscoverHowItWorks({
@@ -25,14 +24,6 @@ export function DiscoverHowItWorks({
         >
           <span className="inline-flex items-center gap-2">
             How this feed works
-            <InfoTip
-              label="How this feed works"
-              className="relative z-10"
-            >
-              {student
-                ? "Apply sends your profile. Chat opens only after they shortlist you. Pass notifies nobody; saved roles live in Saved."
-                : "Applicants show first. Shortlist can open chat; pass hides them from this role. Undo reverses the last card if you haven’t started chatting."}
-            </InfoTip>
           </span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
         </summary>

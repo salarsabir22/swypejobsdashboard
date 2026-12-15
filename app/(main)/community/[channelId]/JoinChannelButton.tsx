@@ -1,11 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { UserPlus, UserMinus } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/lib/hooks/use-toast"
+import { isUniqueViolation } from "@/lib/swipe/errors"
 
 interface Props {
   channelId: string
@@ -16,19 +18,27 @@ interface Props {
 }
 
 export function JoinChannelButton({ channelId, isMember, userId, showLabel, className }: Props) {
-  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [refreshing, startRefresh] = useTransition()
   const router = useRouter()
+  const { toast } = useToast()
+  // Stay in "Joining…" until the refreshed page (with the chat) has arrived, not just the insert.
+  const loading = saving || refreshing
 
   const toggle = async () => {
-    setLoading(true)
+    setSaving(true)
     const supabase = createClient()
-    if (isMember) {
-      await supabase.from("channel_members").delete().eq("channel_id", channelId).eq("user_id", userId)
-    } else {
-      await supabase.from("channel_members").insert({ channel_id: channelId, user_id: userId })
+    // Fetch the chat's code while the join is saved, so it renders as soon as the page refreshes.
+    if (!isMember) void import("@/components/community/ChannelChat")
+    const { error } = isMember
+      ? await supabase.from("channel_members").delete().eq("channel_id", channelId).eq("user_id", userId)
+      : await supabase.from("channel_members").insert({ channel_id: channelId, user_id: userId })
+    setSaving(false)
+    if (error && !isUniqueViolation(error)) {
+      toast({ variant: "destructive", title: isMember ? "Couldn’t leave" : "Couldn’t join", description: error.message })
+      return
     }
-    router.refresh()
-    setLoading(false)
+    startRefresh(() => router.refresh())
   }
 
   return (
