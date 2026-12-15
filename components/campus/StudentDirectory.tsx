@@ -232,7 +232,7 @@ export function StudentDirectory({
                 <TableCell className="tabular-nums">{row.classYear || "—"}</TableCell>
                 <TableCell>
                   <div className="flex min-w-[7rem] items-center gap-2">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sj-lav">
                       <div className="h-full rounded-full bg-primary" style={{ width: `${row.completionPercent}%` }} />
                     </div>
                     <span className="tabular-nums text-[12px] text-muted-foreground">{row.completionPercent}%</span>

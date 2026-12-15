@@ -60,9 +60,9 @@
   --popover-foreground: #0E0E10;
   --primary: #0E0E10;
   --primary-foreground: #ffffff;
-  --secondary: #F4F4F5;
+  --secondary: #FFFFFF;
   --secondary-foreground: #0E0E10;
-  --muted-var: #F4F4F5;
+  --muted-var: #FFFFFF;
   --muted-foreground: #52525B;
   --accent: #F0ECFF;
   --accent-foreground: #4B2BD9;
@@ -82,7 +82,7 @@
   --sj-line-2: #D4D4D8;
   --sj-page: #FFFFFF;
   --sj-sand: #FFFFFF;
-  --sj-stone: #F4F4F5;
+  --sj-stone: #FFFFFF;
   --sj-violet: #6D4AFF;
   --sj-violet-deep: #4B2BD9;
   --sj-lav: #F0ECFF;

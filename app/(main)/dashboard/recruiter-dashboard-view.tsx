@@ -316,7 +316,7 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
                           </Badge>
                         )}
                       </div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sj-lav">
                         <div
                           className="h-full rounded-full bg-primary/80"
                           style={{ width: `${Math.max(6, (inbound / maxInbound) * 100)}%` }}

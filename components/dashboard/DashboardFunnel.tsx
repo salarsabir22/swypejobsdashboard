@@ -22,7 +22,7 @@ export function DashboardFunnel({
               {stage.value}
             </p>
             <p className="mt-2 text-[0.8125rem] font-medium text-muted-foreground">{stage.label}</p>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary">
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-sj-lav">
               <div
                 className="h-full rounded-full bg-sj-violet"
                 style={{ width: `${Math.max(8, (stage.value / max) * 100)}%` }}

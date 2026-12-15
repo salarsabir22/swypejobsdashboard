@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function IobmLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F5F5] text-[#111111]">
+    <div className="flex min-h-screen flex-col bg-white text-[#111111]">
       <header className="flex h-11 items-center justify-end px-4">
         <Link
           href="/login"

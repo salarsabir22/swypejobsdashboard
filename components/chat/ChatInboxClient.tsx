@@ -92,7 +92,7 @@ export function ChatInboxClient({ currentUserId }: { currentUserId: string }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search people or roles"
-              className="rounded-full bg-[#FAFAFA] pl-9"
+              className="rounded-full bg-white pl-9"
               aria-label="Search messages"
             />
           </div>

@@ -178,7 +178,7 @@ export default async function JobsPage({
                 ].map(({ label, value }) => (
                   <div key={label} className="flex items-center gap-3">
                     <p className="w-24 shrink-0 font-body text-xs text-muted-foreground sm:w-36">{label}</p>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-sj-lav">
                       <div
                         className="h-full rounded-full bg-sj-violet transition-all"
                         style={{ width: `${Math.min(100, Math.round((value / funnelMax) * 100))}%` }}

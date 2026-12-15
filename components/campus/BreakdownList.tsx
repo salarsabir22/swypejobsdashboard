@@ -25,7 +25,7 @@ export function BreakdownList({
                 <span className="truncate">{row.label}</span>
                 <span className="tabular-nums text-muted-foreground">{row.value}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+              <div className="h-1.5 overflow-hidden rounded-full bg-sj-lav">
                 <div
                   className="h-full rounded-full bg-[#6D4AFF]"
                   style={{ width: `${Math.max(6, (row.value / max) * 100)}%` }}

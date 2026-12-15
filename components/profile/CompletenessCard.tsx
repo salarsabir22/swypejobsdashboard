@@ -12,7 +12,7 @@ export function CompletenessCard({ percent, items }: { percent: number; items: C
           <p className="text-[0.875rem] font-medium text-muted-foreground">Profile strength</p>
           <p className="text-[2rem] font-semibold leading-none tabular-nums tracking-[-0.05em]">{percent}%</p>
         </div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
+        <div className="h-2.5 overflow-hidden rounded-full bg-sj-lav">
           <div
             className="h-full rounded-full bg-gradient-to-r from-sj-violet to-sj-violet transition-[width]"
             style={{ width: `${percent}%` }}

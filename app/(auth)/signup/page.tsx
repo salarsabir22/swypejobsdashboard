@@ -43,7 +43,7 @@ function getPasswordStrength(pw: string): PasswordStrength {
     1: { score: 1, label: "Weak", color: "bg-red-500" },
     2: { score: 2, label: "Fair", color: "bg-neutral-400" },
     3: { score: 3, label: "Good", color: "bg-primary" },
-    4: { score: 4, label: "Strong", color: "bg-neutral-1000" },
+    4: { score: 4, label: "Strong", color: "bg-white0" },
   }
   return map[score as keyof typeof map]
 }

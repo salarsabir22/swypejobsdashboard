@@ -16,7 +16,7 @@ const buttonVariants = cva(
         outline:
           "border border-sj-line-2 bg-white text-sj-ink shadow-none hover:border-sj-ink hover:bg-white",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-none hover:bg-sj-lav-2",
+          "border border-sj-line bg-white text-secondary-foreground shadow-none hover:border-sj-lav-line hover:bg-sj-lav-2",
         action:
           "border border-sj-line-2 bg-white text-sj-ink shadow-none transition-all hover:border-sj-ink active:scale-[0.98]",
         ghost: "text-sj-ink hover:bg-sj-lav-2",

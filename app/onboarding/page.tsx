@@ -217,7 +217,7 @@ function StudentSwipeScreen({ cardIdx }: { cardIdx: number }) {
                   <p className="font-body text-[10px] text-[#64748B]">{card.type}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-1 bg-[#FAFAFA]0/12 border border-neutral-500/25 rounded-full px-2 py-0.5">
+              <div className="flex items-center gap-1 bg-white0/12 border border-neutral-500/25 rounded-full px-2 py-0.5">
                 <div className="w-1 h-1 rounded-full bg-neutral-400" />
                 <span className="font-data text-[9px] text-neutral-400 font-bold">{card.match}%</span>
               </div>
@@ -299,7 +299,7 @@ function StudentMatchScreen() {
         <div key={i} className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#FAFAFA] opacity-[0.08] animate-ping"
           style={{ width: size, height: size, animationDelay: `${i * 0.4}s`, animationDuration: "2.5s" }} />
       ))}
-      <div className="absolute top-0 left-0 right-0 h-48 bg-neutral-100/80" />
+      <div className="absolute top-0 left-0 right-0 h-48 bg-white/80" />
 
       <div className="flex-1 flex flex-col items-center justify-center px-5 relative z-10">
         {/* Avatars */}
@@ -315,7 +315,7 @@ function StudentMatchScreen() {
           </div>
         </div>
 
-        <div className="text-xs text-neutral-900 mb-1.5 bg-[#FAFAFA]/10 border border-[#FAFAFA]/20 rounded-full px-3 py-0.5">
+        <div className="text-xs text-neutral-900 mb-1.5 bg-white/10 border border-[#FAFAFA]/20 rounded-full px-3 py-0.5">
           New Match
         </div>
         <h3 className="font-heading font-bold text-2xl text-black mb-1">Match</h3>
@@ -409,7 +409,7 @@ function StudentChatScreen() {
 function StudentProfileScreen() {
   return (
     <div className="h-full flex flex-col bg-background">
-      <div className="h-28 relative bg-neutral-100">
+      <div className="h-28 relative bg-white">
         <div className="absolute inset-x-0 top-8 flex items-center justify-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-border bg-primary text-primary-foreground">
             <GraduationCap className="h-8 w-8" />
@@ -422,7 +422,7 @@ function StudentProfileScreen() {
           <p className="font-body text-[10px] text-[#4A5568]">B.Sc. Computer Science · NUST · 2026</p>
           <div className="flex items-center justify-center gap-1.5 mt-2">
             {["React", "Python", "Node.js", "+4"].map(s => (
-              <span key={s} className="font-data text-[9px] px-1.5 py-0.5 rounded-full bg-[#FAFAFA]/10 border border-[#FAFAFA]/20 text-neutral-900">{s}</span>
+              <span key={s} className="font-data text-[9px] px-1.5 py-0.5 rounded-full bg-white/10 border border-[#FAFAFA]/20 text-neutral-900">{s}</span>
             ))}
           </div>
         </div>
@@ -489,7 +489,7 @@ function RecruiterSwipeScreen({ cardIdx }: { cardIdx: number }) {
           <p className="font-heading text-sm font-bold text-foreground">Find Talent</p>
           <p className="font-body text-[10px] text-muted-foreground">Candidates matching your roles</p>
         </div>
-        <div className="flex items-center gap-1 bg-[#FAFAFA]0/10 border border-neutral-500/20 rounded-full px-2.5 py-1">
+        <div className="flex items-center gap-1 bg-white0/10 border border-neutral-500/20 rounded-full px-2.5 py-1">
           <div className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-pulse" />
           <span className="font-data text-[9px] text-neutral-400">34 new</span>
         </div>
@@ -611,7 +611,7 @@ function RecruiterMatchScreen() {
         <div key={i} className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-neutral-500 opacity-[0.06] animate-ping"
           style={{ width: size, height: size, animationDelay: `${i * 0.5}s`, animationDuration: "2.5s" }} />
       ))}
-      <div className="absolute inset-0 bg-neutral-100/40" />
+      <div className="absolute inset-0 bg-white/40" />
 
       <div className="flex-1 flex flex-col items-center justify-center px-5 relative z-10">
         <div className="mb-4 flex items-center gap-0">
@@ -626,7 +626,7 @@ function RecruiterMatchScreen() {
           </div>
         </div>
 
-        <div className="text-xs text-neutral-400 mb-1.5 bg-[#FAFAFA]0/10 border border-neutral-500/20 rounded-full px-3 py-0.5">
+        <div className="text-xs text-neutral-400 mb-1.5 bg-white0/10 border border-neutral-500/20 rounded-full px-3 py-0.5">
           Candidate Match
         </div>
         <h3 className="font-heading font-bold text-2xl text-black mb-1">Match</h3>
@@ -750,7 +750,7 @@ function RecruiterChatScreen() {
         {msgs.map((m, i) => (
           <div key={i} className={cn("flex items-end gap-2", m.from === "me" ? "justify-end" : "justify-start")}>
             {m.from === "them" && (
-              <div className="w-5 h-5 rounded-full bg-[#FAFAFA]0/20 flex items-center justify-center shrink-0 mb-0.5">
+              <div className="w-5 h-5 rounded-full bg-white0/20 flex items-center justify-center shrink-0 mb-0.5">
                 <span className="font-heading font-bold text-[9px] text-neutral-400">A</span>
               </div>
             )}

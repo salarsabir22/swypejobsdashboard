@@ -36,7 +36,7 @@ export function AdminTopNav() {
                 className={cn(
          "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px]r transition-all duration-200",
                   active
-                    ? "bg-neutral-100 text-black border border-black/15"
+                    ? "bg-white text-black border border-black/15"
                     : "text-neutral-800 hover:text-black hover:bg-sj-lav-2"
                 )}
               >
