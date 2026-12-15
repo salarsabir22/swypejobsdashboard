@@ -30,7 +30,7 @@ export default async function AnnouncementsPage() {
       />
       <CareerCenterTabs />
       {pending > 0 ? (
-        <p className="flex items-center gap-2 font-body text-[13px] text-muted-foreground">
+        <p className="flex items-center gap-2 font-body text-[0.8125rem] text-muted-foreground">
           <Badge variant="secondary" className="font-data text-[10px]">
             {pending} new
           </Badge>

@@ -68,7 +68,7 @@ export default async function CampusAnnouncementsPage({ searchParams }: { search
                       <AnnouncementRowActions id={row.id} title={row.title} expired={isExpired(row.expires_at)} />
                     </div>
                   </div>
-                  <p className="text-[13px] text-muted-foreground">
+                  <p className="text-[0.8125rem] text-muted-foreground">
                     {isScheduledForLater(row)
                       ? `Goes live ${formatPkDateTime(row.publish_at)}`
                       : row.created_at

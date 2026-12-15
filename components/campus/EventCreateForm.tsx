@@ -373,7 +373,7 @@ export function EventCreateForm({ university }: { university: string }) {
           />
           <span>
             <span className="font-medium">Students must register</span>
-            <span className="block text-[13px] text-muted-foreground">
+            <span className="block text-[0.8125rem] text-muted-foreground">
               Students RSVP from Events. You see the registration list here and can export it.
             </span>
           </span>
@@ -404,7 +404,7 @@ export function EventCreateForm({ university }: { university: string }) {
 
       <div className="space-y-2">
         <Label>Visibility</Label>
-        <p className="text-[13px] text-muted-foreground">Choose audiences, directory groups, and/or specific people or companies.</p>
+        <p className="text-[0.8125rem] text-muted-foreground">Choose audiences, directory groups, and/or specific people or companies.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="flex items-start gap-3 rounded-2xl border border-border bg-secondary/40 p-3 text-sm">
             <input
@@ -415,7 +415,7 @@ export function EventCreateForm({ university }: { university: string }) {
             />
             <span>
               <span className="font-medium">Everyone</span>
-              <span className="block text-[13px] text-muted-foreground">Students, alumni, and employers</span>
+              <span className="block text-[0.8125rem] text-muted-foreground">Students, alumni, and employers</span>
             </span>
           </label>
           {ANNOUNCEMENT_AUDIENCE_OPTIONS.map((option) => (
@@ -428,7 +428,7 @@ export function EventCreateForm({ university }: { university: string }) {
               />
               <span>
                 <span className="font-medium">{option.label}</span>
-                <span className="block text-[13px] text-muted-foreground">{option.hint}</span>
+                <span className="block text-[0.8125rem] text-muted-foreground">{option.hint}</span>
               </span>
             </label>
           ))}
@@ -453,7 +453,7 @@ export function EventCreateForm({ university }: { university: string }) {
                 />
                 <span>
                   <span className="font-medium">{group.name}</span>
-                  <span className="block text-[13px] text-muted-foreground">
+                  <span className="block text-[0.8125rem] text-muted-foreground">
                     {group.kind} · {group.memberCount} members
                   </span>
                 </span>
@@ -481,7 +481,7 @@ export function EventCreateForm({ university }: { university: string }) {
               <li key={`${hit.kind}-${hit.id}`}>
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-muted/50"
+                  className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-sj-lav-2"
                   onClick={() => {
                     setTargets((prev) =>
                       prev.some((row) => row.id === hit.id)
@@ -507,7 +507,7 @@ export function EventCreateForm({ university }: { university: string }) {
             {targets.map((target) => (
               <span
                 key={target.id}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-3 py-1 text-[13px]"
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-3 py-1 text-[0.8125rem]"
               >
                 {target.name}
                 <button

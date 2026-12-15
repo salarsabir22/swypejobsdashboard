@@ -50,7 +50,7 @@ export function NotifyChannelsPicker({
   return (
     <div className="space-y-2">
       <Label>Push notifications</Label>
-      <p className="text-[13px] text-muted-foreground">Everyone in the audience gets an in-app notification. Also send by:</p>
+      <p className="text-[0.8125rem] text-muted-foreground">Everyone in the audience gets an in-app notification. Also send by:</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {rows.map((row) => {
           const disabled = row.id === "whatsapp" && available !== null && !available.whatsapp
@@ -71,7 +71,7 @@ export function NotifyChannelsPicker({
                   <row.icon className="size-3.5" strokeWidth={1.75} />
                   {row.label}
                 </span>
-                <span className="block text-[13px] text-muted-foreground">{row.hint}</span>
+                <span className="block text-[0.8125rem] text-muted-foreground">{row.hint}</span>
               </span>
             </label>
           )

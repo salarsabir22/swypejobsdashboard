@@ -134,7 +134,7 @@ export default async function CampusGroupDetailPage({
                         {row.name}
                       </Link>
                     </TableCell>
-                    <TableCell className={isEmployer ? undefined : "font-data text-[13px] tabular-nums"}>
+                    <TableCell className={isEmployer ? undefined : "font-data text-[0.8125rem] tabular-nums"}>
                       {row.secondary || "—"}
                     </TableCell>
                     <TableCell>{row.tertiary || "—"}</TableCell>
@@ -156,7 +156,7 @@ export default async function CampusGroupDetailPage({
                 ))}
               </TableBody>
             </Table>
-            <p className="mt-3 text-[13px] text-muted-foreground">
+            <p className="mt-3 text-[0.8125rem] text-muted-foreground">
               Snapshot saved{" "}
               {new Date(group.createdAt).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE,
                 year: "numeric",

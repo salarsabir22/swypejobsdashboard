@@ -54,11 +54,11 @@ export function ApplicationAnswersList({
 
   return (
     <div className="mt-3 space-y-3 rounded-2xl bg-secondary/50 p-3">
-      <p className="text-[13px] font-semibold">Application answers</p>
+      <p className="text-[0.8125rem] font-semibold">Application answers</p>
       {coverLetter ? (
         <div className="space-y-1">
           <p className="text-[12px] font-medium text-muted-foreground">Cover letter</p>
-          <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{coverLetter}</p>
+          <p className="whitespace-pre-wrap text-[0.8125rem] leading-relaxed">{coverLetter}</p>
         </div>
       ) : null}
       {visible.map(({ q, text, video }) => (
@@ -67,7 +67,7 @@ export function ApplicationAnswersList({
           {video ? (
             <video src={video} controls className="max-h-48 w-full rounded-xl bg-black" />
           ) : text ? (
-            <p className="text-[13px] leading-relaxed">{text}</p>
+            <p className="text-[0.8125rem] leading-relaxed">{text}</p>
           ) : null}
         </div>
       ))}

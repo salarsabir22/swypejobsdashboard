@@ -256,7 +256,7 @@ export default async function JobsPage({
                       <Link href={`/jobs/${job.id}`} className="font-semibold text-sj-ink hover:underline">
                         {job.title}
                       </Link>
-                      <p className="mt-0.5 text-[13px] text-sj-muted">{meta || `Posted ${formatDate(job.created_at)}`}</p>
+                      <p className="mt-0.5 text-[0.8125rem] text-sj-muted">{meta || `Posted ${formatDate(job.created_at)}`}</p>
                     </TableCell>
                     <TableCell>
                       <Badge variant={status.tone} className="font-semibold">

@@ -107,7 +107,7 @@ export function CareerSurveyForm({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-[0.8125rem] text-muted-foreground">
           One response per year. The Career Development Center uses this for HEC placement and NBEAC employment reports. It is labeled self-reported.
         </p>
       </div>

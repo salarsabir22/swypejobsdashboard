@@ -89,7 +89,7 @@ export default async function CampusActionsPage({
 
       <DashboardPanel title="At-risk departments" description="Programmes with no applications or low monthly activity.">
         {snapshot.engagement.atRiskDepartments.length ? (
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {snapshot.engagement.atRiskDepartments.map((row) => (
               <li key={row.department}>
                 {row.department}
@@ -101,7 +101,7 @@ export default async function CampusActionsPage({
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">No department is flagged for low activity.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No department is flagged for low activity.</p>
         )}
       </DashboardPanel>
 
@@ -116,7 +116,7 @@ export default async function CampusActionsPage({
 
       <DashboardPanel title="Employer outreach from demand gaps">
         {demandEmployers.length ? (
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {demandEmployers.map((g) => (
               <li key={g.major}>
                 {g.major}: {g.students} students vs {g.jobs} jobs (gap {g.gap})
@@ -124,7 +124,7 @@ export default async function CampusActionsPage({
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">No major is oversupplied relative to posted jobs in this snapshot.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No major is oversupplied relative to posted jobs in this snapshot.</p>
         )}
       </DashboardPanel>
 
@@ -134,7 +134,7 @@ export default async function CampusActionsPage({
         </DashboardPanel>
         <DashboardPanel title="Alumni and mentorship">
           {snapshot.alumni.length ? (
-            <ul className="mb-3 space-y-2 text-[14px]">
+            <ul className="mb-3 space-y-2 text-[0.875rem]">
               {snapshot.alumni.map((row) => (
                 <li key={row.id}>
                   {row.name}
@@ -143,9 +143,9 @@ export default async function CampusActionsPage({
               ))}
             </ul>
           ) : (
-            <p className="text-[14px] text-muted-foreground">No hired alumni in this campus snapshot yet.</p>
+            <p className="text-[0.875rem] text-muted-foreground">No hired alumni in this campus snapshot yet.</p>
           )}
-          <p className="text-[13px] leading-relaxed text-muted-foreground">
+          <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
             Pair seniors with graduates in the same major only after those graduates opt in to being contacted.
           </p>
         </DashboardPanel>

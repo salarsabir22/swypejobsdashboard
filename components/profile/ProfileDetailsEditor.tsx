@@ -221,7 +221,7 @@ export function ProfileDetailsEditor({
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">About you</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">Shown at the top of your profile and when you message recruiters.</p>
+            <p className="mt-1 text-[0.8125rem] text-muted-foreground">Shown at the top of your profile and when you message recruiters.</p>
           </div>
           <div className="space-y-1.5">
             <Label className={labelClass}>Short bio</Label>
@@ -242,7 +242,7 @@ export function ProfileDetailsEditor({
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">Contact</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">
+            <p className="mt-1 text-[0.8125rem] text-muted-foreground">
               Shared with recruiters you match with. Use a personal email you&apos;ll keep after graduation.
             </p>
           </div>
@@ -285,7 +285,7 @@ export function ProfileDetailsEditor({
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">Education & CGPA</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">
+            <p className="mt-1 text-[0.8125rem] text-muted-foreground">
               Employers filter on CGPA and graduation year. Add extra degrees under{" "}
               <Link href="/profile/education" className="text-primary hover:underline">
                 Education
@@ -429,7 +429,7 @@ export function ProfileDetailsEditor({
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">Links</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">Recruiters open these before they swipe. LinkedIn is optional but recommended.</p>
+            <p className="mt-1 text-[0.8125rem] text-muted-foreground">Recruiters open these before they swipe. LinkedIn is optional but recommended.</p>
           </div>
           {[
             { label: "LinkedIn", key: "linkedin" as const, placeholder: "https://linkedin.com/in/your-name" },

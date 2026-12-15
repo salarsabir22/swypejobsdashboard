@@ -55,12 +55,12 @@ export function NavGroupMenu({
             "relative gap-1",
             variant === "drawer"
               ? "h-10 w-full min-h-11 justify-between rounded-xl px-3 text-sm font-medium"
-              : "h-8 rounded-full px-3 text-[13px] font-medium",
+              : "h-8 rounded-full px-3 text-[0.8125rem] font-medium",
             active
               ? "bg-secondary font-semibold text-primary"
               : variant === "drawer"
-                ? "text-foreground/80 hover:bg-secondary/70 hover:text-foreground"
-                : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                ? "text-foreground/80 hover:bg-sj-lav-2 hover:text-foreground"
+                : "text-muted-foreground hover:bg-sj-lav-2 hover:text-foreground"
           )}
         >
           <span className="truncate">{label}</span>

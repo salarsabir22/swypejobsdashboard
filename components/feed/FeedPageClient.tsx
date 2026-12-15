@@ -153,7 +153,7 @@ function FeedIdentityCard({
       </div>
       <Link
         href="/profile"
-        className="flex items-center justify-center gap-0.5 border-t border-border px-3.5 py-2.5 font-heading text-xs font-medium text-primary transition-colors hover:bg-muted/60"
+        className="flex items-center justify-center gap-0.5 border-t border-border px-3.5 py-2.5 font-heading text-xs font-medium text-primary transition-colors hover:bg-sj-lav-2"
       >
         View profile
         <ChevronRight className="h-3.5 w-3.5" />
@@ -687,7 +687,7 @@ export function FeedPageClient({ currentUser }: { currentUser: FeedCurrentUser }
                   <Link
                     key={job.id}
                     href={`/jobs/${job.id}`}
-                    className="flex gap-3 px-4 py-3 transition-colors hover:bg-muted/60"
+                    className="flex gap-3 px-4 py-3 transition-colors hover:bg-sj-lav-2"
                   >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
                       {job.logo_url ? (
@@ -730,7 +730,7 @@ export function FeedPageClient({ currentUser }: { currentUser: FeedCurrentUser }
                   <Link
                     key={channel.id}
                     href={`/community/${channel.id}`}
-                    className="flex items-start gap-2 rounded-lg px-2 py-2 hover:bg-muted/60"
+                    className="flex items-start gap-2 rounded-lg px-2 py-2 hover:bg-sj-lav-2"
                   >
                     <Hash className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0">

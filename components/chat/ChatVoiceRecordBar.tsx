@@ -42,7 +42,7 @@ export function ChatVoiceRecordBar({
         </span>
       )}
 
-      <span className="w-10 shrink-0 font-data text-[13px] tabular-nums text-destructive">
+      <span className="w-10 shrink-0 font-data text-[0.8125rem] tabular-nums text-destructive">
         {formatVoiceClock(elapsed)}
       </span>
 
@@ -55,7 +55,7 @@ export function ChatVoiceRecordBar({
       {!locked ? (
         <p
           className={cn(
-            "hidden shrink-0 font-body text-[13px] sm:block",
+            "hidden shrink-0 font-body text-[0.8125rem] sm:block",
             slideCancel ? "font-medium text-destructive" : "text-muted-foreground"
           )}
         >

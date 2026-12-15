@@ -36,14 +36,14 @@ export function AdminFrame({
     <div className="space-y-6">
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[14px] text-muted-foreground">{formatStaffRole(staffRole)}</p>
+          <p className="text-[0.875rem] text-muted-foreground">{formatStaffRole(staffRole)}</p>
           {mode === "observability" ? (
             <Badge variant="outline">Observability · read-only</Badge>
           ) : mode === "settings" ? (
             <Badge variant="secondary">Settings</Badge>
           ) : null}
         </div>
-        <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] sm:text-[24px]">{title}</h1>
+        <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] sm:text-[1.5rem]">{title}</h1>
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
       </header>
       {mode === "observability" ? (

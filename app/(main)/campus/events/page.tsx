@@ -129,7 +129,7 @@ export default async function CampusEventsPage({
                 <StatusBadge value={row.kind} />
               </div>
             </div>
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-[0.8125rem] text-muted-foreground">
               Visibility: {formatAnnouncementAudience(meta.audiences.join(","))}
               {meta.groupIds.length ? ` · ${meta.groupIds.length} group${meta.groupIds.length === 1 ? "" : "s"}` : ""}
               {meta.targets.length ? ` · ${meta.targets.length} named invitee${meta.targets.length === 1 ? "" : "s"}` : ""}
@@ -137,7 +137,7 @@ export default async function CampusEventsPage({
             {description ? <p className="line-clamp-2 text-sm text-muted-foreground">{description}</p> : null}
             <AttachmentList attachments={meta.attachments} />
             {attendees.length ? (
-              <details className="text-[13px]">
+              <details className="text-[0.8125rem]">
                 <summary className="cursor-pointer font-medium text-primary">Registration list</summary>
                 <div className="mt-2">
                   <ExportCsvButton
@@ -169,7 +169,7 @@ export default async function CampusEventsPage({
                 </ul>
               </details>
             ) : (
-              <p className="text-[13px] text-muted-foreground">No registrations yet.</p>
+              <p className="text-[0.8125rem] text-muted-foreground">No registrations yet.</p>
             )}
           </li>
         )

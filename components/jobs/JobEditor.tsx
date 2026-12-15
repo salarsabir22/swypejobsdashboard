@@ -335,7 +335,7 @@ export function JobEditor({
           </Link>
         </Button>
         <div className="min-w-0">
-          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground sm:text-[24px]">
+          <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] text-foreground sm:text-[1.5rem]">
             {campus ? "Edit listing" : editing ? "Update job" : "Post a job"}
           </h1>
           {campus ? (
@@ -362,7 +362,7 @@ export function JobEditor({
                 onClick={() => (i <= step ? setStep(i) : goNext())}
                 aria-current={current ? "step" : undefined}
                 className={`flex w-full items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm transition-colors ${
-                  current ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"
+                  current ? "border-primary bg-primary/5" : "border-border hover:bg-sj-lav-2"
                 }`}
               >
                 <span
@@ -696,7 +696,7 @@ export function JobEditor({
 
             <div className="space-y-3">
               <Label>Who can see this listing</Label>
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-[0.8125rem] text-muted-foreground">
                 Network-wide listings go to every eligible student. Partner campuses each approve the role before it appears there.
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -706,7 +706,7 @@ export function JobEditor({
                   className={`rounded-2xl border px-4 py-3 text-left text-sm ${distributionScope === "network" ? "border-primary bg-primary/5" : "border-border"}`}
                 >
                   <span className="font-medium">All eligible students</span>
-                  <span className="mt-1 block text-[13px] text-muted-foreground">SwypeJobs network, subject to verification.</span>
+                  <span className="mt-1 block text-[0.8125rem] text-muted-foreground">SwypeJobs network, subject to verification.</span>
                 </button>
                 <button
                   type="button"
@@ -714,14 +714,14 @@ export function JobEditor({
                   className={`rounded-2xl border px-4 py-3 text-left text-sm ${distributionScope === "partner_universities" ? "border-primary bg-primary/5" : "border-border"}`}
                 >
                   <span className="font-medium">Partner campuses only</span>
-                  <span className="mt-1 block text-[13px] text-muted-foreground">
+                  <span className="mt-1 block text-[0.8125rem] text-muted-foreground">
                     Creates an approval task per selected university. Only active campus partnerships are allowed.
                   </span>
                 </button>
               </div>
               {distributionScope === "partner_universities" ? (
                 <div className="space-y-2">
-                  <p className="text-[13px] text-muted-foreground">
+                  <p className="text-[0.8125rem] text-muted-foreground">
                     If a career office ends the partnership, you can still post to the SwypeJobs network and any other active partner campuses.
                   </p>
                   <UniversityPicker

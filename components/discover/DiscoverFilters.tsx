@@ -237,7 +237,7 @@ export function MultiSelectControl({
             role="checkbox"
             aria-checked={partiallySelected ? "mixed" : allSelected}
             className={cn(
-              "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-sj-lav-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               allSelected && "bg-primary/5 text-primary"
             )}
             onClick={() => field.onChange([])}
@@ -259,7 +259,7 @@ export function MultiSelectControl({
                 key={option.value}
                 type="button"
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-sj-lav-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   checked && "bg-primary/5 text-primary"
                 )}
                 onClick={() => field.onChange(toggleMultiValue(field.value, option.value))}

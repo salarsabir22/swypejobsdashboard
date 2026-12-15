@@ -28,7 +28,7 @@ export default async function AdminIntegrationsPage() {
         />
       </DashboardPanel>
       <DashboardPanel title="SSO / SIS / messaging / payments">
-        <p className="text-[14px] text-muted-foreground">
+        <p className="text-[0.875rem] text-muted-foreground">
           University SSO is per university_orgs.domain. Email, SMS, push, and Stripe status should be scraped from those
           vendors into this panel — until then treat a failed broadcast insert as the error log.
         </p>

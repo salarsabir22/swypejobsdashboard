@@ -12,7 +12,7 @@ export default function IobmLayout({ children }: { children: React.ReactNode }) 
       <header className="flex h-11 items-center justify-end px-4">
         <Link
           href="/login"
-          className="inline-flex min-h-10 items-center text-[13px] text-[#5C6370] underline-offset-4 hover:text-[#111111] hover:underline"
+          className="inline-flex min-h-10 items-center text-[0.8125rem] text-[#5C6370] underline-offset-4 hover:text-[#111111] hover:underline"
         >
           Not IoBM?
         </Link>

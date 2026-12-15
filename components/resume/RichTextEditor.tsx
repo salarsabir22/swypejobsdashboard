@@ -68,7 +68,7 @@ export function RichTextEditor({
     content: toEditorHtml(value),
     editorProps: {
       attributes: {
-        class: "tiptap px-3 py-2.5 text-[14px] leading-relaxed text-foreground focus:outline-none",
+        class: "tiptap px-3 py-2.5 text-[0.875rem] leading-relaxed text-foreground focus:outline-none",
         style: `min-height:${minHeight}px`,
       },
     },

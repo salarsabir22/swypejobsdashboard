@@ -203,7 +203,7 @@ export default async function CandidatePublicPage({
                   />
                 ) : builtResume ? (
                   <div className="space-y-2">
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-[0.8125rem] text-muted-foreground">
                       Built in the SwypeJobs resume builder · {builtResume.title}
                     </p>
                     <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-border p-4">
@@ -364,7 +364,7 @@ export default async function CandidatePublicPage({
                     <li>
                       <a
                         href={`tel:${contactPhone}`}
-                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-muted"
+                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-sj-lav-2"
                       >
                         <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <span className="truncate">{contactPhone}</span>
@@ -375,7 +375,7 @@ export default async function CandidatePublicPage({
                     <li>
                       <a
                         href={`mailto:${contactEmail}`}
-                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-muted"
+                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-sj-lav-2"
                       >
                         <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <span className="truncate">{contactEmail}</span>
@@ -403,7 +403,7 @@ export default async function CandidatePublicPage({
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-muted"
+                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-sj-lav-2"
                       >
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                         {label}

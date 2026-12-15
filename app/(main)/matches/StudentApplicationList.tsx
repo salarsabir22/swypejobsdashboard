@@ -60,7 +60,7 @@ export function StudentApplicationList({ items }: { items: StudentApplicationIte
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-sj-ink">{item.title}</p>
-                  <p className="truncate text-[13px] text-sj-muted">
+                  <p className="truncate text-[0.8125rem] text-sj-muted">
                     {[item.company, item.meta].filter(Boolean).join(" · ")}
                   </p>
                 </div>

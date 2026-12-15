@@ -92,10 +92,10 @@ export function StudentHomeDeck({
                 setIndex(0)
               }}
               className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium",
+                "inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-medium",
                 selected
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-muted-foreground hover:bg-secondary"
+                  : "border-border bg-background text-muted-foreground hover:bg-sj-lav-2"
               )}
             >
               <item.icon className="h-3.5 w-3.5" aria-hidden />

@@ -63,7 +63,7 @@ export async function RecruiterJobDetail({
           </Link>
         </Button>
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="font-display text-[18px] font-bold tracking-[-0.02em] text-foreground sm:text-[22px]">{job.title}</h1>
+          <h1 className="font-display text-[1.125rem] font-bold tracking-[-0.02em] text-foreground sm:text-[1.375rem]">{job.title}</h1>
           <p className="font-body text-sm text-muted-foreground">{metaParts.join(" · ")}</p>
         </div>
         <ShareButton path={`/jobs/${jobId}`} title={job.title} label="Share job" />

@@ -50,7 +50,7 @@ export default async function AdminAlertsPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">No rules yet. Add one above (e.g. 3 scam reports → suspend employer).</p>
+          <p className="text-[0.875rem] text-muted-foreground">No rules yet. Add one above (e.g. 3 scam reports → suspend employer).</p>
         )}
       </DashboardPanel>
     </AdminFrame>

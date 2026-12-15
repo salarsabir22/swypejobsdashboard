@@ -16,10 +16,10 @@ const buttonVariants = cva(
         outline:
           "border border-sj-line-2 bg-white text-sj-ink shadow-none hover:border-sj-ink hover:bg-white",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-none hover:bg-secondary/90",
+          "bg-secondary text-secondary-foreground shadow-none hover:bg-sj-lav-2",
         action:
           "border border-sj-line-2 bg-white text-sj-ink shadow-none transition-all hover:border-sj-ink active:scale-[0.98]",
-        ghost: "text-sj-ink hover:bg-sj-stone",
+        ghost: "text-sj-ink hover:bg-sj-lav-2",
         link: "text-sj-violet-deep underline-offset-4 hover:underline",
         gradient:
           "bg-sj-violet text-white shadow-none hover:bg-sj-violet-deep active:scale-[0.98] transition-all duration-300",
@@ -27,7 +27,7 @@ const buttonVariants = cva(
       size: {
         default: "h-9 px-4 py-1.5 text-sm",
         sm: "h-8 px-3 text-xs",
-        lg: "h-11 px-6 text-[15px] font-semibold",
+        lg: "h-11 px-6 text-[0.9375rem] font-semibold",
         icon: "h-9 w-9 p-0",
       },
     },

@@ -94,7 +94,7 @@ export default async function StudentCareerOfficePage() {
           <Link
             key={item.href}
             href={item.href}
-            className="flex min-h-11 items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-medium hover:bg-secondary"
+            className="flex min-h-11 items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-medium hover:bg-sj-lav-2"
           >
             <item.icon className="size-4 shrink-0" aria-hidden />
             {item.label}

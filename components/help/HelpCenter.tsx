@@ -135,7 +135,7 @@ export function HelpCenter({ topics, role, hours }: { topics: HelpTopic[]; role:
                 aria-invalid={Boolean(error)}
               />
               {error ? (
-                <p id="help-error" className="text-[13px] text-sj-red">
+                <p id="help-error" className="text-[0.8125rem] text-sj-red">
                   {error}
                 </p>
               ) : null}

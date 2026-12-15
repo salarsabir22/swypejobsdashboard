@@ -37,7 +37,7 @@ export function EnrollmentStatusFields({
         />
         <span>
           <span className="font-medium">Are you still in {place}?</span>
-          <span className="mt-1 block text-[13px] text-muted-foreground">
+          <span className="mt-1 block text-[0.8125rem] text-muted-foreground">
             Tick this if you have not graduated yet. Some internships are only shown to 7th and 8th semester students.
           </span>
         </span>
@@ -57,7 +57,7 @@ export function EnrollmentStatusFields({
               ))}
             </SelectContent>
           </Select>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             Required. Roles limited to final-year students will stay hidden unless you are in semester 7 or 8.
           </p>
         </div>

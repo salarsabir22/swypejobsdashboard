@@ -77,8 +77,8 @@ export function RecruiterIntegrationsCard({
       <CardContent className="space-y-6 p-5">
         <div className="space-y-5">
           <div>
-            <h2 className="text-[16px] font-semibold tracking-[-0.02em]">Google Calendar</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">
+            <h2 className="text-[1rem] font-semibold tracking-[-0.02em]">Google Calendar</h2>
+            <p className="mt-1 text-[0.8125rem] text-muted-foreground">
               Schedule virtual interviews from chat and drop a Meet blocker on your calendar without leaving SwypeJobs.
             </p>
           </div>
@@ -109,8 +109,8 @@ export function RecruiterIntegrationsCard({
 
         <div className="space-y-5 border-t border-border pt-5">
           <div>
-            <h2 className="text-[16px] font-semibold tracking-[-0.02em]">Calendly</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">
+            <h2 className="text-[1rem] font-semibold tracking-[-0.02em]">Calendly</h2>
+            <p className="mt-1 text-[0.8125rem] text-muted-foreground">
               This link is included when you shortlist someone, so they can book a 30-minute interview.
             </p>
           </div>

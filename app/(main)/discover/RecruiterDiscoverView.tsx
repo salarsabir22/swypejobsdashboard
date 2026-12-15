@@ -507,7 +507,7 @@ export function RecruiterDiscoverView({
         }
       />
       <div className="flex items-center justify-between gap-3 lg:hidden">
-        <h1 className="min-w-0 truncate font-display text-[18px] font-bold tracking-[-0.02em] lg:text-[24px]">Candidates</h1>
+        <h1 className="min-w-0 truncate font-display text-[1.125rem] font-bold tracking-[-0.02em] lg:text-[1.5rem]">Candidates</h1>
         <Button
           type="button"
           variant="ghost"

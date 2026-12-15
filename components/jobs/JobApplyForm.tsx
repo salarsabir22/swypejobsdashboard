@@ -178,7 +178,7 @@ export function JobApplyForm({
             <Label>Resume to send</Label>
             <Link
               href={`/resume?role=${encodeURIComponent(jobTitle)}&company=${encodeURIComponent(companyName)}`}
-              className="text-[13px] font-medium text-primary hover:underline"
+              className="text-[0.8125rem] font-medium text-primary hover:underline"
             >
               Tailor in builder
             </Link>
@@ -198,7 +198,7 @@ export function JobApplyForm({
           </Select>
         </div>
       ) : (
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-[0.8125rem] text-muted-foreground">
           No builder resume yet.{" "}
           <Link href="/resume" className="font-medium text-primary hover:underline">
             Create one
@@ -211,7 +211,7 @@ export function JobApplyForm({
           <Label>Cover letter (optional)</Label>
           <Link
             href={`/resume?tab=letter&role=${encodeURIComponent(jobTitle)}&company=${encodeURIComponent(companyName)}`}
-            className="text-[13px] font-medium text-primary hover:underline"
+            className="text-[0.8125rem] font-medium text-primary hover:underline"
           >
             Open builder
           </Link>
@@ -257,7 +257,7 @@ export function JobApplyForm({
                 onChange={(e) => setFiles((prev) => ({ ...prev, [q.id]: e.target.files?.[0] ?? null }))}
               />
               <p className="text-[12px] text-muted-foreground">Up to 90 seconds. MP4 or WebM.</p>
-              {files[q.id] ? <p className="text-[13px] text-foreground">{files[q.id]?.name}</p> : null}
+              {files[q.id] ? <p className="text-[0.8125rem] text-foreground">{files[q.id]?.name}</p> : null}
             </div>
           ) : (
             <Textarea

@@ -245,7 +245,7 @@ export function StudentIdGroupDialog({ kind = "students" }: { kind?: "students" 
               {preview.count === 1 ? "" : "s"} matched · <span className="text-muted-foreground">{preview.summary}</span>
             </p>
             {preview.sample.length ? (
-              <ul className="max-h-40 space-y-0.5 overflow-y-auto text-[13px]">
+              <ul className="max-h-40 space-y-0.5 overflow-y-auto text-[0.8125rem]">
                 {preview.sample.map((row) => (
                   <li key={row.id} className="flex justify-between gap-2">
                     <span className="truncate">{row.name}</span>
@@ -258,7 +258,7 @@ export function StudentIdGroupDialog({ kind = "students" }: { kind?: "students" 
               </ul>
             ) : null}
             {preview.unmatchedCount ? (
-              <details className="text-[13px]">
+              <details className="text-[0.8125rem]">
                 <summary className="cursor-pointer text-muted-foreground">
                   {preview.unmatchedCount} entr{preview.unmatchedCount === 1 ? "y" : "ies"} didn’t match
                 </summary>

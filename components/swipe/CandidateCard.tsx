@@ -63,11 +63,11 @@ export function CandidateCard({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-[18px] font-bold leading-tight tracking-[-0.02em]">{profile.full_name}</h2>
-          {school ? <p className="truncate text-[13px] text-sj-muted">{school}</p> : null}
+          <h2 className="truncate font-display text-[1.125rem] font-bold leading-tight tracking-[-0.02em]">{profile.full_name}</h2>
+          {school ? <p className="truncate text-[0.8125rem] text-sj-muted">{school}</p> : null}
         </div>
         {asked.length ? (
-          <span className="shrink-0 rounded-full bg-sj-green-bg px-2.5 py-1 text-[13px] font-semibold text-sj-green">
+          <span className="shrink-0 rounded-full bg-sj-green-bg px-2.5 py-1 text-[0.8125rem] font-semibold text-sj-green">
             {matched.length}/{asked.length} skills
           </span>
         ) : null}
@@ -84,7 +84,7 @@ export function CandidateCard({
 
       {asked.length ? (
         <div>
-          <p className="text-[13px] font-semibold text-sj-muted">Skills you asked for</p>
+          <p className="text-[0.8125rem] font-semibold text-sj-muted">Skills you asked for</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {asked.map((sk) => {
               const has = matchedSet.has(sk.trim().toLowerCase())
@@ -116,7 +116,7 @@ export function CandidateCard({
 
       {profile.bio ? (
         <div className="min-h-0">
-          <p className="text-[13px] font-semibold text-sj-muted">About</p>
+          <p className="text-[0.8125rem] font-semibold text-sj-muted">About</p>
           <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-sj-ink-2 lg:line-clamp-4">{profile.bio}</p>
         </div>
       ) : null}

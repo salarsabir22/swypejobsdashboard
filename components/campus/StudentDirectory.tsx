@@ -226,7 +226,7 @@ export function StudentDirectory({
                     </Badge>
                   ) : null}
                 </TableCell>
-                <TableCell className="font-data text-[13px] tabular-nums">{row.campusStudentId || "—"}</TableCell>
+                <TableCell className="font-data text-[0.8125rem] tabular-nums">{row.campusStudentId || "—"}</TableCell>
                 <TableCell>{row.program || "—"}</TableCell>
                 <TableCell>{row.college || "—"}</TableCell>
                 <TableCell className="tabular-nums">{row.classYear || "—"}</TableCell>
@@ -238,7 +238,7 @@ export function StudentDirectory({
                     <span className="tabular-nums text-[12px] text-muted-foreground">{row.completionPercent}%</span>
                   </div>
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-[13px] text-muted-foreground">{row.lastActiveLabel}</TableCell>
+                <TableCell className="whitespace-nowrap text-[0.8125rem] text-muted-foreground">{row.lastActiveLabel}</TableCell>
                 <TableCell>
                   <div className="flex flex-wrap justify-end gap-1.5">
                     <Button asChild size="sm" variant="outline" className="h-8 rounded-full px-2.5" title="Open profile">

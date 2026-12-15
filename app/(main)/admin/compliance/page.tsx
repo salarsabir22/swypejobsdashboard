@@ -28,7 +28,7 @@ export default async function AdminCompliancePage() {
       </DashboardPanel>
       <DashboardPanel title="Terms and privacy acceptance">
         {(legal || []).length ? (
-          <ul className="text-[14px]">
+          <ul className="text-[0.875rem]">
             {legal!.map((row, i) => (
               <li key={i}>
                 {row.document} v{row.version}
@@ -36,14 +36,14 @@ export default async function AdminCompliancePage() {
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">
+          <p className="text-[0.875rem] text-muted-foreground">
             Record acceptances in legal_acceptances at signup. Current public docs: /terms and /privacy.
           </p>
         )}
       </DashboardPanel>
       <DashboardPanel title="Incidents and breach checklist">
         {(incidents || []).length ? (
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {incidents!.map((i) => (
               <li key={i.id}>
                 {i.title} · {i.severity} · {i.status}
@@ -51,14 +51,14 @@ export default async function AdminCompliancePage() {
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">
+          <p className="text-[0.875rem] text-muted-foreground">
             Use incident_log for breaches. Checklist: contain, notify DPO, notify users if required, rotate keys, write
             the postmortem.
           </p>
         )}
       </DashboardPanel>
       <DashboardPanel title="Retention, consent, accessibility, geo">
-        <ul className="list-disc space-y-1 pl-5 text-[14px] text-muted-foreground">
+        <ul className="list-disc space-y-1 pl-5 text-[0.875rem] text-muted-foreground">
           <li>Retention: swipe and chat auto-delete windows belong in a scheduled job, not a silent UI toggle.</li>
           <li>Consent logs: campus_demographics.consent_at plus legal_acceptances.</li>
           <li>Visa/work-auth copy rules: job_flags already catch discriminatory language.</li>

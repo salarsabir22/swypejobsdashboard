@@ -29,13 +29,13 @@ export default async function AdminTeamPage() {
           <TeamInviteForm />
         </DashboardPanel>
         <DashboardPanel title="Admins">
-          <ul className="space-y-3 text-[14px]">
+          <ul className="space-y-3 text-[0.875rem]">
             {(admins || []).map((a) => {
               const row = (staff || []).find((s) => s.user_id === a.id)
               return (
                 <li key={a.id} className="space-y-2 rounded-xl border border-border p-3">
                   <p className="font-medium">{a.full_name || a.id}</p>
-                  <p className="text-[13px] text-muted-foreground">
+                  <p className="text-[0.8125rem] text-muted-foreground">
                     {(row?.modules || ["all"]).join(", ")}
                   </p>
                   <TeamRoleSelect userId={a.id} currentRole={row?.staff_role || "super_admin"} />
@@ -49,7 +49,7 @@ export default async function AdminTeamPage() {
         <AuditLogFilter rows={audit || []} />
       </DashboardPanel>
       <DashboardPanel title="2FA, SSO, IP allowlist, dual control">
-        <p className="text-[14px] text-muted-foreground">
+        <p className="text-[0.875rem] text-muted-foreground">
           Enforce SSO at the IdP. Dual-admin delete for a university is an automation_rules row, not a silent UI click.
           Moderator performance (queue time, overturns) will compute from employer_reviews + job_moderation timestamps.
         </p>

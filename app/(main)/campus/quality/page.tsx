@@ -52,7 +52,7 @@ export default async function CampusQualityPage({
         </Table>
       </DashboardPanel>
       <DashboardPanel title="In-demand roles by major" description="Top posted categories as a stand-in until majors map 1:1 to job families.">
-        <ul className="space-y-2 text-[14px]">
+        <ul className="space-y-2 text-[0.875rem]">
           {snapshot.matchQuality.demandByMajor.map((row) => (
             <li key={row.major}>
               <span className="font-medium">{row.major}</span>
@@ -69,7 +69,7 @@ export default async function CampusQualityPage({
         {snapshot.matchQuality.declineReasons.length ? (
           <BreakdownList title="Decline reasons" rows={snapshot.matchQuality.declineReasons} />
         ) : (
-          <p className="text-[14px] text-muted-foreground">
+          <p className="text-[0.875rem] text-muted-foreground">
             Offer declines are not stored as reasons yet. Acceptance rate above is hired divided by offers.
           </p>
         )}

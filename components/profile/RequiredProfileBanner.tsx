@@ -84,7 +84,7 @@ export function RequiredProfileBanner({ userId, missing }: { userId: string; mis
         <AlertCircle className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
         <div>
           <p className="text-sm font-semibold">Finish your profile to keep applying</p>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             Your career office requires {left.length === 2 ? "a CV and your gender" : left[0] === "cv" ? "a CV" : "your gender"} on
             every student profile. You can’t apply to jobs until {left.length === 2 ? "both are" : "it’s"} added.
           </p>

@@ -32,7 +32,7 @@ export default async function CampusOperationsPage({
       </div>
       <DashboardPanel title="At-risk departments" description="Programs with several students who have gone quiet or never applied.">
         {alerts.length ? (
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {alerts.map((alert) => (
               <li key={alert.department}>
                 <span className="font-medium">{alert.department}</span> · {alert.students} students · {alert.reasons.join("; ")}
@@ -40,16 +40,16 @@ export default async function CampusOperationsPage({
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">No department has three or more students on the attention list.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No department has three or more students on the attention list.</p>
         )}
       </DashboardPanel>
       <DashboardPanel title="Wait times & caseload">
-        <p className="text-[14px] text-muted-foreground">{snapshot.operations.waitHint}</p>
-        <p className="mt-2 text-[14px]">Average wait: {fmtSourced(snapshot.operations.waitHours)} hours. Caseload: {fmtSourced(snapshot.operations.caseload)} students in view.</p>
+        <p className="text-[0.875rem] text-muted-foreground">{snapshot.operations.waitHint}</p>
+        <p className="mt-2 text-[0.875rem]">Average wait: {fmtSourced(snapshot.operations.waitHours)} hours. Caseload: {fmtSourced(snapshot.operations.caseload)} students in view.</p>
       </DashboardPanel>
       <DashboardPanel title="Events and event-to-hire" description="Career fairs, workshops, info sessions.">
         {snapshot.operations.events.length ? (
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {snapshot.operations.events.map((ev) => (
               <li key={ev.id}>
                 {ev.title} · {ev.kind} · {ev.rsvps} RSVPs · {ev.hires} attributed hires
@@ -57,7 +57,7 @@ export default async function CampusOperationsPage({
             ))}
           </ul>
         ) : (
-          <p className="mb-4 text-[14px] text-muted-foreground">No events yet. Create one to start RSVP tracking.</p>
+          <p className="mb-4 text-[0.875rem] text-muted-foreground">No events yet. Create one to start RSVP tracking.</p>
         )}
         {canCampus(snapshot.access, "mutate") ? (
           <div className="mt-4 max-w-lg">
@@ -66,7 +66,7 @@ export default async function CampusOperationsPage({
         ) : null}
       </DashboardPanel>
       <DashboardPanel title="ROI per program" badge={`${fmtSourced(snapshot.operations.programRoi)} hires / event`}>
-        <p className="text-[14px] text-muted-foreground">
+        <p className="text-[0.875rem] text-muted-foreground">
           Attributed hires from RSVPs marked hired, divided by events. Staff-hour cost stays blank until appointments carry a duration.
         </p>
       </DashboardPanel>

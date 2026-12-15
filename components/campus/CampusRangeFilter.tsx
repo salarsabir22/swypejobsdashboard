@@ -84,7 +84,7 @@ export function CampusRangeFilter({
             size="sm"
             variant={selected ? "default" : "outline"}
             aria-current={selected ? "page" : undefined}
-            className={cn("h-9 rounded-full px-3.5 text-[13px] font-medium", !selected && "text-muted-foreground")}
+            className={cn("h-9 rounded-full px-3.5 text-[0.8125rem] font-medium", !selected && "text-muted-foreground")}
             onClick={() => navigate(hrefForPreset(option.id))}
           >
             {option.label}
@@ -99,7 +99,7 @@ export function CampusRangeFilter({
             size="sm"
             variant={active === "custom" ? "default" : "outline"}
             className={cn(
-              "h-9 rounded-full px-3.5 text-[13px] font-medium",
+              "h-9 rounded-full px-3.5 text-[0.8125rem] font-medium",
               active !== "custom" && "text-muted-foreground"
             )}
             aria-current={active === "custom" ? "page" : undefined}
@@ -120,7 +120,7 @@ export function CampusRangeFilter({
         >
           <div>
             <p className="text-sm font-medium">Custom date range</p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">Inclusive start and end dates for this report.</p>
+            <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">Inclusive start and end dates for this report.</p>
           </div>
           <div className="space-y-3">
             <div className="space-y-1.5">
@@ -151,7 +151,7 @@ export function CampusRangeFilter({
               />
             </div>
           </div>
-          {error ? <p className="text-[13px] text-destructive">{error}</p> : null}
+          {error ? <p className="text-[0.8125rem] text-destructive">{error}</p> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={() => setOpen(false)}>
               Cancel

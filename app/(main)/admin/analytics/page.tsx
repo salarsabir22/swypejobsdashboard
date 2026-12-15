@@ -48,7 +48,7 @@ export default async function AdminAnalyticsPage() {
           <ExportCsvButton filename={`platform-geos-${generatedAt.slice(0, 10)}.csv`} rows={geoRows} />
           <ExportCsvButton filename={`platform-universities-${generatedAt.slice(0, 10)}.csv`} rows={uniRows} />
         </div>
-        <p className="mt-2 text-[13px] text-muted-foreground">
+        <p className="mt-2 text-[0.8125rem] text-muted-foreground">
           Includes generated_at plus queue KPIs. Schedule via cron emailing these CSVs — not an in-app scheduler yet.
         </p>
       </DashboardPanel>
@@ -61,7 +61,7 @@ export default async function AdminAnalyticsPage() {
         <BreakdownList title="University mix" rows={snap.traffic.universities} />
       </div>
       <DashboardPanel title="Scheduled exports & BI">
-        <p className="text-[14px] text-muted-foreground">
+        <p className="text-[0.875rem] text-muted-foreground">
           Hook CSV/PDF to email or Slack with a cron hitting this snapshot. Cross-university benchmarks stay anonymized
           through the campus console. Raw event query needs platform_events — until then swipe rows are the event log.
         </p>

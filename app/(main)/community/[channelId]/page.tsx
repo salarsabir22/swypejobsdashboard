@@ -44,7 +44,7 @@ export default async function ChannelPage({ params }: { params: Promise<{ channe
       <div className="z-10 flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-3.5">
         <Link
           href="/community"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-sj-lav-2 hover:text-foreground"
           aria-label="Back to community"
         >
           <ArrowLeft className="h-4 w-4" />

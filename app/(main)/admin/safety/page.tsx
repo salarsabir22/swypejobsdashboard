@@ -72,7 +72,7 @@ export default async function AdminSafetyPage({
           hrefFor={(value) => hrefFor(1, value)}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             {total} report{total === 1 ? "" : "s"} · {spike} on this page in 24h
           </p>
           {status === "open" || status === "all" ? (
@@ -96,19 +96,19 @@ export default async function AdminSafetyPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge>{row.reason}</Badge>
                   <Badge variant={sla ? "destructive" : "outline"}>{sla ? "SLA breach" : row.status || "open"}</Badge>
-                  <span className="text-[13px] text-muted-foreground">{formatDate(row.created_at)}</span>
+                  <span className="text-[0.8125rem] text-muted-foreground">{formatDate(row.created_at)}</span>
                 </div>
-                <p className="mt-2 text-[14px]">
+                <p className="mt-2 text-[0.875rem]">
                   {target?.full_name || row.reported_id} · {target?.role} · {counts.get(row.reported_id) || 1} reports
                 </p>
-                {row.details ? <p className="mt-1 text-[13px] text-muted-foreground">{row.details}</p> : null}
+                {row.details ? <p className="mt-1 text-[0.8125rem] text-muted-foreground">{row.details}</p> : null}
                 <div className="mt-3">
                   <ReportDecision id={row.id} reportedId={row.reported_id} initialStatus={row.status} />
                 </div>
               </div>
             )
           })}
-          {!rows.length ? <p className="text-[14px] text-muted-foreground">No reports in this filter.</p> : null}
+          {!rows.length ? <p className="text-[0.875rem] text-muted-foreground">No reports in this filter.</p> : null}
         </div>
       </DashboardPanel>
 

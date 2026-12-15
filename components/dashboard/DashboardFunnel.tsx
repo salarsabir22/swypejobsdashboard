@@ -21,7 +21,7 @@ export function DashboardFunnel({
             <p className="text-[2rem] font-semibold leading-none tabular-nums tracking-[-0.045em] text-foreground">
               {stage.value}
             </p>
-            <p className="mt-2 text-[13px] font-medium text-muted-foreground">{stage.label}</p>
+            <p className="mt-2 text-[0.8125rem] font-medium text-muted-foreground">{stage.label}</p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary">
               <div
                 className="h-full rounded-full bg-sj-violet"

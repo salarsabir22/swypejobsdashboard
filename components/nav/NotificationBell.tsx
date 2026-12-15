@@ -195,7 +195,7 @@ export function NotificationBell() {
                       setOpen(false)
                       router.push("/announcements")
                     }}
-                    className="flex w-full items-start gap-2.5 border-b border-border bg-primary/[0.04] px-3 py-2.5 text-left hover:bg-muted/60"
+                    className="flex w-full items-start gap-2.5 border-b border-border bg-primary/[0.04] px-3 py-2.5 text-left hover:bg-sj-lav-2"
                   >
                     <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
                     <div className="min-w-0 flex-1">
@@ -219,7 +219,7 @@ export function NotificationBell() {
                       key={n.id}
                       type="button"
                       onClick={() => void openNotification(n)}
-                      className="flex w-full items-start gap-2.5 border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-muted/60"
+                      className="flex w-full items-start gap-2.5 border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-sj-lav-2"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="break-words font-body text-xs font-medium leading-snug text-foreground">{n.title}</p>

@@ -33,7 +33,7 @@ export default async function AdminMatchingPage() {
         <DashboardKpiCard icon={Users} label="Cold-start users" value={snap.matching.coldStartUsers} tone="amber" />
       </div>
       <DashboardPanel title="Live ranking weights">
-        <p className="mb-3 text-[13px] text-muted-foreground">
+        <p className="mb-3 text-[0.8125rem] text-muted-foreground">
           Saved weights re-rank the student Discover deck (skills, location, recency, employer tier). Changes apply on
           the next deck load.
         </p>
@@ -47,7 +47,7 @@ export default async function AdminMatchingPage() {
         />
       </DashboardPanel>
       <DashboardPanel title="Feature flags, A/B, boost/suppress">
-        <p className="text-[14px] text-muted-foreground">
+        <p className="text-[0.875rem] text-muted-foreground">
           Toggle flags and rollout percent here. A/B assignment tables still need to ship before UI variants flip. Boost
           / suppress can sit on job_moderation.status = featured.
         </p>

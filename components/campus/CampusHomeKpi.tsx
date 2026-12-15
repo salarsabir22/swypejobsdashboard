@@ -28,7 +28,7 @@ export function CampusHomeKpi({
       className="group flex min-h-[9.5rem] flex-col rounded-2xl border border-sj-line bg-white p-5 transition-colors hover:border-sj-line-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sj-violet focus-visible:ring-offset-2"
     >
       <span className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-[13px] font-medium text-sj-muted">
+        <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-sj-muted">
           <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
           {label}
         </span>
@@ -43,10 +43,10 @@ export function CampusHomeKpi({
           </span>
         ) : null}
       </span>
-      <span className="mt-3 font-display text-[30px] font-bold leading-none tracking-[-0.02em] tabular-nums text-sj-ink">
+      <span className="mt-3 font-display text-[1.875rem] font-bold leading-none tracking-[-0.02em] tabular-nums text-sj-ink">
         {value}
       </span>
-      {detail ? <span className="mt-auto pt-3 text-[13px] leading-snug text-sj-muted">{detail}</span> : null}
+      {detail ? <span className="mt-auto pt-3 text-[0.8125rem] leading-snug text-sj-muted">{detail}</span> : null}
     </Link>
   )
 }

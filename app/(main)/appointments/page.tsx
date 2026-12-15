@@ -268,7 +268,7 @@ export default function AppointmentsPage() {
                 ariaDescribedBy={preferredTimeError ? "appt-when-error" : hours ? "appt-when-hint" : undefined}
               />
               {hours ? (
-                <p id="appt-when-hint" className="text-[13px] text-muted-foreground">
+                <p id="appt-when-hint" className="text-[0.8125rem] text-muted-foreground">
                   CDC hours: {hours}. 30-minute sessions.
                 </p>
               ) : null}
@@ -279,13 +279,13 @@ export default function AppointmentsPage() {
               <legend className="text-sm font-medium">
                 Pick an open slot <span className="text-destructive" aria-hidden="true">*</span>
               </legend>
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-[0.8125rem] text-muted-foreground">
                 Live from your career office’s Google Calendar. 30-minute sessions.
               </p>
               <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
                 {slotsByDay.map(([day, daySlots]) => (
                   <div key={day} className="space-y-1.5">
-                    <p className="text-[13px] font-semibold text-sj-muted">{day}</p>
+                    <p className="text-[0.8125rem] font-semibold text-sj-muted">{day}</p>
                     <div className="flex flex-wrap gap-2">
                       {daySlots.map((row) => (
                         <button
@@ -298,8 +298,8 @@ export default function AppointmentsPage() {
                           }}
                           className={
                             slot === row.start
-                              ? "rounded-full border border-foreground bg-foreground px-3 py-1.5 text-[13px] text-background"
-                              : "rounded-full border border-border px-3 py-1.5 text-[13px] hover:border-foreground"
+                              ? "rounded-full border border-foreground bg-foreground px-3 py-1.5 text-[0.8125rem] text-background"
+                              : "rounded-full border border-border px-3 py-1.5 text-[0.8125rem] hover:border-foreground"
                           }
                         >
                           {row.label}
@@ -311,7 +311,7 @@ export default function AppointmentsPage() {
               </div>
               <button
                 type="button"
-                className="text-[13px] text-muted-foreground underline-offset-4 hover:underline"
+                className="text-[0.8125rem] text-muted-foreground underline-offset-4 hover:underline"
                 onClick={() => {
                   setShowManual(true)
                   setSlot(null)
@@ -323,13 +323,13 @@ export default function AppointmentsPage() {
           ) : slotsConnected && showManual ? (
             <button
               type="button"
-              className="text-[13px] text-muted-foreground underline-offset-4 hover:underline"
+              className="text-[0.8125rem] text-muted-foreground underline-offset-4 hover:underline"
               onClick={() => setShowManual(false)}
             >
               Back to open slots
             </button>
           ) : slotsLoaded && slotsConnected && !slots.length ? (
-            <p className="text-[13px] text-muted-foreground">No open slots in the next two weeks — request a preferred time instead.</p>
+            <p className="text-[0.8125rem] text-muted-foreground">No open slots in the next two weeks — request a preferred time instead.</p>
           ) : null}
           {topicError ? <p id="appt-topic-error" className="text-sm text-destructive" role="alert">{topicError}</p> : null}
           {preferredTimeError ? <p id="appt-when-error" className="text-sm text-destructive" role="alert">{preferredTimeError}</p> : null}

@@ -75,7 +75,7 @@ export default async function CampusApplicationsPage({
             </TableBody>
           </Table>
         ) : (
-          <p className="text-[14px] text-muted-foreground">No programme is flagged. Activity and applications are spread across departments.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No programme is flagged. Activity and applications are spread across departments.</p>
         )}
       </DashboardPanel>
     </CampusFrame>

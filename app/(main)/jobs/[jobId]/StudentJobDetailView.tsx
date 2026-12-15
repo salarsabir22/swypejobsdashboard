@@ -61,7 +61,7 @@ export function StudentJobDetailView({
           </Link>
         </Button>
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-sj-ink sm:text-[28px]">{job.title}</h1>
+          <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] text-sj-ink sm:text-[1.75rem]">{job.title}</h1>
           {company?.company_name ? (
             <p className="font-body text-sm text-muted-foreground">
               <Link href={`/company/${job.recruiter_id}`} className="font-semibold text-sj-ink underline-offset-4 hover:underline">
@@ -89,7 +89,7 @@ export function StudentJobDetailView({
                 {company.company_name}
               </Link>
             ) : null}
-            <p className="truncate text-[13px] text-sj-muted">
+            <p className="truncate text-[0.8125rem] text-sj-muted">
               {[company?.is_approved ? "Verified employer" : null, company?.industry].filter(Boolean).join(" · ") || "Employer"}
             </p>
           </div>

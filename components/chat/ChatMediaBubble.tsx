@@ -72,7 +72,7 @@ export function ChatMediaBubble({
             <FileText className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-medium leading-tight">{title}</span>
+            <span className="block truncate text-[0.8125rem] font-medium leading-tight">{title}</span>
             <span className={cn("mt-0.5 block text-[11px]", own ? "text-primary-foreground/70" : "text-muted-foreground")}>
               {[fileExtension(title), formatFileSize(fileSize), mimeType?.split("/")[1]?.toUpperCase()]
                 .filter(Boolean)
@@ -85,7 +85,7 @@ export function ChatMediaBubble({
       )}
 
       {shownCaption ? (
-        <p className="whitespace-pre-wrap break-words px-0.5 pt-1.5 text-[14px] leading-snug">{shownCaption}</p>
+        <p className="whitespace-pre-wrap break-words px-0.5 pt-1.5 text-[0.875rem] leading-snug">{shownCaption}</p>
       ) : null}
 
       <span
@@ -130,7 +130,7 @@ export function ChatMediaBubble({
 function AudioChip({ src, title, own }: { src: string | null; title: string; own: boolean }) {
   return (
     <div className={cn("rounded-xl px-2.5 py-2", own ? "bg-black/10" : "bg-black/[0.04]")}>
-      <p className="mb-1.5 flex items-center gap-1.5 truncate text-[13px] font-medium">
+      <p className="mb-1.5 flex items-center gap-1.5 truncate text-[0.8125rem] font-medium">
         <Headphones className="h-3.5 w-3.5 shrink-0 opacity-70" />
         <span className="truncate">{title}</span>
       </p>

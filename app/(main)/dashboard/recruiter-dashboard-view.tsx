@@ -298,7 +298,7 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
                 const views = perJobViews.get(job.id) || 0
                 return (
                   <li key={job.id}>
-                    <Link href={`/jobs/${job.id}`} className="block rounded-xl px-2 py-3 transition-colors hover:bg-muted/50">
+                    <Link href={`/jobs/${job.id}`} className="block rounded-xl px-2 py-3 transition-colors hover:bg-sj-lav-2">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate font-heading text-sm font-medium">{job.title}</p>

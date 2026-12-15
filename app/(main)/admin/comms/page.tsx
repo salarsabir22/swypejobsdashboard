@@ -51,7 +51,7 @@ export default async function AdminCommsPage() {
               ))}
             </ul>
           ) : (
-            <p className="text-[14px] text-muted-foreground">
+            <p className="text-[0.875rem] text-muted-foreground">
               No tickets. Insert into support_tickets or forward email to this queue.
             </p>
           )}
@@ -59,7 +59,7 @@ export default async function AdminCommsPage() {
       </div>
       <DashboardPanel title="Recent broadcasts">
         {(broadcasts || []).length ? (
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {broadcasts!.map((b) => (
               <li key={b.id}>
                 {b.title} · {b.channel} · {b.segment}
@@ -67,7 +67,7 @@ export default async function AdminCommsPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">None yet.</p>
+          <p className="text-[0.875rem] text-muted-foreground">None yet.</p>
         )}
       </DashboardPanel>
       <Button asChild variant="outline" className="rounded-full">

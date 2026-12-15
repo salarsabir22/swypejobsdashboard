@@ -14,7 +14,7 @@ export function CoBrand({
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <IobmMark size={size} priority={priority} />
-      <span className="select-none text-[13px] font-medium text-[#8A8F98]" aria-hidden>
+      <span className="select-none text-[0.8125rem] font-medium text-[#8A8F98]" aria-hidden>
         ×
       </span>
       <Logo size={Math.round(size * 0.72)} tone="dark" className="text-[#111111]" />

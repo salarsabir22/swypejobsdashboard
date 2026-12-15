@@ -40,7 +40,7 @@ function initialsOf(name: string) {
 function OrgCard({ initials, title, subtitle }: { initials: string; title: string; subtitle: string }) {
   return (
     <div className="flex items-center gap-2.5 rounded-xl border border-sj-line bg-white p-2.5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-sj-lav text-[13px] font-bold text-sj-violet-deep">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-sj-lav text-[0.8125rem] font-bold text-sj-violet-deep">
         {initials}
       </span>
       <span className="min-w-0">
@@ -118,9 +118,9 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
       <Link
         href={strength.next?.href || "/profile"}
         onClick={() => setMenuOpen(false)}
-        className="block rounded-xl border border-sj-line bg-sj-sand p-3 transition-colors hover:border-sj-line-2"
+        className="block rounded-xl border border-sj-line bg-white p-3 transition-colors hover:border-sj-lav-line hover:bg-sj-lav-2"
       >
-        <span className="block text-[13px] font-semibold text-sj-ink">Profile {strength.percent}% complete</span>
+        <span className="block text-[0.8125rem] font-semibold text-sj-ink">Profile {strength.percent}% complete</span>
         <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-sj-line">
           <span className="block h-full rounded-full bg-sj-violet" style={{ width: `${strength.percent}%` }} />
         </span>
@@ -163,7 +163,7 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-sj-stone"
+              className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-sj-lav-2"
               aria-label="Account menu"
             >
               <Avatar className="h-8 w-8">

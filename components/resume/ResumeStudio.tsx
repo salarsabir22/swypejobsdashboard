@@ -453,7 +453,7 @@ export function ResumeStudio({
               <TabsTrigger value="resume">Resumes</TabsTrigger>
               <TabsTrigger value="letter">Cover letters</TabsTrigger>
             </TabsList>
-            <p className={cn("text-[13px] text-muted-foreground", saveState === "error" && "text-destructive")}>{saveLabel}</p>
+            <p className={cn("text-[0.8125rem] text-muted-foreground", saveState === "error" && "text-destructive")}>{saveLabel}</p>
           </div>
           {tab === "resume" ? (
             <div className="flex flex-wrap gap-2">
@@ -569,7 +569,7 @@ export function ResumeStudio({
         <TabsContent value="resume" className="mt-5">
           <div className="grid items-start gap-6 xl:grid-cols-[220px_minmax(0,26rem)_minmax(0,1fr)]">
             <aside className="space-y-2 xl:sticky xl:top-24">
-              <p className="px-1 text-[13px] font-semibold tracking-[-0.02em]">Your versions</p>
+              <p className="px-1 text-[0.8125rem] font-semibold tracking-[-0.02em]">Your versions</p>
               <div className="flex gap-2 overflow-x-auto pb-1 xl:flex-col xl:overflow-visible">
                 {documents.map((doc) => (
                   <button
@@ -583,7 +583,7 @@ export function ResumeStudio({
                         : "border-border bg-card hover:border-primary/40"
                     )}
                   >
-                    <p className="truncate text-[14px] font-semibold tracking-[-0.02em]">{doc.title || "Untitled"}</p>
+                    <p className="truncate text-[0.875rem] font-semibold tracking-[-0.02em]">{doc.title || "Untitled"}</p>
                     <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
                       {doc.isProfile ? "Profile CV · " : ""}
                       {relativeTime(doc.updatedAt)}
@@ -605,11 +605,11 @@ export function ResumeStudio({
               <>
                 <div className="space-y-6">
                   {gaps.length ? (
-                    <div className="rounded-2xl border border-border bg-secondary/50 px-4 py-3 text-[13px] text-muted-foreground">
+                    <div className="rounded-2xl border border-border bg-secondary/50 px-4 py-3 text-[0.8125rem] text-muted-foreground">
                       Still useful to add: {gaps.join(", ")}.
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 rounded-2xl border border-border bg-secondary/50 px-4 py-3 text-[13px] text-foreground">
+                    <div className="flex items-center gap-2 rounded-2xl border border-border bg-secondary/50 px-4 py-3 text-[0.8125rem] text-foreground">
                       <Check className="h-4 w-4 text-[var(--lp-mint-ink,#157A4F)]" />
                       Ready to send — name, education, and skills are in.
                     </div>
@@ -621,7 +621,7 @@ export function ResumeStudio({
                         <p className="text-sm font-semibold tracking-[-0.02em]">ATS check</p>
                         <p className="text-[1.6rem] font-semibold tabular-nums tracking-[-0.04em] text-primary">{ats.score}</p>
                       </div>
-                      <ul className="space-y-1.5 text-[13px]">
+                      <ul className="space-y-1.5 text-[0.8125rem]">
                         {ats.tips.map((tip) => (
                           <li key={tip.label} className={tip.ok ? "text-muted-foreground" : "text-foreground"}>
                             {tip.ok ? "In: " : "Add: "}
@@ -671,7 +671,7 @@ export function ResumeStudio({
                       />
                     </Field>
                     {fit && jobText.trim() ? (
-                      <div className="space-y-2 text-[13px]">
+                      <div className="space-y-2 text-[0.8125rem]">
                         <p className="text-muted-foreground">{fit.coverage}% of the listed requirements show up on this resume.</p>
                         {fit.matched.length ? <p>You already have: {fit.matched.join(", ")}.</p> : null}
                         {fit.missing.length ? <p>Not on this version: {fit.missing.join(", ")}.</p> : null}
@@ -1020,7 +1020,7 @@ export function ResumeStudio({
                         <button
                           key={skill.name}
                           type="button"
-                          className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-[13px] font-medium text-foreground"
+                          className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-[0.8125rem] font-medium text-foreground"
                           onClick={() => setResume((prev) => ({ ...prev, skills: prev.skills.filter((s) => s.name !== skill.name) }))}
                         >
                           {skill.name}
@@ -1189,8 +1189,8 @@ export function ResumeStudio({
               </>
             ) : (
               <div className="rounded-2xl border border-dashed border-border px-6 py-14 text-center xl:col-span-2">
-                <p className="text-[14px] font-semibold tracking-[-0.02em]">No resumes yet</p>
-                <p className="mx-auto mt-2 max-w-md text-[14px] text-muted-foreground">
+                <p className="text-[0.875rem] font-semibold tracking-[-0.02em]">No resumes yet</p>
+                <p className="mx-auto mt-2 max-w-md text-[0.875rem] text-muted-foreground">
                   Start from your profile or open a blank page.
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -1209,7 +1209,7 @@ export function ResumeStudio({
         <TabsContent value="letter" className="mt-5">
           <div className="grid items-start gap-6 xl:grid-cols-[220px_minmax(0,26rem)_minmax(0,1fr)]">
             <aside className="space-y-2 xl:sticky xl:top-24">
-              <p className="px-1 text-[13px] font-semibold tracking-[-0.02em]">Your letters</p>
+              <p className="px-1 text-[0.8125rem] font-semibold tracking-[-0.02em]">Your letters</p>
               <div className="flex gap-2 overflow-x-auto pb-1 xl:flex-col xl:overflow-visible">
                 {letters.map((item) => (
                   <button
@@ -1223,7 +1223,7 @@ export function ResumeStudio({
                         : "border-border bg-card hover:border-primary/40"
                     )}
                   >
-                    <p className="truncate text-[14px] font-semibold tracking-[-0.02em]">{item.title || "Untitled"}</p>
+                    <p className="truncate text-[0.875rem] font-semibold tracking-[-0.02em]">{item.title || "Untitled"}</p>
                     <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
                       {[item.company, item.role].filter(Boolean).join(" · ") || relativeTime(item.updatedAt)}
                     </p>
@@ -1316,8 +1316,8 @@ export function ResumeStudio({
               </>
             ) : (
               <div className="rounded-2xl border border-dashed border-border px-6 py-14 text-center xl:col-span-2">
-                <p className="text-[14px] font-semibold tracking-[-0.02em]">No cover letters yet</p>
-                <p className="mx-auto mt-2 max-w-md text-[14px] text-muted-foreground">
+                <p className="text-[0.875rem] font-semibold tracking-[-0.02em]">No cover letters yet</p>
+                <p className="mx-auto mt-2 max-w-md text-[0.875rem] text-muted-foreground">
                   Generate a first draft from your resume, then tailor it to the company.
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -1389,7 +1389,7 @@ function EditorList<T extends { id: string }>({
         </Button>
       </div>
       {items.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">Nothing here yet.</p>
+        <p className="text-[0.8125rem] text-muted-foreground">Nothing here yet.</p>
       ) : null}
       {items.map((item, index) => (
         <div key={item.id} className="space-y-3 rounded-2xl border border-border bg-card p-4">

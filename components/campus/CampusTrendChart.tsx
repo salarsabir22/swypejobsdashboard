@@ -37,7 +37,7 @@ export function CampusTrendChart({
           <CardTitle className="font-heading text-lg font-semibold text-[#0E0E10]">{title}</CardTitle>
           {description ? <p className="font-body text-sm text-[rgba(14,14,16,0.58)]">{description}</p> : null}
         </div>
-        <CardDescription className="shrink-0 text-right text-[13px] font-medium text-[rgba(14,14,16,0.5)]">{periodLabel}</CardDescription>
+        <CardDescription className="shrink-0 text-right text-[0.8125rem] font-medium text-[rgba(14,14,16,0.5)]">{periodLabel}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="relative h-[240px] w-full">

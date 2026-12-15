@@ -217,7 +217,7 @@ function StudentSwipeScreen({ cardIdx }: { cardIdx: number }) {
                   <p className="font-body text-[10px] text-[#64748B]">{card.type}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-1 bg-neutral-500/12 border border-neutral-500/25 rounded-full px-2 py-0.5">
+              <div className="flex items-center gap-1 bg-[#FAFAFA]0/12 border border-neutral-500/25 rounded-full px-2 py-0.5">
                 <div className="w-1 h-1 rounded-full bg-neutral-400" />
                 <span className="font-data text-[9px] text-neutral-400 font-bold">{card.match}%</span>
               </div>
@@ -489,7 +489,7 @@ function RecruiterSwipeScreen({ cardIdx }: { cardIdx: number }) {
           <p className="font-heading text-sm font-bold text-foreground">Find Talent</p>
           <p className="font-body text-[10px] text-muted-foreground">Candidates matching your roles</p>
         </div>
-        <div className="flex items-center gap-1 bg-neutral-500/10 border border-neutral-500/20 rounded-full px-2.5 py-1">
+        <div className="flex items-center gap-1 bg-[#FAFAFA]0/10 border border-neutral-500/20 rounded-full px-2.5 py-1">
           <div className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-pulse" />
           <span className="font-data text-[9px] text-neutral-400">34 new</span>
         </div>
@@ -626,7 +626,7 @@ function RecruiterMatchScreen() {
           </div>
         </div>
 
-        <div className="text-xs text-neutral-400 mb-1.5 bg-neutral-500/10 border border-neutral-500/20 rounded-full px-3 py-0.5">
+        <div className="text-xs text-neutral-400 mb-1.5 bg-[#FAFAFA]0/10 border border-neutral-500/20 rounded-full px-3 py-0.5">
           Candidate Match
         </div>
         <h3 className="font-heading font-bold text-2xl text-black mb-1">Match</h3>
@@ -750,7 +750,7 @@ function RecruiterChatScreen() {
         {msgs.map((m, i) => (
           <div key={i} className={cn("flex items-end gap-2", m.from === "me" ? "justify-end" : "justify-start")}>
             {m.from === "them" && (
-              <div className="w-5 h-5 rounded-full bg-neutral-500/20 flex items-center justify-center shrink-0 mb-0.5">
+              <div className="w-5 h-5 rounded-full bg-[#FAFAFA]0/20 flex items-center justify-center shrink-0 mb-0.5">
                 <span className="font-heading font-bold text-[9px] text-neutral-400">A</span>
               </div>
             )}
@@ -2015,10 +2015,10 @@ export default function OnboardingPage() {
             <div className="mb-6 space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 space-y-1">
-                  <p className="text-[13px] font-medium text-sj-muted">
+                  <p className="text-[0.8125rem] font-medium text-sj-muted">
                     Step {step + 1} of {totalSteps} · {progress}% done
                   </p>
-                  <h1 className="font-display text-[26px] font-bold leading-[1.1] tracking-[-0.03em] text-sj-ink sm:text-[30px]">
+                  <h1 className="font-display text-[1.625rem] font-bold leading-[1.1] tracking-[-0.03em] text-sj-ink sm:text-[1.875rem]">
                     {currentStep.title}
                   </h1>
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -2075,7 +2075,7 @@ export default function OnboardingPage() {
                 <div className="space-y-6">
                   <div>
                     <Label className={labelClass}>Profile photo</Label>
-                    <label className="group relative mt-1.5 flex cursor-pointer flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-border bg-muted/30 p-5 transition-colors hover:border-primary/30 hover:bg-muted/50 sm:flex-row sm:items-center sm:gap-5">
+                    <label className="group relative mt-1.5 flex cursor-pointer flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-border bg-muted/30 p-5 transition-colors hover:border-primary/30 hover:bg-sj-lav-2 sm:flex-row sm:items-center sm:gap-5">
                       <div className="relative shrink-0">
                         <div className="flex size-24 aspect-square shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-border bg-background">
                           {avatarPreview ? (
@@ -2485,7 +2485,7 @@ export default function OnboardingPage() {
                         />
                         <span>
                           <span className="font-medium">I’ve graduated (alumni)</span>
-                          <span className="block text-[13px] text-muted-foreground">
+                          <span className="block text-[0.8125rem] text-muted-foreground">
                             Unlocks alumni-only mid-career roles. Keep your employment history current under Profile → Experience.
                           </span>
                         </span>
@@ -2500,7 +2500,7 @@ export default function OnboardingPage() {
                           />
                           <span>
                             <span className="font-medium">Open to mentoring current students</span>
-                            <span className="block text-[13px] text-muted-foreground">
+                            <span className="block text-[0.8125rem] text-muted-foreground">
                               The Career Development Center may introduce you to students in your field.
                             </span>
                           </span>
@@ -2694,7 +2694,7 @@ export default function OnboardingPage() {
                     <label
                       className={cn(
                         "mt-1.5 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-4 transition-all",
-                        resumeFile ? "border-border bg-muted/40" : "border-border hover:bg-muted/30"
+                        resumeFile ? "border-border bg-muted/40" : "border-border hover:bg-sj-lav-2"
                       )}
                     >
                       <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", resumeFile ? "bg-muted" : "bg-muted/50")}>
@@ -2720,7 +2720,7 @@ export default function OnboardingPage() {
                     <label
                       className={cn(
                         "mt-1.5 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-4 transition-all",
-                        profileVideoFile ? "border-border bg-muted/40" : "border-border hover:bg-muted/30"
+                        profileVideoFile ? "border-border bg-muted/40" : "border-border hover:bg-sj-lav-2"
                       )}
                     >
                       <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", profileVideoFile ? "bg-muted" : "bg-muted/50")}>
@@ -2850,7 +2850,7 @@ export default function OnboardingPage() {
                     <label
                       className={cn(
                         "mt-1.5 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-4 transition-all",
-                        profileVideoFile ? "border-border bg-muted/40" : "border-border hover:bg-muted/30"
+                        profileVideoFile ? "border-border bg-muted/40" : "border-border hover:bg-sj-lav-2"
                       )}
                     >
                       <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", profileVideoFile ? "bg-muted" : "bg-muted/50")}>

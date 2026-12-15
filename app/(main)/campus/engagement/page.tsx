@@ -57,7 +57,7 @@ export default async function CampusEngagementPage({
         />
       </DashboardPanel>
       <DashboardPanel title="Career office feature usage" description="RSVPs, advisor bookings, resume reviews.">
-        <p className="text-[14px] text-muted-foreground">
+        <p className="text-[0.875rem] text-muted-foreground">
           {snapshot.engagement.rsvps} RSVPs · {snapshot.engagement.appointments} advisor bookings · {snapshot.engagement.resumeReviews} resume reviews
         </p>
       </DashboardPanel>

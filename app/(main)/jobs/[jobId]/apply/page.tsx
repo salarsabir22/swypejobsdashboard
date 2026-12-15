@@ -40,7 +40,7 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
   if (deadlinePassed(deadline)) {
     return (
       <div className="mx-auto max-w-xl space-y-4">
-        <h1 className="font-display text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">Applications have closed</h1>
+        <h1 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-[-0.02em]">Applications have closed</h1>
         <p className="text-sm text-muted-foreground">
           {company?.company_name || "The employer"} stopped accepting applications for {job.title} on{" "}
           {formatDeadline(deadline)}.
@@ -74,7 +74,7 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
       gap === "cv" ? "/resume" : gap === "skills" ? "/profile/details#skills" : gap === "education" ? "/profile/education" : "/profile/details"
     return (
       <div className="mx-auto max-w-xl space-y-4">
-        <h1 className="font-display text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">Finish your profile to apply</h1>
+        <h1 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-[-0.02em]">Finish your profile to apply</h1>
         <p className="text-sm text-muted-foreground">
           {company?.company_name || "The employer"} sees your profile and CV when you apply to {job.title}. Before you apply:
         </p>
@@ -102,7 +102,7 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
   if (!eligibility.eligible) {
     return (
       <div className="mx-auto max-w-xl space-y-4">
-        <h1 className="font-display text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">This role isn’t open to your profile</h1>
+        <h1 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-[-0.02em]">This role isn’t open to your profile</h1>
         <p className="text-sm text-muted-foreground">The employer limited who can apply:</p>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           {eligibility.reasons.map((reason) => (
@@ -130,8 +130,8 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
   return (
     <div className="mx-auto max-w-xl space-y-8">
       <div>
-        <p className="text-[14px] text-muted-foreground">{company?.company_name}</p>
-        <h1 className="mt-1 font-display text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">{job.title}</h1>
+        <p className="text-[0.875rem] text-muted-foreground">{company?.company_name}</p>
+        <h1 className="mt-1 font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-[-0.02em]">{job.title}</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {questions.length
             ? "Answer these before your application is sent. Mandatory questions are marked."

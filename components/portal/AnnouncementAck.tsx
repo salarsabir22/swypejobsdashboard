@@ -29,7 +29,7 @@ export function AnnouncementAck({ announcementId, done }: { announcementId: stri
     setAcked(true)
   }
 
-  if (acked) return <p className="text-[13px] text-muted-foreground">Acknowledged</p>
+  if (acked) return <p className="text-[0.8125rem] text-muted-foreground">Acknowledged</p>
   return (
     <Button type="button" size="sm" className="rounded-full" loading={busy} onClick={() => void ack()}>
       Acknowledge

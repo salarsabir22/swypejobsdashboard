@@ -114,7 +114,7 @@ export default async function CommunityPage() {
                     <Card
                       className={cn(
                         "relative h-full overflow-hidden border-border shadow-sm transition-colors",
-                        "hover:border-border hover:bg-muted/20"
+                        "hover:border-border hover:bg-sj-lav-2"
                       )}
                     >
                       {isJoined ? (

@@ -85,7 +85,7 @@ export function WebhookManager({ hooks }: { hooks: Hook[] }) {
       {rows.length ? (
         <ul className="space-y-2">
           {rows.map((h) => (
-            <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-[14px]">
+            <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-[0.875rem]">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{h.name}</span>
@@ -109,7 +109,7 @@ export function WebhookManager({ hooks }: { hooks: Hook[] }) {
           ))}
         </ul>
       ) : (
-        <p className="text-[14px] text-muted-foreground">No webhooks yet. Add a callback URL to track connector health.</p>
+        <p className="text-[0.875rem] text-muted-foreground">No webhooks yet. Add a callback URL to track connector health.</p>
       )}
     </div>
   )

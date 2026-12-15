@@ -42,7 +42,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
   ({ className, ...props }, ref) => (
     <tr
       ref={ref}
-      className={cn("border-b border-sj-stone transition-colors hover:bg-[#FAFAF8] data-[state=selected]:bg-sj-stone", className)}
+      className={cn("border-b border-sj-stone transition-colors hover:bg-sj-lav-2 data-[state=selected]:bg-sj-stone", className)}
       {...props}
     />
   )
@@ -54,7 +54,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
     <th
       ref={ref}
       className={cn(
-        "h-10 bg-[#F8F8F6] px-4 text-left align-middle text-[13px] font-semibold text-sj-muted [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        "h-10 bg-[#FAFAFA] px-4 text-left align-middle text-[0.8125rem] font-semibold text-sj-muted [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
         className
       )}
       {...props}

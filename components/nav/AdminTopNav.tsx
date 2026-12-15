@@ -37,7 +37,7 @@ export function AdminTopNav() {
          "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px]r transition-all duration-200",
                   active
                     ? "bg-neutral-100 text-black border border-black/15"
-                    : "text-neutral-800 hover:text-black hover:bg-neutral-50"
+                    : "text-neutral-800 hover:text-black hover:bg-sj-lav-2"
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />

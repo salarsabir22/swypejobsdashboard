@@ -24,7 +24,7 @@ export function CampusNav({ staffRole }: { staffRole?: string }) {
               "inline-flex h-8 items-center rounded-full px-3 text-sm font-medium",
               isNavPathActive(pathname, group.items[0].href)
                 ? "bg-secondary font-semibold text-primary"
-                : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                : "text-muted-foreground hover:bg-sj-lav-2 hover:text-foreground"
             )}
             aria-current={isNavPathActive(pathname, group.items[0].href) ? "page" : undefined}
           >

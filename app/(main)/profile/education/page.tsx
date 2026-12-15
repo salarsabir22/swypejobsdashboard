@@ -46,7 +46,7 @@ export default async function EducationHistoryPage() {
           </Link>
         </Button>
         <div>
-          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em]">Education</h1>
+          <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em]">Education</h1>
           <p className="font-body text-sm text-muted-foreground">Add every degree. The one marked current is what employers match against.</p>
         </div>
       </div>

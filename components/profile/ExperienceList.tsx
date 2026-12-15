@@ -37,7 +37,7 @@ export function ExperienceList({
       {entries.map((entry, index) => (
         <div key={entry.id} className="space-y-3 rounded-2xl border border-border bg-secondary/40 p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+            <p className="flex items-center gap-2 text-[0.8125rem] font-medium text-muted-foreground">
               <Briefcase className="h-3.5 w-3.5" aria-hidden />
               Experience {index + 1}
             </p>
@@ -132,7 +132,7 @@ export function ExperienceList({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-[13px] font-medium">
+          <label className="flex items-center gap-2 text-[0.8125rem] font-medium">
             <input
               type="checkbox"
               className="size-4 accent-[var(--primary)]"
@@ -170,7 +170,7 @@ export function ExperienceList({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-[13px]">{label}</Label>
+      <Label className="text-[0.8125rem]">{label}</Label>
       {children}
     </div>
   )

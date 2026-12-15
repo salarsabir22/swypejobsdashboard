@@ -44,7 +44,7 @@ export function RecruiterDashboardCharts({
   return (
     <div className="space-y-3">
       {footnote ? (
-        <p className="font-body text-[13px] leading-relaxed text-muted-foreground">{footnote}</p>
+        <p className="font-body text-[0.8125rem] leading-relaxed text-muted-foreground">{footnote}</p>
       ) : null}
       <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
         <Card className="min-w-0 overflow-hidden lg:col-span-2">

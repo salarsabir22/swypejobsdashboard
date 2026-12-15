@@ -62,8 +62,8 @@ export default function IobmGoogleSsoPage() {
   return (
     <div className="w-full max-w-[400px] rounded-2xl border border-[#111111]/10 bg-white px-7 py-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
       <CoBrand size={32} className="justify-center" />
-      <h1 className="mt-5 text-[20px] font-normal leading-8 tracking-[-0.02em] text-[#111111]">Sign in</h1>
-      <p className="mt-3 inline-flex items-center justify-center gap-2 text-[14px] leading-5 text-[#5C6370]">
+      <h1 className="mt-5 text-[1.25rem] font-normal leading-8 tracking-[-0.02em] text-[#111111]">Sign in</h1>
+      <p className="mt-3 inline-flex items-center justify-center gap-2 text-[0.875rem] leading-5 text-[#5C6370]">
         {error ? null : <Loader2 className="size-4 animate-spin" aria-hidden />}
         {error || "Continue with your IoBM Google account"}
       </p>

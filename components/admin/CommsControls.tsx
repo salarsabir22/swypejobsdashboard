@@ -141,7 +141,7 @@ export function BannerManager({
         </Button>
       </form>
       {active.length ? (
-        <ul className="space-y-2 text-[14px]">
+        <ul className="space-y-2 text-[0.875rem]">
           {active.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
               <span>{b.message}</span>
@@ -160,7 +160,7 @@ export function BannerManager({
           ))}
         </ul>
       ) : (
-        <p className="text-[14px] text-muted-foreground">No active banners.</p>
+        <p className="text-[0.875rem] text-muted-foreground">No active banners.</p>
       )}
     </div>
   )

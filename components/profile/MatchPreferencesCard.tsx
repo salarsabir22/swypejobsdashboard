@@ -81,7 +81,7 @@ export function MatchPreferencesCard({
       <CardContent className="space-y-4 p-5">
         <div>
           <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Who can match you</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">Gender is required by your career office. Employers only see it when a role is limited by gender.</p>
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">Gender is required by your career office. Employers only see it when a role is limited by gender.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">

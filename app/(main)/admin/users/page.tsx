@@ -89,7 +89,7 @@ export default async function AdminUsersPage({
           description="Search by name, email, university, or user id. Filter by role and moderation status."
           staffRole={admin.staffRole}
         >
-          <p className="text-[14px] text-muted-foreground">No users matched “{queryText}”.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No users matched “{queryText}”.</p>
         </AdminFrame>
       )
     }
@@ -104,7 +104,7 @@ export default async function AdminUsersPage({
           description="Search by name or user id, filter by role and moderation status."
           staffRole={admin.staffRole}
         >
-          <p className="text-[14px] text-muted-foreground">No users with status “{mod}”.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No users with status “{mod}”.</p>
         </AdminFrame>
       )
     }
@@ -169,7 +169,7 @@ export default async function AdminUsersPage({
           hrefFor={(value) => hrefFor(1, value, queryText, mod)}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             {total} user{total === 1 ? "" : "s"}
           </p>
           <ExportButton dataset="students" label="Export students CSV" />
@@ -226,11 +226,11 @@ export default async function AdminUsersPage({
                     <TableCell>
                       <Badge variant="outline">{profile.role}</Badge>
                     </TableCell>
-                    <TableCell className="text-[13px] text-muted-foreground">
+                    <TableCell className="text-[0.8125rem] text-muted-foreground">
                       {stu ? `${stu.university || "—"} · ${stu.graduation_year || "—"}` : "—"}
                       {stu?.resume_url ? " · resume" : ""}
                     </TableCell>
-                    <TableCell className="text-[13px] text-muted-foreground">{formatDate(profile.created_at)}</TableCell>
+                    <TableCell className="text-[0.8125rem] text-muted-foreground">{formatDate(profile.created_at)}</TableCell>
                     <TableCell className="space-y-2">
                       <Button asChild size="sm" variant="outline" className="rounded-full">
                         <Link href={profile.role === "recruiter" ? `/company/${profile.id}` : `/candidates/${profile.id}`}>

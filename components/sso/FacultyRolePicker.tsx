@@ -40,7 +40,7 @@ export function FacultyRolePicker({ initialRole }: { initialRole?: string }) {
                 />
                 <Icon className={`size-3.5 shrink-0 ${active ? "text-[#C41E3A]" : "text-[#5C6370]"}`} aria-hidden />
                 <span>
-                  <span className="block text-[13px] font-medium text-[#111111]">{role.label}</span>
+                  <span className="block text-[0.8125rem] font-medium text-[#111111]">{role.label}</span>
                   <span className="block text-[11px] leading-4 text-[#5C6370]">{role.description}</span>
                 </span>
               </label>

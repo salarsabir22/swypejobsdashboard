@@ -19,7 +19,7 @@ export function DashboardPanel({ title, description, badge, action, children }: 
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {badge ? (
-            <Badge variant="secondary" className="w-fit px-2.5 py-0.5 text-[13px]">
+            <Badge variant="secondary" className="w-fit px-2.5 py-0.5 text-[0.8125rem]">
               {badge}
             </Badge>
           ) : null}

@@ -9,7 +9,7 @@ function MixList({ title, slices }: { title: string; slices: MixSlice[] }) {
       <p className="text-xs text-muted-foreground">{title}</p>
       <ul className="mt-2 space-y-1.5">
         {slices.map((slice) => (
-          <li key={slice.label} className="flex items-center gap-2 text-[13px]">
+          <li key={slice.label} className="flex items-center gap-2 text-[0.8125rem]">
             <span className="w-10 shrink-0 tabular-nums text-muted-foreground">{slice.pct}%</span>
             <span className="min-w-0 flex-1 truncate">{slice.label}</span>
             <span className="tabular-nums text-muted-foreground">{slice.count}</span>
@@ -67,7 +67,7 @@ export async function JobInsights({ jobId, matches }: { jobId: string; matches: 
       <CardContent className="space-y-5 p-5">
         <div>
           <h2 className="font-heading text-lg font-semibold">Posting insights</h2>
-          <p className="text-[13px] text-muted-foreground">Views, applications, and who applied. Mix is based on profiles of people who applied.</p>
+          <p className="text-[0.8125rem] text-muted-foreground">Views, applications, and who applied. Mix is based on profiles of people who applied.</p>
         </div>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {stats.map((stat) => (
@@ -79,7 +79,7 @@ export async function JobInsights({ jobId, matches }: { jobId: string; matches: 
         </dl>
         {mix.total ? (
           <>
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-[0.8125rem] text-muted-foreground">
               {mix.students} current students · {mix.alumni} alumni, of {mix.total} applicants with a profile.
             </p>
             <div className="grid gap-5 sm:grid-cols-3">
@@ -89,7 +89,7 @@ export async function JobInsights({ jobId, matches }: { jobId: string; matches: 
             </div>
           </>
         ) : (
-          <p className="text-[13px] text-muted-foreground">Applicant mix appears once someone applies.</p>
+          <p className="text-[0.8125rem] text-muted-foreground">Applicant mix appears once someone applies.</p>
         )}
       </CardContent>
     </Card>

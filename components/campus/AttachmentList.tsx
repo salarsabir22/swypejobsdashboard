@@ -13,7 +13,7 @@ export function AttachmentList({ attachments, className }: { attachments: Campus
             href={row.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex max-w-[18rem] items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[13px] text-foreground hover:bg-muted/60"
+            className="inline-flex max-w-[18rem] items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[0.8125rem] text-foreground hover:bg-sj-lav-2"
           >
             {row.kind === "file" ? (
               <FileText className="size-3.5 shrink-0" strokeWidth={1.75} />

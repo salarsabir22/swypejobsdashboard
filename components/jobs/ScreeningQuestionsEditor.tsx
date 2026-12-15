@@ -47,7 +47,7 @@ export function ScreeningQuestionsEditor({
       <div className="space-y-3">
         <div>
           <Label>Application questions</Label>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
             Asked after a candidate swipes right. Mark a question mandatory if they must answer it to apply.
           </p>
         </div>
@@ -55,7 +55,7 @@ export function ScreeningQuestionsEditor({
           {questions.map((q, index) => (
             <div key={q.id} className="space-y-3 rounded-2xl border border-border bg-secondary/40 p-4">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-[13px] font-medium text-muted-foreground">Question {index + 1}</p>
+                <p className="text-[0.8125rem] font-medium text-muted-foreground">Question {index + 1}</p>
                 <Button
                   type="button"
                   variant="ghost"
@@ -85,7 +85,7 @@ export function ScreeningQuestionsEditor({
                     <SelectItem value="video">Video (90 sec)</SelectItem>
                   </SelectContent>
                 </Select>
-                <label className="flex items-center gap-2 text-[13px] font-medium">
+                <label className="flex items-center gap-2 text-[0.8125rem] font-medium">
                   <input
                     type="checkbox"
                     className="size-4 accent-[var(--primary)]"
@@ -107,7 +107,7 @@ export function ScreeningQuestionsEditor({
       <div className="space-y-3">
         <div>
           <Label>Semester requirement</Label>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
             Leave empty for every enrolled student. Tick 7 and 8 to hide this role from earlier semesters.
           </p>
         </div>

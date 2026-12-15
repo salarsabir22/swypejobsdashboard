@@ -59,7 +59,7 @@ export default async function AdminBillingPage() {
             </TableBody>
           </Table>
         ) : (
-          <p className="text-[14px] text-muted-foreground">
+          <p className="text-[0.875rem] text-muted-foreground">
             No Stripe customers synced. Sponsored jobs can still be featured from the job queue. Pricing experiments
             belong in ranking_weights and feature_flags.
           </p>

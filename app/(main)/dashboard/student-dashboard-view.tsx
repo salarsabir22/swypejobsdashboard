@@ -189,7 +189,7 @@ export async function StudentDashboardView({
     <div className="space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">
-          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] sm:text-[24px]">
+          <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] sm:text-[1.5rem]">
             {greeting(firstName)}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -201,7 +201,7 @@ export async function StudentDashboardView({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={remaining[0]?.href || "/profile"}
-            className="inline-flex min-h-11 items-center rounded-full bg-primary/10 px-3.5 text-[13px] font-medium text-primary hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 items-center rounded-full bg-primary/10 px-3.5 text-[0.8125rem] font-medium text-primary hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             aria-label={`Your profile is ${completeness.percent}% complete${remaining[0] ? `. Complete ${remaining[0].label} next` : ""}`}
           >
             Your profile is {completeness.percent}% complete
@@ -230,19 +230,19 @@ export async function StudentDashboardView({
                   className="rounded-xl border border-border p-4 transition-colors hover:border-primary"
                 >
                   <p className="text-sm font-medium">{tile.title}</p>
-                  <p className="mt-1 text-[13px] text-muted-foreground">{tile.body}</p>
+                  <p className="mt-1 text-[0.8125rem] text-muted-foreground">{tile.body}</p>
                 </Link>
               ))}
             <ReferralDialog>
               <button type="button" className="rounded-xl border border-border p-4 text-left transition-colors hover:border-primary">
                 <span className="block text-sm font-medium">Refer from your company</span>
-                <span className="mt-1 block text-[13px] text-muted-foreground">
+                <span className="mt-1 block text-[0.8125rem] text-muted-foreground">
                   Share an opening and your career office brings it to students.
                 </span>
               </button>
             </ReferralDialog>
           </div>
-          <p className="mt-3 text-[13px] text-muted-foreground">
+          <p className="mt-3 text-[0.8125rem] text-muted-foreground">
             <Link href="/profile/experience" className="text-primary hover:underline">
               Update your employment history
             </Link>{" "}
@@ -400,7 +400,7 @@ export async function StudentDashboardView({
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex min-h-11 items-center gap-3 rounded-2xl border border-border px-4 py-3 text-sm font-medium hover:bg-secondary"
+                className="flex min-h-11 items-center gap-3 rounded-2xl border border-border px-4 py-3 text-sm font-medium hover:bg-sj-lav-2"
               >
                 <item.icon className="h-4 w-4 text-primary" aria-hidden />
                 {item.label}

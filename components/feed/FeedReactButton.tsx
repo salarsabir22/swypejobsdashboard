@@ -56,7 +56,7 @@ export function FeedReactButton({
                 key={item.id}
                 type="button"
                 title={item.label}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-[18px] leading-none transition-transform hover:-translate-y-1 hover:scale-125"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[1.125rem] leading-none transition-transform hover:-translate-y-1 hover:scale-125"
                 onClick={() => {
                   onReact(item.id)
                   setOpen(false)

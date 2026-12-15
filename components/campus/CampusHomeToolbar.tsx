@@ -149,7 +149,7 @@ export function CampusHomeToolbar({
         >
           <div>
             <p className="text-sm font-medium">Custom date range</p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">Inclusive start and end dates.</p>
+            <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">Inclusive start and end dates.</p>
           </div>
           <div className="space-y-3">
             <div className="space-y-1.5">
@@ -180,7 +180,7 @@ export function CampusHomeToolbar({
               />
             </div>
           </div>
-          {error ? <p className="text-[13px] text-destructive">{error}</p> : null}
+          {error ? <p className="text-[0.8125rem] text-destructive">{error}</p> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={() => setCustomOpen(false)}>
               Cancel

@@ -19,8 +19,8 @@ export function DashboardPageHeader({
   return (
     <header className={cn("flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-8", className)}>
       <div className="min-w-0 max-w-2xl space-y-1.5">
-        {eyebrow ? <p className="text-[13px] font-medium text-sj-muted">{eyebrow}</p> : null}
-        <h1 className="m-0 font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-sj-ink sm:text-[24px]">
+        {eyebrow ? <p className="text-[0.8125rem] font-medium text-sj-muted">{eyebrow}</p> : null}
+        <h1 className="m-0 font-display text-[1.375rem] font-bold leading-tight tracking-[-0.02em] text-sj-ink sm:text-[1.5rem]">
           {title}
         </h1>
         {description ? (

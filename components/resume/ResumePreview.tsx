@@ -39,7 +39,7 @@ function Section({
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between gap-2 border-b border-[#DCD3FF] pb-1">
-        <h3 className="text-[13px] font-semibold tracking-[-0.02em] text-primary">{title}</h3>
+        <h3 className="text-[0.8125rem] font-semibold tracking-[-0.02em] text-primary">{title}</h3>
         {sectionId && onEditSection ? (
           <button
             type="button"
@@ -165,7 +165,7 @@ export function ResumePreview({
               </button>
             ) : null}
           </div>
-          {b.label ? <p className="text-[14px] text-[#52525B]">{b.label}</p> : null}
+          {b.label ? <p className="text-[0.875rem] text-[#52525B]">{b.label}</p> : null}
           {meta.length ? <p className="text-[12px] leading-relaxed text-[#52525B]">{meta.join(" · ")}</p> : null}
           {links.length ? (
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] leading-relaxed text-primary">
@@ -188,9 +188,9 @@ export function ResumePreview({
           <div className="mt-6">
             <Section title="Summary" sectionId="summary" onEditSection={onEditSection}>
               {htmlToPlain(b.summary || "") ? (
-                <RichHtml html={b.summary} className="text-[13px] leading-relaxed" />
+                <RichHtml html={b.summary} className="text-[0.8125rem] leading-relaxed" />
               ) : (
-                <p className="text-[13px] text-[#52525B]">Add a short summary with the pen.</p>
+                <p className="text-[0.8125rem] text-[#52525B]">Add a short summary with the pen.</p>
               )}
             </Section>
           </div>
@@ -204,7 +204,7 @@ export function ResumePreview({
                   {resume.education.map((edu) => (
                     <li key={edu.id} className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-[13px] font-semibold">{edu.institution || "Institution"}</p>
+                        <p className="text-[0.8125rem] font-semibold">{edu.institution || "Institution"}</p>
                         <p className="text-[12px] text-[#52525B]">{[edu.studyType, edu.area, edu.score].filter(Boolean).join(" · ")}</p>
                       </div>
                       {edu.endDate ? <p className="shrink-0 text-[12px] text-[#52525B]">{edu.endDate}</p> : null}
@@ -212,7 +212,7 @@ export function ResumePreview({
                   ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#52525B]">Add education with the pen.</p>
+                <p className="text-[0.8125rem] text-[#52525B]">Add education with the pen.</p>
               )}
             </Section>
           </div>
@@ -226,14 +226,14 @@ export function ResumePreview({
                   {resume.work.map((job) => (
                     <li key={job.id}>
                       <div className="flex items-start justify-between gap-4">
-                        <p className="text-[13px] font-semibold">{[job.position, job.name].filter(Boolean).join(" · ")}</p>
+                        <p className="text-[0.8125rem] font-semibold">{[job.position, job.name].filter(Boolean).join(" · ")}</p>
                         <p className="shrink-0 text-[12px] text-[#52525B]">
                           {[job.startDate, job.endDate || (job.startDate ? "Present" : "")].filter(Boolean).join(" – ")}
                         </p>
                       </div>
-                      <RichHtml html={job.summary} className="mt-1 text-[13px] leading-relaxed" />
+                      <RichHtml html={job.summary} className="mt-1 text-[0.8125rem] leading-relaxed" />
                       {job.highlights?.some((h) => htmlToPlain(h)) ? (
-                        <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[13px] leading-relaxed">
+                        <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[0.8125rem] leading-relaxed">
                           {job.highlights.filter((h) => htmlToPlain(h)).map((h) => (
                             <li key={h}>
                               <RichHtml html={h} />
@@ -245,7 +245,7 @@ export function ResumePreview({
                   ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#52525B]">Add experience with the pen.</p>
+                <p className="text-[0.8125rem] text-[#52525B]">Add experience with the pen.</p>
               )}
             </Section>
           </div>
@@ -258,14 +258,14 @@ export function ResumePreview({
                 <ul className="space-y-3">
                   {resume.projects.map((project) => (
                     <li key={project.id}>
-                      <p className="text-[13px] font-semibold">{project.name}</p>
+                      <p className="text-[0.8125rem] font-semibold">{project.name}</p>
                       {project.url ? <p className="text-[12px] text-primary">{project.url.replace(/^https?:\/\//, "")}</p> : null}
-                      <RichHtml html={project.description} className="mt-1 text-[13px] leading-relaxed" />
+                      <RichHtml html={project.description} className="mt-1 text-[0.8125rem] leading-relaxed" />
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#52525B]">Add a project with the pen.</p>
+                <p className="text-[0.8125rem] text-[#52525B]">Add a project with the pen.</p>
               )}
             </Section>
           </div>
@@ -275,9 +275,9 @@ export function ResumePreview({
           <div className="mt-6">
             <Section title="Skills" sectionId="skills" onEditSection={onEditSection}>
               {resume.skills.length ? (
-                <p className="text-[13px] leading-relaxed">{resume.skills.map((s) => s.name).join(" · ")}</p>
+                <p className="text-[0.8125rem] leading-relaxed">{resume.skills.map((s) => s.name).join(" · ")}</p>
               ) : (
-                <p className="text-[13px] text-[#52525B]">Add skills with the pen.</p>
+                <p className="text-[0.8125rem] text-[#52525B]">Add skills with the pen.</p>
               )}
             </Section>
           </div>
@@ -287,14 +287,14 @@ export function ResumePreview({
           <div className="mt-6">
             <Section title="Languages" sectionId="languages" onEditSection={onEditSection}>
               {resume.languages?.some((row) => row.language) ? (
-                <p className="text-[13px] leading-relaxed">
+                <p className="text-[0.8125rem] leading-relaxed">
                   {resume.languages
                     .filter((row) => row.language)
                     .map((row) => [row.language, row.fluency].filter(Boolean).join(" — "))
                     .join(" · ")}
                 </p>
               ) : (
-                <p className="text-[13px] text-[#52525B]">Add languages with the pen.</p>
+                <p className="text-[0.8125rem] text-[#52525B]">Add languages with the pen.</p>
               )}
             </Section>
           </div>
@@ -308,7 +308,7 @@ export function ResumePreview({
                   {resume.certificates
                     .filter((row) => row.name)
                     .map((row) => (
-                      <li key={row.id} className="text-[13px]">
+                      <li key={row.id} className="text-[0.8125rem]">
                         <span className="font-semibold">{row.name}</span>
                         {row.issuer || row.date ? (
                           <span className="text-[#52525B]"> · {[row.issuer, row.date].filter(Boolean).join(" · ")}</span>
@@ -317,7 +317,7 @@ export function ResumePreview({
                     ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#52525B]">Add certificates with the pen.</p>
+                <p className="text-[0.8125rem] text-[#52525B]">Add certificates with the pen.</p>
               )}
             </Section>
           </div>
@@ -332,16 +332,16 @@ export function ResumePreview({
                     .filter((row) => row.title)
                     .map((row) => (
                       <li key={row.id}>
-                        <p className="text-[13px] font-semibold">
+                        <p className="text-[0.8125rem] font-semibold">
                           {row.title}
                           {row.date ? <span className="ml-2 font-normal text-[#52525B]">{row.date}</span> : null}
                         </p>
-                        <RichHtml html={row.summary} className="text-[13px] leading-relaxed" />
+                        <RichHtml html={row.summary} className="text-[0.8125rem] leading-relaxed" />
                       </li>
                     ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[#52525B]">Add awards with the pen.</p>
+                <p className="text-[0.8125rem] text-[#52525B]">Add awards with the pen.</p>
               )}
             </Section>
           </div>
@@ -368,7 +368,7 @@ export function CoverLetterPreview({
       <div className="px-8 py-8 sm:px-10">
         <header className="mb-8 space-y-1">
           <h2 className="text-[1.4rem] font-semibold tracking-[-0.04em]">{name || "Your name"}</h2>
-          <p className="text-[13px] text-[#52525B]">{[role, company].filter(Boolean).join(" · ") || "Cover letter"}</p>
+          <p className="text-[0.8125rem] text-[#52525B]">{[role, company].filter(Boolean).join(" · ") || "Cover letter"}</p>
         </header>
         {htmlToPlain(body) ? (
           <RichHtml html={body} className="text-[13.5px] leading-7" />

@@ -39,7 +39,7 @@ export function FeatureFlagToggles({ flags }: { flags: Flag[] }) {
   }
 
   if (!rows.length) {
-    return <p className="mt-2 text-[13px] text-muted-foreground">No flags inserted yet.</p>
+    return <p className="mt-2 text-[0.8125rem] text-muted-foreground">No flags inserted yet.</p>
   }
 
   return (
@@ -47,7 +47,7 @@ export function FeatureFlagToggles({ flags }: { flags: Flag[] }) {
       {rows.map((f) => (
         <li key={f.key} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[14px] font-medium">{f.key}</span>
+            <span className="text-[0.875rem] font-medium">{f.key}</span>
             <Badge variant={f.enabled ? "secondary" : "outline"}>{f.enabled ? "on" : "off"}</Badge>
             <span className="text-[12px] text-muted-foreground">rollout</span>
             <Input

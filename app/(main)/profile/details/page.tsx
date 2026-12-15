@@ -89,7 +89,7 @@ export default async function ProfileDetailsPage() {
           </Link>
         </Button>
         <div className="min-w-0">
-          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground sm:text-[24px]">Settings</h1>
+          <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] text-foreground sm:text-[1.5rem]">Settings</h1>
           <p className="text-sm text-sj-muted">
             Your account, contact details and profile. Press Save when you are done.
           </p>
@@ -107,7 +107,7 @@ export default async function ProfileDetailsPage() {
           ["Resume", "/resume"],
           ["Intro video", "/profile#profile-video"],
         ].map(([label, href]) => (
-          <Link key={label} href={href} className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted">
+          <Link key={label} href={href} className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-sj-lav-2">
             {label}
           </Link>
         ))}

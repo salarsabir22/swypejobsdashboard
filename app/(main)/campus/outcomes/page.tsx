@@ -34,7 +34,7 @@ export default async function CampusOutcomesPage({
             <div className="mb-3">
               <SourceBadge source={slice.source} />
             </div>
-            <dl className="grid grid-cols-2 gap-3 text-[14px]">
+            <dl className="grid grid-cols-2 gap-3 text-[0.875rem]">
               <div>
                 <dt className="text-muted-foreground">Employed</dt>
                 <dd className="text-[1.4rem] font-semibold tabular-nums">{slice.employed}</dd>
@@ -111,7 +111,7 @@ export default async function CampusOutcomesPage({
               </TableBody>
             </Table>
           ) : (
-            <p className="text-[14px] text-muted-foreground">
+            <p className="text-[0.875rem] text-muted-foreground">
               No placement is recorded yet. A row appears here when a match is marked hired or a first-destination survey is imported.
             </p>
           )}
@@ -141,7 +141,7 @@ export default async function CampusOutcomesPage({
             </TableBody>
           </Table>
         ) : (
-          <p className="text-[14px] text-muted-foreground">No salary file yet. Import first-destination salaries to unlock averages by major, college, and degree level.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No salary file yet. Import first-destination salaries to unlock averages by major, college, and degree level.</p>
         )}
       </DashboardPanel>
 

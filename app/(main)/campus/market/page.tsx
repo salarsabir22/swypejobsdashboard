@@ -129,7 +129,7 @@ export default async function CampusMarketPage({
               </TableBody>
             </Table>
           ) : (
-            <p className="text-[14px] text-muted-foreground">
+            <p className="text-[0.875rem] text-muted-foreground">
               No employer has posted or received an application in this window yet. Change the date range to widen the search.
             </p>
           )}
@@ -157,7 +157,7 @@ export default async function CampusMarketPage({
       </DashboardPanel>
       <DashboardPanel title="Partnership tiers" description="Relationship history lives on campus_employer_partners.">
         {snapshot.market.partners.length ? (
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {snapshot.market.partners.map((p) => (
               <li key={p.name}>
                 {p.name} · {p.tier}
@@ -165,11 +165,11 @@ export default async function CampusMarketPage({
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">No partnership tiers recorded yet. Tag strategic employers from Actions.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No partnership tiers recorded yet. Tag strategic employers from Actions.</p>
         )}
       </DashboardPanel>
       <DashboardPanel title="Employer satisfaction" badge={fmtSourced(snapshot.market.employerNps)}>
-        <p className="text-[14px] text-muted-foreground">
+        <p className="text-[0.875rem] text-muted-foreground">
           NPS from campus surveys tagged employer. Office and platform NPS stay on Operations.
         </p>
       </DashboardPanel>

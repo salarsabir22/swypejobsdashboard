@@ -64,7 +64,7 @@ export function JobTargetingEditor({
     <div className="space-y-6">
       <div>
         <Label>Who should see this role</Label>
-        <p className="mt-1 text-[13px] text-muted-foreground">
+        <p className="mt-1 text-[0.8125rem] text-muted-foreground">
           Every filter is optional. Candidates outside the audience won’t see the listing in Discover and can’t apply.
         </p>
       </div>
@@ -78,7 +78,7 @@ export function JobTargetingEditor({
         />
         <span>
           <span className="font-medium">Alumni only</span>
-          <span className="block text-[13px] text-muted-foreground">
+          <span className="block text-[0.8125rem] text-muted-foreground">
             Mid-career and senior roles. Hidden from current students; only graduates see and apply.
           </span>
         </span>
@@ -139,7 +139,7 @@ export function JobTargetingEditor({
             ))}
           </div>
         ) : (
-          <p className="text-[13px] text-muted-foreground">Any program.</p>
+          <p className="text-[0.8125rem] text-muted-foreground">Any program.</p>
         )}
       </div>
 
@@ -155,7 +155,7 @@ export function JobTargetingEditor({
             )
           })}
         </div>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-[0.8125rem] text-muted-foreground">
           {value.graduationYears.length ? `Class of ${value.graduationYears.join(", ")}.` : "Any graduation year."}
         </p>
       </div>

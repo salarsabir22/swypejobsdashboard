@@ -171,7 +171,7 @@ export function ChannelsManager({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-muted-foreground">{channels.length} channels</p>
+        <p className="text-[0.8125rem] text-muted-foreground">{channels.length} channels</p>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button className="rounded-full">
@@ -206,12 +206,12 @@ export function ChannelsManager({
       </div>
 
       {loadError ? (
-        <p className="text-[14px] text-destructive">Could not load channels: {loadError}</p>
+        <p className="text-[0.875rem] text-destructive">Could not load channels: {loadError}</p>
       ) : null}
 
       <DashboardPanel title="Channels" badge={`${channels.length}`}>
         {!channels.length ? (
-          <p className="text-[14px] text-muted-foreground">No channels yet. Create the first community space.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No channels yet. Create the first community space.</p>
         ) : (
           <ul className="space-y-2">
             {channels.map((ch) => (
@@ -225,7 +225,7 @@ export function ChannelsManager({
                       <p className="text-sm font-medium">#{ch.name}</p>
                       {ch.category ? <Badge variant="outline">{ch.category}</Badge> : null}
                     </div>
-                    {ch.description ? <p className="truncate text-[13px] text-muted-foreground">{ch.description}</p> : null}
+                    {ch.description ? <p className="truncate text-[0.8125rem] text-muted-foreground">{ch.description}</p> : null}
                     <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
                       <Users className="h-3 w-3" />
                       {ch.memberCount ?? ch.channel_members?.length ?? 0} members
@@ -256,7 +256,7 @@ export function ChannelsManager({
                   </ConfirmAction>
                 </div>
                 {expanded === ch.id ? (
-                  <ul className="space-y-2 rounded-xl border border-border bg-muted/30 p-3 text-[13px]">
+                  <ul className="space-y-2 rounded-xl border border-border bg-muted/30 p-3 text-[0.8125rem]">
                     {loadingMembers === ch.id ? (
                       <li className="text-muted-foreground">Loading members…</li>
                     ) : (ch.channel_members || []).length ? (

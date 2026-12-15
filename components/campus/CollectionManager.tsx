@@ -224,7 +224,7 @@ export function CollectionManager({
           onChange={(e) => toggleSelected([job.id], e.target.checked)}
         />
         <span className="min-w-0 flex-1 space-y-1">
-          <span className="block text-[14px] font-medium leading-snug">{job.title}</span>
+          <span className="block text-[0.875rem] font-medium leading-snug">{job.title}</span>
           <span className="block text-[12px] text-muted-foreground">
             {[
               showCompany ? companyOf(job) : null,
@@ -287,13 +287,13 @@ export function CollectionManager({
                     {col.jobIds.map((id) => {
                       const job = jobById.get(id)
                       return (
-                        <li key={id} className="flex items-center justify-between gap-2 rounded-lg px-1 py-0.5 text-[13px]">
+                        <li key={id} className="flex items-center justify-between gap-2 rounded-lg px-1 py-0.5 text-[0.8125rem]">
                           <span className="min-w-0 truncate">
                             {job ? `${job.title} · ${companyOf(job)}` : "Listing no longer live"}
                           </span>
                           <button
                             type="button"
-                            className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-sj-lav-2 hover:text-foreground"
                             aria-label={`Remove from ${col.name}`}
                             onClick={() => void removeOne(col.id, id)}
                           >
@@ -304,7 +304,7 @@ export function CollectionManager({
                     })}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-[13px] text-muted-foreground">Empty — select roles below and add them here.</p>
+                  <p className="mt-2 text-[0.8125rem] text-muted-foreground">Empty — select roles below and add them here.</p>
                 )}
               </details>
             ))}
@@ -448,7 +448,7 @@ export function CollectionManager({
             </div>
           </>
         ) : (
-          <p className="text-[13px] text-muted-foreground">Create a collection above first.</p>
+          <p className="text-[0.8125rem] text-muted-foreground">Create a collection above first.</p>
         )}
       </div>
 
@@ -457,7 +457,7 @@ export function CollectionManager({
         <p className="text-sm text-muted-foreground">No live job matches these filters.</p>
       ) : view === "roles" ? (
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+          <label className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
             <input
               type="checkbox"
               className="size-4 accent-[var(--primary)]"

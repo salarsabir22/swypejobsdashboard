@@ -39,11 +39,11 @@ export function DashboardKpiCard({ icon: Icon, label, value, hint, trend, tone =
           </div>
           {trend && trend.some((n) => n > 0) ? <KpiSparkline values={trend} className={t.line} /> : null}
         </div>
-        <p className="mt-5 text-[14px] font-medium text-muted-foreground">{label}</p>
+        <p className="mt-5 text-[0.875rem] font-medium text-muted-foreground">{label}</p>
         <p className="mt-1 text-[2.6rem] font-semibold leading-none tabular-nums tracking-[-0.05em] text-foreground">
           {value}
         </p>
-        {hint ? <p className="mt-3 text-[13px] leading-snug text-muted-foreground">{hint}</p> : null}
+        {hint ? <p className="mt-3 text-[0.8125rem] leading-snug text-muted-foreground">{hint}</p> : null}
         {footer ? <div className="relative z-10 mt-4 border-t border-border/60 pt-3">{footer}</div> : null}
       </CardContent>
     </Card>

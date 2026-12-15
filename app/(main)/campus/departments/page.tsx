@@ -82,7 +82,7 @@ export default async function CampusDepartmentsPage({
             </TableBody>
           </Table>
         ) : (
-          <p className="text-[14px] text-muted-foreground">
+          <p className="text-[0.875rem] text-muted-foreground">
             No programme is flagged for {snapshot.period.label.toLowerCase()}. Activity and applications are spread across departments.
           </p>
         )}

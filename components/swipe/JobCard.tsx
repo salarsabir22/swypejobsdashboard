@@ -129,12 +129,12 @@ export function JobCard({
           ) : (
             <span className="block truncate font-semibold">{companyName}</span>
           )}
-          <span className="block truncate text-[13px] text-sj-muted">
+          <span className="block truncate text-[0.8125rem] text-sj-muted">
             {[company?.is_approved ? "Verified" : null, company?.industry, team].filter(Boolean).join(" · ") || "Employer"}
           </span>
         </span>
         {matchPct != null ? (
-          <span className="shrink-0 rounded-full bg-sj-green-bg px-2.5 py-1 text-[13px] font-semibold text-sj-green">
+          <span className="shrink-0 rounded-full bg-sj-green-bg px-2.5 py-1 text-[0.8125rem] font-semibold text-sj-green">
             {matchPct}% match
           </span>
         ) : null}
@@ -159,11 +159,11 @@ export function JobCard({
             <span className="rounded-full bg-sj-red-bg px-2.5 py-0.5 text-xs font-semibold text-sj-red">Closing soon</span>
           ) : null}
         </div>
-        <h2 className="font-display text-[20px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[24px]">{job.title}</h2>
+        <h2 className="font-display text-[1.25rem] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[1.5rem]">{job.title}</h2>
         <p className="mt-1.5 text-sm text-sj-muted">
           {typeLabel} · posted {formatRelativeTime(job.created_at)}
         </p>
-        {encouragement ? <p className="mt-1 text-[13px] font-semibold text-sj-violet-deep">{encouragement}</p> : null}
+        {encouragement ? <p className="mt-1 text-[0.8125rem] font-semibold text-sj-violet-deep">{encouragement}</p> : null}
       </div>
 
       <dl className="grid grid-cols-3 gap-2">

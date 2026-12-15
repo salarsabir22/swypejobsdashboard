@@ -23,7 +23,7 @@ export default async function CampusTrendsPage({
     >
       <DashboardPanel title="This year’s seniors — projected placement">
         <p className="text-[2.4rem] font-semibold tabular-nums tracking-[-0.04em]">{fmtSourced(snapshot.kpis.placementRate, "pct")}</p>
-        <p className="mt-2 max-w-xl text-[14px] text-muted-foreground">
+        <p className="mt-2 max-w-xl text-[0.875rem] text-muted-foreground">
           Forecast is the current employed + grad-school rate for the visible class ({seniors?.label || "current cohort"}).
           A proper projection needs two prior first-destination files; we will not invent a confidence interval without them.
         </p>
@@ -33,7 +33,7 @@ export default async function CampusTrendsPage({
         <BreakdownList title="Cohort sizes by class year" rows={snapshot.engagement.byYear} />
       </div>
       <DashboardPanel title="Peer institution benchmarks">
-        <p className="text-[14px] text-muted-foreground">
+        <p className="text-[0.875rem] text-muted-foreground">
           Anonymized peer placement and engagement bands appear once three or more campuses contribute survey files.
           Until then this tile stays empty on purpose.
         </p>
@@ -50,7 +50,7 @@ export default async function CampusTrendsPage({
       </div>
       <DashboardPanel title="Year-over-year placement">
         {snapshot.outcomes.cohorts.length ? (
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {snapshot.outcomes.cohorts.map((row) => (
               <li key={row.year}>
                 Class of {row.year}: {row.n ? Math.round((row.placed / row.n) * 100) : 0}% placed or in school ({row.placed}/{row.n})
@@ -58,7 +58,7 @@ export default async function CampusTrendsPage({
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">
+          <p className="text-[0.875rem] text-muted-foreground">
             Year-over-year placement needs first-destination rows with a cohort year. This year’s live rate is{" "}
             {projected == null ? "not available yet" : `${projected}%`}.
           </p>

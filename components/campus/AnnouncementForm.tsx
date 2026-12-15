@@ -167,7 +167,7 @@ export function AnnouncementForm({ university }: { university: string }) {
             disabled={!publishOn}
           />
         </div>
-        <p id="announcement-publishOn-hint" className={errors.publishOn ? "text-sm text-destructive" : "text-[13px] text-muted-foreground"}>
+        <p id="announcement-publishOn-hint" className={errors.publishOn ? "text-sm text-destructive" : "text-[0.8125rem] text-muted-foreground"}>
           {errors.publishOn || "Pakistan time. Students see it, and get notified, from then. Leave blank to publish now."}
         </p>
       </div>
@@ -182,13 +182,13 @@ export function AnnouncementForm({ university }: { university: string }) {
           aria-invalid={Boolean(errors.expiresOn) || undefined}
           aria-describedby="announcement-expiresOn-hint"
         />
-        <p id="announcement-expiresOn-hint" className={errors.expiresOn ? "text-sm text-destructive" : "text-[13px] text-muted-foreground"}>
+        <p id="announcement-expiresOn-hint" className={errors.expiresOn ? "text-sm text-destructive" : "text-[0.8125rem] text-muted-foreground"}>
           {errors.expiresOn || "Use for time-bound notices like maintenance windows or deadlines."}
         </p>
       </div>
       <div className="space-y-2">
         <Label>Audience</Label>
-        <p className="text-[13px] text-muted-foreground">Select one or more groups. Students + alumni won’t notify employers.</p>
+        <p className="text-[0.8125rem] text-muted-foreground">Select one or more groups. Students + alumni won’t notify employers.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="flex items-start gap-3 rounded-2xl border border-border bg-secondary/40 p-3 text-sm">
             <input
@@ -199,7 +199,7 @@ export function AnnouncementForm({ university }: { university: string }) {
             />
             <span>
               <span className="font-medium">Everyone</span>
-              <span className="block text-[13px] text-muted-foreground">Students, alumni, and employers</span>
+              <span className="block text-[0.8125rem] text-muted-foreground">Students, alumni, and employers</span>
             </span>
           </label>
           {ANNOUNCEMENT_AUDIENCE_OPTIONS.map((option) => (
@@ -215,7 +215,7 @@ export function AnnouncementForm({ university }: { university: string }) {
               />
               <span>
                 <span className="font-medium">{option.label}</span>
-                <span className="block text-[13px] text-muted-foreground">{option.hint}</span>
+                <span className="block text-[0.8125rem] text-muted-foreground">{option.hint}</span>
               </span>
             </label>
           ))}

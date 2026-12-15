@@ -88,7 +88,7 @@ export function ReportExportPanel() {
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label htmlFor="report-format" className="text-[13px]">
+          <Label htmlFor="report-format" className="text-[0.8125rem]">
             Format
           </Label>
           <Select value={format} onValueChange={(v) => setFormat(v as ExportFormat)}>
@@ -103,7 +103,7 @@ export function ReportExportPanel() {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="report-period" className="text-[13px]">
+          <Label htmlFor="report-period" className="text-[0.8125rem]">
             Period
           </Label>
           <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
@@ -122,20 +122,20 @@ export function ReportExportPanel() {
         {period === "custom" ? (
           <>
             <div className="space-y-1.5">
-              <Label htmlFor="report-from" className="text-[13px]">
+              <Label htmlFor="report-from" className="text-[0.8125rem]">
                 From
               </Label>
               <DatePicker id="report-from" className="h-10 rounded-xl" value={from} onChange={setFrom} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="report-to" className="text-[13px]">
+              <Label htmlFor="report-to" className="text-[0.8125rem]">
                 To
               </Label>
               <DatePicker id="report-to" className="h-10 rounded-xl" value={to} min={from || undefined} onChange={setTo} />
             </div>
           </>
         ) : (
-          <p className="self-end pb-2 text-[13px] text-muted-foreground">
+          <p className="self-end pb-2 text-[0.8125rem] text-muted-foreground">
             {range.from && range.to ? `${range.from} → ${range.to}` : "No date filter."} Rows are filtered by creation date.
           </p>
         )}

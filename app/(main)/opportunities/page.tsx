@@ -80,7 +80,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
               aria-current={active ? "page" : undefined}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-sm font-medium",
-                active ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary"
+                active ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-sj-lav-2"
               )}
             >
               {label}

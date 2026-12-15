@@ -245,7 +245,7 @@ export default function SignupPage() {
           Back
         </Button>
         <div className="mb-6">
-          <h1 className="font-display text-[34px] font-bold leading-[1.05] tracking-[-0.035em]">Check your inbox</h1>
+          <h1 className="font-display text-[2.125rem] font-bold leading-[1.05] tracking-[-0.035em]">Check your inbox</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             We sent a confirmation link to <span className="font-medium text-foreground">{email}</span>
           </p>
@@ -275,7 +275,7 @@ export default function SignupPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="font-display text-[34px] font-bold leading-[1.05] tracking-[-0.035em]">Create your account</h1>
+        <h1 className="font-display text-[2.125rem] font-bold leading-[1.05] tracking-[-0.035em]">Create your account</h1>
         <p className="mt-3 text-base text-sj-muted">
           Already have one?{" "}
           <Link href="/login" className="font-semibold text-sj-ink underline underline-offset-2">
@@ -306,7 +306,7 @@ export default function SignupPage() {
                   )}
                 >
                   <span className="text-base font-bold">{option.label}</span>
-                  <span className="text-[13px] text-sj-muted">{option.description}</span>
+                  <span className="text-[0.8125rem] text-sj-muted">{option.description}</span>
                 </button>
               )
             })}
@@ -356,7 +356,7 @@ export default function SignupPage() {
 
         <div className="relative mb-4 flex items-center gap-3">
           <Separator className="flex-1" />
-          <span className="text-[13px] text-sj-muted">or use email</span>
+          <span className="text-[0.8125rem] text-sj-muted">or use email</span>
           <Separator className="flex-1" />
         </div>
 
@@ -483,7 +483,7 @@ export default function SignupPage() {
           </Button>
         </form>
 
-        <p className="mt-4 text-[13px] text-sj-muted">
+        <p className="mt-4 text-[0.8125rem] text-sj-muted">
           By signing up you agree to our{" "}
           <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
             Terms

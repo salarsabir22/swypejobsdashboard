@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
           <Button
             type="button"
             variant="outline"
-            className="mb-4 h-11 w-full border border-[#0E0E10]/30 bg-white font-semibold hover:bg-secondary"
+            className="mb-4 h-11 w-full border border-[#0E0E10]/30 bg-white font-semibold hover:bg-sj-lav-2"
             onClick={() => sendReset(true)}
             disabled={resent}
             loading={resending}

@@ -203,7 +203,7 @@ export function EmployerDirectory({
                         href={row.linkedinUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex size-8 items-center justify-center rounded-full text-[#0A66C2] hover:bg-secondary"
+                        className="inline-flex size-8 items-center justify-center rounded-full text-[#0A66C2] hover:bg-sj-lav-2"
                         title="Open LinkedIn"
                         aria-label={`${row.name} on LinkedIn`}
                       >

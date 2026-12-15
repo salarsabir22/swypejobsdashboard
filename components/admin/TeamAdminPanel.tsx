@@ -164,7 +164,7 @@ export function AuditLogFilter({
         </Select>
       </div>
       {filtered.length ? (
-        <ul className="max-h-80 space-y-2 overflow-auto text-[13px]">
+        <ul className="max-h-80 space-y-2 overflow-auto text-[0.8125rem]">
           {filtered.map((row) => (
             <li key={row.id}>
               {row.created_at}: {row.action} {row.entity} {row.entity_id}
@@ -172,7 +172,7 @@ export function AuditLogFilter({
           ))}
         </ul>
       ) : (
-        <p className="text-[14px] text-muted-foreground">No audit rows match.</p>
+        <p className="text-[0.875rem] text-muted-foreground">No audit rows match.</p>
       )}
     </div>
   )

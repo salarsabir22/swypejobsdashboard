@@ -75,16 +75,16 @@ export function CampusGroupsList({
                   <div>
                     <p>{group.name}</p>
                     {group.description ? (
-                      <p className="mt-0.5 text-[13px] text-muted-foreground">{group.description}</p>
+                      <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{group.description}</p>
                     ) : null}
                   </div>
                 </div>
               </TableCell>
               <TableCell className="tabular-nums">{group.memberCount.toLocaleString()}</TableCell>
-              <TableCell className="max-w-[18rem] text-[13px] text-muted-foreground">
+              <TableCell className="max-w-[18rem] text-[0.8125rem] text-muted-foreground">
                 {group.summary.length ? group.summary.join(" · ") : group.mode === "selection" ? "Manual selection" : "Entire directory"}
               </TableCell>
-              <TableCell className="whitespace-nowrap text-[13px] text-muted-foreground">
+              <TableCell className="whitespace-nowrap text-[0.8125rem] text-muted-foreground">
                 {new Date(group.createdAt).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE,
                   year: "numeric",
                   month: "short",

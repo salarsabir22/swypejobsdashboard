@@ -20,7 +20,7 @@ export function DashboardFeedRow({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-secondary/70"
+      className="group flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-sj-lav-2"
     >
       <Avatar className="h-11 w-11 shrink-0 ring-2 ring-white">
         <AvatarImage src={image || undefined} alt="" />
@@ -28,7 +28,7 @@ export function DashboardFeedRow({
       </Avatar>
       <div className="min-w-0 flex-1">
         <p className="truncate font-heading text-sm font-semibold tracking-[-0.01em] text-foreground">{title}</p>
-        {subtitle ? <p className="truncate text-[13px] text-muted-foreground">{subtitle}</p> : null}
+        {subtitle ? <p className="truncate text-[0.8125rem] text-muted-foreground">{subtitle}</p> : null}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         {meta ? <p className="text-[12px] text-muted-foreground">{meta}</p> : null}

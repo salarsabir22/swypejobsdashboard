@@ -16,12 +16,12 @@ export function BreakdownList({
   return (
     <DashboardPanel title={title} description={description}>
       {rows.length === 0 ? (
-        <p className="text-[14px] text-muted-foreground">{empty}</p>
+        <p className="text-[0.875rem] text-muted-foreground">{empty}</p>
       ) : (
         <ul className="space-y-3">
           {rows.slice(0, 12).map((row) => (
             <li key={row.label}>
-              <div className="mb-1 flex items-center justify-between gap-3 text-[13px]">
+              <div className="mb-1 flex items-center justify-between gap-3 text-[0.8125rem]">
                 <span className="truncate">{row.label}</span>
                 <span className="tabular-nums text-muted-foreground">{row.value}</span>
               </div>

@@ -100,7 +100,7 @@ export default async function AdminJobsPage({
           hrefFor={(value) => hrefFor(1, value)}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             {total} listing{total === 1 ? "" : "s"}
           </p>
           {status === "off" ? (
@@ -116,7 +116,7 @@ export default async function AdminJobsPage({
       <div className="space-y-4">
         {jobs.length === 0 ? (
           <DashboardPanel title="No jobs on this page">
-            <p className="text-[14px] text-muted-foreground">Try another filter or page.</p>
+            <p className="text-[0.875rem] text-muted-foreground">Try another filter or page.</p>
           </DashboardPanel>
         ) : (
           jobs.map((job) => {
@@ -147,7 +147,7 @@ export default async function AdminJobsPage({
                   <Badge variant="outline">{job.job_type}</Badge>
                   <Badge variant="outline">{job.location || "No location"}</Badge>
                 </div>
-                <p className="mb-3 line-clamp-3 text-[13px] text-muted-foreground">{job.description || "No description"}</p>
+                <p className="mb-3 line-clamp-3 text-[0.8125rem] text-muted-foreground">{job.description || "No description"}</p>
                 <JobModerationPanel jobId={job.id} flags={flags} isActive={Boolean(job.is_active)} />
               </DashboardPanel>
             )

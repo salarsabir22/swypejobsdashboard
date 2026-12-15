@@ -135,7 +135,7 @@ export function InterviewInviteDialog({
           </Button>
         </div>
         {mode === "default" ? (
-          <p className="rounded-2xl bg-secondary/70 p-4 text-[14px] leading-relaxed text-foreground">{preset}</p>
+          <p className="rounded-2xl bg-secondary/70 p-4 text-[0.875rem] leading-relaxed text-foreground">{preset}</p>
         ) : (
           <div className="space-y-1.5">
             <Label htmlFor="invite-custom">Your message</Label>
@@ -149,7 +149,7 @@ export function InterviewInviteDialog({
           </div>
         )}
         {!calendlyUrl ? (
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             Add a Calendly link on your profile to include a booking URL in the default message.
           </p>
         ) : null}

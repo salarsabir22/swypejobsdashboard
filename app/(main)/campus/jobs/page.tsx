@@ -160,7 +160,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
                       <p className="text-sm font-medium">
                         {r.role_title} · {r.company}
                       </p>
-                      <p className="text-[13px] text-muted-foreground">
+                      <p className="text-[0.8125rem] text-muted-foreground">
                         From {referrerNames.get(r.alumni_id) || "an alumnus"} · {formatPkDate(r.created_at)}
                         {r.link ? (
                           <>
@@ -171,7 +171,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
                           </>
                         ) : null}
                       </p>
-                      {r.note ? <p className="text-[13px] text-muted-foreground">{r.note}</p> : null}
+                      {r.note ? <p className="text-[0.8125rem] text-muted-foreground">{r.note}</p> : null}
                     </div>
                     <ReferralStatusSelect id={r.id} status={r.status} disabled={!canMutate} />
                   </li>

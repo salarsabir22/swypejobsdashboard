@@ -40,10 +40,10 @@ export function AdminNavDropdowns({ modules = ["all"] }: { modules?: string[] })
                 type="button"
                 variant="ghost"
                 className={cn(
-                  "h-8 gap-1 rounded-full px-3 text-[13px] font-medium",
+                  "h-8 gap-1 rounded-full px-3 text-[0.8125rem] font-medium",
                   active
                     ? "bg-secondary font-semibold text-primary"
-                    : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+                    : "text-muted-foreground hover:bg-sj-lav-2 hover:text-foreground",
                 )}
               >
                 {group.label}
@@ -99,7 +99,7 @@ export function AdminNavMobileLinks({
       <Link
         href="/campus"
         onClick={onNavigate}
-        className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground/80 hover:bg-secondary/70"
+        className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground/80 hover:bg-sj-lav-2"
       >
         Campus
       </Link>

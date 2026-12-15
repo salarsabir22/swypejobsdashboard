@@ -12,7 +12,7 @@ export function AttentionStudentList({
   empty?: string
 }) {
   if (!students.length) {
-    return <p className="text-[14px] text-muted-foreground">{empty}</p>
+    return <p className="text-[0.875rem] text-muted-foreground">{empty}</p>
   }
 
   return (

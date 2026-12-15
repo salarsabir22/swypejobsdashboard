@@ -52,7 +52,7 @@ export function EmailPreferencesCard({
       <CardContent className="space-y-4 p-5">
         <div>
           <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Email updates</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
             Choose whether SwypeJobs emails you about hiring activity.
           </p>
         </div>
@@ -60,7 +60,7 @@ export function EmailPreferencesCard({
         <label
           className={cn(
             "flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-3.5 transition-colors",
-            "hover:bg-muted/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+            "hover:bg-sj-lav-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
             enabled && "border-primary/30 bg-secondary/50"
           )}
         >
@@ -76,7 +76,7 @@ export function EmailPreferencesCard({
 
           <span className="min-w-0 flex-1 space-y-1">
             <span className="block text-sm font-medium leading-snug text-foreground">{what}</span>
-            <span className="block text-[13px] leading-snug text-muted-foreground">
+            <span className="block text-[0.8125rem] leading-snug text-muted-foreground">
               In-app notifications stay on either way. Security emails (password resets) are always sent.
             </span>
           </span>

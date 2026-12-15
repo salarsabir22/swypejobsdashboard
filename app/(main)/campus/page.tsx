@@ -235,7 +235,7 @@ export default async function CampusHomePage({
           <h2 id="needs-today" className="font-display text-xl font-bold tracking-[-0.02em]">
             Needs you today
           </h2>
-          <span className="text-[13px] text-sj-muted">{needs.length ? `${needs.length} to look at` : "All clear"}</span>
+          <span className="text-[0.8125rem] text-sj-muted">{needs.length ? `${needs.length} to look at` : "All clear"}</span>
         </div>
         {needs.length ? (
           <ul className="mt-3 divide-y divide-sj-line">
@@ -311,7 +311,7 @@ export default async function CampusHomePage({
                 <li key={row.title}>
                   <Link
                     href={href(row.href)}
-                    className="flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1.5 text-sm text-[#0E0E10] hover:bg-sj-stone"
+                    className="flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1.5 text-sm text-[#0E0E10] hover:bg-sj-lav-2"
                   >
                     <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", ICON)}>
                       <row.icon className="h-3.5 w-3.5" aria-hidden />
@@ -320,7 +320,7 @@ export default async function CampusHomePage({
                       <span className="block truncate font-medium">{row.title}</span>
                       <span className="block truncate text-[12px] text-sj-muted">{row.hint}</span>
                     </span>
-                    <span className="rounded-full bg-sj-stone px-2.5 py-1 text-[13px] font-semibold tabular-nums">
+                    <span className="rounded-full bg-sj-stone px-2.5 py-1 text-[0.8125rem] font-semibold tabular-nums">
                       {row.count}
                     </span>
                   </Link>
@@ -351,7 +351,7 @@ export default async function CampusHomePage({
                 <li key={item.href}>
                   <Link
                     href={href(item.href)}
-                    className="flex min-h-11 items-center gap-3 rounded-2xl px-2 text-sm font-medium text-[#0E0E10] hover:bg-sj-stone"
+                    className="flex min-h-11 items-center gap-3 rounded-2xl px-2 text-sm font-medium text-[#0E0E10] hover:bg-sj-lav-2"
                   >
                     <span className={cn("grid size-7 place-items-center rounded-full", ICON)}>
                       <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
@@ -380,7 +380,7 @@ export default async function CampusHomePage({
                     <item.icon className="h-4 w-4" aria-hidden />
                   </span>
                   <p className="mt-3 text-xl font-semibold tabular-nums text-[#0E0E10]">{item.value}</p>
-                  <p className="mt-1 text-[13px] leading-snug text-sj-muted">{item.copy}</p>
+                  <p className="mt-1 text-[0.8125rem] leading-snug text-sj-muted">{item.copy}</p>
                   <p className="mt-2 text-[12px] font-semibold text-sj-violet-deep opacity-0 transition-opacity group-hover:opacity-100">
                     Open list →
                   </p>

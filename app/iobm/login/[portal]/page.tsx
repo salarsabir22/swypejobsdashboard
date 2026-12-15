@@ -23,12 +23,12 @@ export default async function IobmPortalLoginPage({
   return (
     <div className="w-full max-w-[400px] rounded-2xl border border-[#111111]/10 bg-white px-7 py-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
       <CoBrand size={32} priority className="justify-center" />
-      <h1 className="mt-5 text-[20px] font-normal leading-8 tracking-[-0.02em] text-[#111111]">Sign in</h1>
-      <p className="mt-1 text-[14px] leading-5 text-[#5C6370]">{copy.kicker}</p>
-      <p className="mt-3 text-[13px] leading-5 text-[#5C6370]">{copy.body}</p>
+      <h1 className="mt-5 text-[1.25rem] font-normal leading-8 tracking-[-0.02em] text-[#111111]">Sign in</h1>
+      <p className="mt-1 text-[0.875rem] leading-5 text-[#5C6370]">{copy.kicker}</p>
+      <p className="mt-3 text-[0.8125rem] leading-5 text-[#5C6370]">{copy.body}</p>
 
       {query.error ? (
-        <p className="mt-4 rounded-lg border border-[#C41E3A]/30 bg-[#C41E3A]/[0.06] px-3 py-2 text-left text-[13px] text-[#111111]">
+        <p className="mt-4 rounded-lg border border-[#C41E3A]/30 bg-[#C41E3A]/[0.06] px-3 py-2 text-left text-[0.8125rem] text-[#111111]">
           {query.error}
         </p>
       ) : null}
@@ -70,7 +70,7 @@ export default async function IobmPortalLoginPage({
       <p className="mt-5">
         <Link
           href="/iobm"
-          className="inline-flex min-h-10 items-center gap-1 text-[13px] font-medium text-[#C41E3A] underline-offset-4 hover:underline"
+          className="inline-flex min-h-10 items-center gap-1 text-[0.8125rem] font-medium text-[#C41E3A] underline-offset-4 hover:underline"
         >
           <ArrowLeft className="size-3.5" aria-hidden />
           All IoBM logins

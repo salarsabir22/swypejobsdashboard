@@ -47,11 +47,11 @@ export function CampusSidebar({
                 onClick={onNavigate}
                 aria-current={active && !item.children?.length ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 flex-1 items-center gap-3 rounded-xl px-3 text-[14px] font-medium tracking-[-0.01em] transition-colors",
+                  "flex min-h-11 flex-1 items-center gap-3 rounded-xl px-3 text-[0.875rem] font-medium tracking-[-0.01em] transition-colors",
                   collapsed && "justify-center px-0",
                   active
                     ? "bg-secondary font-semibold text-primary"
-                    : "text-foreground/80 hover:bg-secondary/70 hover:text-foreground"
+                    : "text-foreground/80 hover:bg-sj-lav-2 hover:text-foreground"
                 )}
               >
                 {Icon ? <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} /> : null}
@@ -60,7 +60,7 @@ export function CampusSidebar({
               {!collapsed && item.children?.length ? (
                 <button
                   type="button"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-sj-lav-2 hover:text-foreground"
                   aria-expanded={expanded}
                   aria-label={`${expanded ? "Collapse" : "Expand"} ${item.label}`}
                   onClick={() => setOpen((prev) => ({ ...prev, [item.href]: !expanded }))}
@@ -80,10 +80,10 @@ export function CampusSidebar({
                         onClick={onNavigate}
                         aria-current={childActive ? "page" : undefined}
                         className={cn(
-                          "flex min-h-11 items-center rounded-xl px-3 text-[13px] font-medium",
+                          "flex min-h-11 items-center rounded-xl px-3 text-[0.8125rem] font-medium",
                           childActive
                             ? "bg-secondary font-semibold text-primary"
-                            : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                            : "text-muted-foreground hover:bg-sj-lav-2 hover:text-foreground"
                         )}
                       >
                         {child.label}

@@ -51,7 +51,7 @@ export default async function AdminHomePage() {
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">No pending employer, job, or safety queues.</p>
+          <p className="text-[0.875rem] text-muted-foreground">No pending employer, job, or safety queues.</p>
         )}
       </DashboardPanel>
 
@@ -132,7 +132,7 @@ export default async function AdminHomePage() {
         <BreakdownList title="Universities" rows={snap.traffic.universities} />
         <BreakdownList title="Job geos" rows={snap.traffic.geos} />
         <DashboardPanel title="Retention cohorts">
-          <dl className="grid grid-cols-3 gap-3 text-[14px]">
+          <dl className="grid grid-cols-3 gap-3 text-[0.875rem]">
             <div>
               <dt className="text-muted-foreground">D1</dt>
               <dd className="text-[1.6rem] font-semibold tabular-nums">{fmtPct(snap.traffic.retention.d1)}</dd>
@@ -146,7 +146,7 @@ export default async function AdminHomePage() {
               <dd className="text-[1.6rem] font-semibold tabular-nums">{fmtPct(snap.traffic.retention.d30)}</dd>
             </div>
           </dl>
-          <p className="mt-3 text-[13px] text-muted-foreground">
+          <p className="mt-3 text-[0.8125rem] text-muted-foreground">
             Returned to swipe N days after signup. Traffic source / device need client event logging.
           </p>
         </DashboardPanel>

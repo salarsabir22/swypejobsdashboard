@@ -125,7 +125,7 @@ export function UnifiedCalendar({
                   })
                 }
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] transition-colors",
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.8125rem] transition-colors",
                   on ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -161,7 +161,7 @@ export function UnifiedCalendar({
                   className={cn(
                     "flex min-h-[5.5rem] flex-col gap-1 border-b border-r border-border p-1.5 text-left align-top transition-colors [&:nth-child(7n)]:border-r-0",
                     inMonth ? "bg-background" : "bg-secondary/20 text-muted-foreground",
-                    isSelected ? "ring-2 ring-inset ring-foreground" : "hover:bg-muted/40"
+                    isSelected ? "ring-2 ring-inset ring-foreground" : "hover:bg-sj-lav-2"
                   )}
                 >
                   <span
@@ -233,7 +233,7 @@ function AgendaList({ items, showDate = false }: { items: CalendarItem[]; showDa
         return (
           <li key={item.id}>
             {item.href ? (
-              <Link href={item.href} className="-mx-2 flex gap-2.5 rounded-xl px-2 py-1.5 hover:bg-muted/50">
+              <Link href={item.href} className="-mx-2 flex gap-2.5 rounded-xl px-2 py-1.5 hover:bg-sj-lav-2">
                 {body}
               </Link>
             ) : (

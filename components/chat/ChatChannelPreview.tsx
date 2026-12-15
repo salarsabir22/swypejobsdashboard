@@ -36,7 +36,7 @@ export function ChatChannelPreview({
       onClick={onSelect}
       className={cn(
         "mx-2 mb-1 flex w-[calc(100%-1rem)] min-w-0 max-w-full items-center justify-start gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-left",
-        active ? "bg-primary/12 ring-1 ring-primary/25" : "hover:bg-muted/70"
+        active ? "bg-primary/12 ring-1 ring-primary/25" : "hover:bg-sj-lav-2"
       )}
     >
       <ChatUserAvatar name={name} image={conversation.peer.avatar_url} size="md" />
@@ -44,7 +44,7 @@ export function ChatChannelPreview({
         <div className="flex min-w-0 items-baseline gap-2">
           <p
             className={cn(
-              "min-w-0 flex-1 truncate font-heading text-[14px] tracking-tight text-foreground",
+              "min-w-0 flex-1 truncate font-heading text-[0.875rem] tracking-tight text-foreground",
               hasUnread ? "font-semibold" : "font-medium"
             )}
           >
@@ -61,7 +61,7 @@ export function ChatChannelPreview({
         ) : null}
         <p
           className={cn(
-            "mt-0.5 truncate font-body text-[13px]",
+            "mt-0.5 truncate font-body text-[0.8125rem]",
             hasUnread ? "text-foreground" : "text-muted-foreground"
           )}
         >

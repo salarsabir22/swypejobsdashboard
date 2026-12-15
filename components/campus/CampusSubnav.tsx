@@ -39,8 +39,8 @@ export function CampusSubnav({ staffRole, grants }: { staffRole?: string | null;
             className={cn(
               "shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors",
               active
-                ? "bg-sj-ink font-semibold text-white"
-                : "border border-sj-line bg-white font-medium text-sj-ink-2 hover:border-sj-line-2 hover:text-sj-ink"
+                ? "bg-sj-lav font-semibold text-sj-violet-deep ring-1 ring-inset ring-sj-lav-line"
+                : "border border-sj-line bg-white font-medium text-sj-ink-2 hover:border-sj-lav-line hover:bg-sj-lav-2 hover:text-sj-violet-deep"
             )}
           >
             {link.label}

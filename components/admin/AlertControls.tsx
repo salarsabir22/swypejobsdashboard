@@ -58,7 +58,7 @@ export function AlertMuteBar({ alerts }: { alerts: string[] }) {
   }
 
   if (!alerts.length && !muted) {
-    return <p className="text-[14px] text-muted-foreground">No active alerts on this snapshot.</p>
+    return <p className="text-[0.875rem] text-muted-foreground">No active alerts on this snapshot.</p>
   }
 
   if (muted) {
@@ -70,7 +70,7 @@ export function AlertMuteBar({ alerts }: { alerts: string[] }) {
             Unmute
           </Button>
         </div>
-        <p className="text-[13px] text-muted-foreground">{alerts.length} alert(s) hidden for this browser.</p>
+        <p className="text-[0.8125rem] text-muted-foreground">{alerts.length} alert(s) hidden for this browser.</p>
       </div>
     )
   }
@@ -78,7 +78,7 @@ export function AlertMuteBar({ alerts }: { alerts: string[] }) {
   if (!visible.length) {
     return (
       <div className="space-y-2">
-        <p className="text-[14px] text-muted-foreground">All current alerts acknowledged for 24h.</p>
+        <p className="text-[0.875rem] text-muted-foreground">All current alerts acknowledged for 24h.</p>
         <Button
           type="button"
           size="sm"
@@ -99,7 +99,7 @@ export function AlertMuteBar({ alerts }: { alerts: string[] }) {
     <div className="space-y-3">
       <ul className="space-y-2">
         {visible.map((a) => (
-          <li key={a} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-[14px]">
+          <li key={a} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-[0.875rem]">
             <span>{a}</span>
             <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => ackOne(a)}>
               Acknowledge 24h
@@ -185,11 +185,11 @@ export function RuleToggle({
   }
 
   return (
-    <li className="space-y-2 rounded-xl border border-border px-3 py-2 text-[14px]">
+    <li className="space-y-2 rounded-xl border border-border px-3 py-2 text-[0.875rem]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-medium">{nameVal}</p>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             {triggerVal} → {actionVal}
           </p>
         </div>

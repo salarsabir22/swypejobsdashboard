@@ -88,7 +88,7 @@ export default async function CampusReportsPage({
             tone={TONES[card.id]}
             footer={
               <div className="space-y-3">
-                <p className="text-[13px] text-muted-foreground">{card.hint}</p>
+                <p className="text-[0.8125rem] text-muted-foreground">{card.hint}</p>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Button asChild size="sm" variant="ghost" className="h-8 rounded-full px-3 text-[12px]">
                     <Link prefetch={false} href={campusQueryHref(card.href, snapshot)}>Open report</Link>
@@ -102,13 +102,13 @@ export default async function CampusReportsPage({
       </div>
 
       <DashboardPanel title="First-destination export (HEC reporting)">
-        <p className="mb-4 text-[14px] text-muted-foreground">
+        <p className="mb-4 text-[0.875rem] text-muted-foreground">
           Standard checkpoints: graduation, 3 / 6 / 12 months. Statuses: employed, continuing education, still seeking, not seeking.
         </p>
         <ExportCsvButton filename="nace-first-destination.csv" rows={nace} />
       </DashboardPanel>
       <DashboardPanel title={`HEC placement and NBEAC outcomes · class of ${year}`}>
-        <p className="mb-4 text-[14px] text-muted-foreground">
+        <p className="mb-4 text-[0.875rem] text-muted-foreground">
           Cohort is everyone with graduation year {year}
           {snapshot.access.university ? ` at ${snapshot.access.university}` : ""}. Placement rates use the alumni career survey and are
           labeled self-reported. Excel includes every respondent; the PDF is the summary.
@@ -142,9 +142,9 @@ export default async function CampusReportsPage({
       </DashboardPanel>
       <div className="grid gap-4 lg:grid-cols-2">
         <DashboardPanel title="Saved views">
-          <p className="mb-3 text-[14px] text-muted-foreground">Directors, advisors, and deans keep their own views.</p>
+          <p className="mb-3 text-[0.875rem] text-muted-foreground">Directors, advisors, and deans keep their own views.</p>
           {(views || []).length ? (
-            <ul className="mb-3 space-y-1 text-[14px]">
+            <ul className="mb-3 space-y-1 text-[0.875rem]">
               {views!.map((view) => (
                 <li key={`${view.name}-${view.path}`}>
                   <Link href={view.path} className="text-primary hover:underline">
@@ -159,7 +159,7 @@ export default async function CampusReportsPage({
         </DashboardPanel>
         <DashboardPanel title="Audit log">
           {(audits || []).length ? (
-            <ul className="space-y-1 text-[14px]">
+            <ul className="space-y-1 text-[0.875rem]">
               {audits!.map((row, i) => (
                 <li key={`${row.created_at}-${i}`}>
                   {row.action} · {row.entity || "record"} · {formatPkDateTime(row.created_at)}
@@ -167,7 +167,7 @@ export default async function CampusReportsPage({
               ))}
             </ul>
           ) : (
-            <p className="text-[14px] text-muted-foreground">Equity views and staff actions show up here once the audit table is live.</p>
+            <p className="text-[0.875rem] text-muted-foreground">Equity views and staff actions show up here once the audit table is live.</p>
           )}
         </DashboardPanel>
       </div>

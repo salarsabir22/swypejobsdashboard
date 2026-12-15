@@ -54,7 +54,7 @@ export function AcademicHistoryEditor({ userId, initial }: { userId: string; ini
         <div key={row.id} className="space-y-3 rounded-2xl border border-border p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-medium">Degree {index + 1}</p>
-            <label className="flex items-center gap-2 text-[13px]">
+            <label className="flex items-center gap-2 text-[0.8125rem]">
               <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={row.current} onChange={(e) => update(row.id, { current: e.target.checked })} />
               Current / most recent
             </label>

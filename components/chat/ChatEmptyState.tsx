@@ -30,7 +30,7 @@ export function ChatEmptyConversation({ onPick }: { onPick: (text: string) => vo
             type="button"
             variant="outline"
             onClick={() => onPick(line)}
-            className="h-auto max-w-full whitespace-normal rounded-full px-3.5 py-2 text-left text-[13px] leading-snug"
+            className="h-auto max-w-full whitespace-normal rounded-full px-3.5 py-2 text-left text-[0.8125rem] leading-snug"
           >
             {line}
           </Button>

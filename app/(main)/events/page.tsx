@@ -84,7 +84,7 @@ export default async function EventsPage() {
                     "Date to be announced"}
                 </p>
                 {meta.registration.capacity !== null || meta.registration.closesAt ? (
-                  <p className="text-[13px] text-muted-foreground">{registration.label}</p>
+                  <p className="text-[0.8125rem] text-muted-foreground">{registration.label}</p>
                 ) : null}
                 <AttachmentList attachments={meta.attachments} className="pt-1" />
                 {going.has(row.id) ? (

@@ -41,7 +41,7 @@ export function AdvisingCalendarConnect() {
           <p className="text-sm font-medium">
             {status?.connected ? `Connected as ${status.email || "your Google account"}` : "Google Calendar not connected"}
           </p>
-          <p className="max-w-xl text-[13px] text-muted-foreground">
+          <p className="max-w-xl text-[0.8125rem] text-muted-foreground">
             {status?.connected
               ? "Students booking advising only see times you’re free (Mon–Fri, 9am–5pm). Confirmed sessions are added to your calendar with a Meet link and the student is invited."
               : status && !status.configured

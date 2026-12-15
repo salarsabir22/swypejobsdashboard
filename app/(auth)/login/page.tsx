@@ -137,7 +137,7 @@ export default function LoginPage() {
 
   return (
     <div>
-      <h1 className="font-display text-[34px] font-bold leading-[1.05] tracking-[-0.035em]">Welcome back</h1>
+      <h1 className="font-display text-[2.125rem] font-bold leading-[1.05] tracking-[-0.035em]">Welcome back</h1>
       <p className="mt-3 text-base text-sj-muted">
         New here?{" "}
         <Link href="/signup" className="font-semibold text-sj-ink underline underline-offset-2">
@@ -172,7 +172,7 @@ export default function LoginPage() {
 
       <div className="relative my-6 flex items-center gap-3">
         <Separator className="flex-1" />
-        <span className="text-[13px] text-sj-muted">or use email</span>
+        <span className="text-[0.8125rem] text-sj-muted">or use email</span>
         <Separator className="flex-1" />
       </div>
 
@@ -196,7 +196,7 @@ export default function LoginPage() {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="login-password" className="text-sm font-semibold">Password</Label>
-            <Link href="/forgot-password" className="text-[13px] font-medium text-sj-muted underline underline-offset-2 hover:text-sj-ink">
+            <Link href="/forgot-password" className="text-[0.8125rem] font-medium text-sj-muted underline underline-offset-2 hover:text-sj-ink">
               Forgot password?
             </Link>
           </div>

@@ -93,7 +93,7 @@ export function CareerHistoryEditor({ userId, initial }: { userId: string; initi
           {history.projects.map((p, index) => (
             <div key={p.id} className="space-y-3 rounded-2xl border border-border bg-secondary/40 p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[13px] font-medium text-muted-foreground">Project {index + 1}</p>
+                <p className="text-[0.8125rem] font-medium text-muted-foreground">Project {index + 1}</p>
                 <RowControls
                   onUp={() => update({ projects: moveById(history.projects, p.id, -1) })}
                   onDown={() => update({ projects: moveById(history.projects, p.id, 1) })}
@@ -139,7 +139,7 @@ export function CareerHistoryEditor({ userId, initial }: { userId: string; initi
           {history.certifications.map((c, index) => (
             <div key={c.id} className="space-y-3 rounded-2xl border border-border bg-secondary/40 p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[13px] font-medium text-muted-foreground">Certificate {index + 1}</p>
+                <p className="text-[0.8125rem] font-medium text-muted-foreground">Certificate {index + 1}</p>
                 <RowControls
                   onUp={() => update({ certifications: moveById(history.certifications, c.id, -1) })}
                   onDown={() => update({ certifications: moveById(history.certifications, c.id, 1) })}
@@ -183,7 +183,7 @@ export function CareerHistoryEditor({ userId, initial }: { userId: string; initi
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-[13px]">{label}</Label>
+      <Label className="text-[0.8125rem]">{label}</Label>
       {children}
     </div>
   )

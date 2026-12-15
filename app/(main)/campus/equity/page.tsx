@@ -33,7 +33,7 @@ export default async function CampusEquityPage({
       ) : (
         <>
           <DashboardPanel title="Consented records" badge={`${snapshot.equity.consented} students`}>
-            <p className="text-[14px] text-muted-foreground">
+            <p className="text-[0.875rem] text-muted-foreground">
               Any group smaller than {SMALL_CELL} is folded into “Other groups” or hidden, so no student can be singled out.
             </p>
           </DashboardPanel>
@@ -43,7 +43,7 @@ export default async function CampusEquityPage({
             <BreakdownList title="Need-based aid / low-income" rows={snapshot.equity.byIncome} />
           </div>
           <DashboardPanel title="First-gen placement" badge={fmtSourced(snapshot.equity.firstGenPlacement, "pct")}>
-            <p className="text-[14px] text-muted-foreground">
+            <p className="text-[0.875rem] text-muted-foreground">
               {fmtSmallCell(snapshot.equity.disability)} disclosed a disability · {fmtSmallCell(snapshot.equity.pell)} on need-based aid ·
               graduation checkpoint only.
             </p>
@@ -52,18 +52,18 @@ export default async function CampusEquityPage({
       )}
       <div className="grid gap-4 lg:grid-cols-2">
         <DashboardPanel title="International students">
-          <p className="text-[14px] leading-relaxed">
+          <p className="text-[0.875rem] leading-relaxed">
             {fmtSmallCell(snapshot.equity.international.n)} consented international students ·{" "}
             {snapshot.equity.international.sponsorshipJobs} jobs mentioning visa sponsorship.
           </p>
         </DashboardPanel>
         <DashboardPanel title="Transfer students">
-          <p className="text-[14px]">{fmtSmallCell(snapshot.equity.transfer)} transfer students in the consented file.</p>
+          <p className="text-[0.875rem]">{fmtSmallCell(snapshot.equity.transfer)} transfer students in the consented file.</p>
         </DashboardPanel>
       </div>
       {snapshot.equity.gaps.length ? (
         <DashboardPanel title="Gap flags">
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {snapshot.equity.gaps.map((g) => (
               <li key={g.label}>
                 {g.label}: {g.delta}

@@ -127,7 +127,7 @@ export default async function AdminEmployersPage({
             <Link href={hrefFor(1, value)}>{label}</Link>
           </Button>
         ))}
-        <p className="ml-auto text-[13px] text-muted-foreground">
+        <p className="ml-auto text-[0.8125rem] text-muted-foreground">
           {total} employer{total === 1 ? "" : "s"}
           {status === "all" ? ` · ${pendingCount} pending on this page` : null}
         </p>
@@ -138,7 +138,7 @@ export default async function AdminEmployersPage({
       <div className="space-y-4">
         {recruiters.length === 0 ? (
           <DashboardPanel title="No employers on this page">
-            <p className="text-[14px] text-muted-foreground">
+            <p className="text-[0.875rem] text-muted-foreground">
               {status === "pending" ? "Nothing left to review." : "Try another filter or page."}
             </p>
           </DashboardPanel>
@@ -189,7 +189,7 @@ export default async function AdminEmployersPage({
                   <Badge variant="outline">{hires} hires</Badge>
                   <Badge variant="outline">{row.industry || "No industry"}</Badge>
                 </div>
-                <p className="mb-4 text-[13px] text-muted-foreground">
+                <p className="mb-4 text-[0.8125rem] text-muted-foreground">
                   {row.website_url || "No website"} · {row.employee_count || "size unknown"}
                 </p>
                 <EmployerDecision
@@ -204,7 +204,7 @@ export default async function AdminEmployersPage({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-[0.8125rem] text-muted-foreground">
           Page {safePage} of {totalPages}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -230,7 +230,7 @@ export default async function AdminEmployersPage({
       </div>
 
       <DashboardPanel title="Tiers, seats, and ghosting">
-        <p className="text-[14px] text-muted-foreground">
+        <p className="text-[0.875rem] text-muted-foreground">
           Plans live in employer_billing (free / paid / enterprise). A company owner adds recruiters from the company
           page. Each recruiter posts jobs and reviews applications in their own portal.
         </p>

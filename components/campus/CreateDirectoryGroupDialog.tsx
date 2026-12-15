@@ -156,7 +156,7 @@ export function CreateDirectoryGroupDialog({
                 />
                 <span>
                   <span className="block text-sm font-medium">All matching current filters</span>
-                  <span className="text-[13px] text-muted-foreground">
+                  <span className="text-[0.8125rem] text-muted-foreground">
                     {totalMatching.toLocaleString()} {noun}
                     {summary.length ? ` · ${summary.join(" · ")}` : " · entire directory"}
                   </span>
@@ -173,7 +173,7 @@ export function CreateDirectoryGroupDialog({
                 />
                 <span>
                   <span className="block text-sm font-medium">Selected rows only</span>
-                  <span className="text-[13px] text-muted-foreground">
+                  <span className="text-[0.8125rem] text-muted-foreground">
                     {selectedCount > 0
                       ? `${selectedCount.toLocaleString()} selected on this page`
                       : "Select rows in the table first"}

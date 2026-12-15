@@ -33,7 +33,7 @@ export default async function AdminUniversitiesPage() {
           <ul className="space-y-4">
             {orgs!.map((o) => (
               <li key={o.id} className="space-y-2">
-                <div className="text-[14px]">
+                <div className="text-[0.875rem]">
                   <span className="font-medium">{o.name}</span>
                   {" · "}
                   {o.plan || "no plan"}
@@ -48,7 +48,7 @@ export default async function AdminUniversitiesPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">
+          <p className="text-[0.875rem] text-muted-foreground">
             No campuses yet. Create one above, then approve, set domain, and mark the data agreement signed. Career-office logins still use
             campus_staff.
           </p>
@@ -56,7 +56,7 @@ export default async function AdminUniversitiesPage() {
       </DashboardPanel>
       <DashboardPanel title="University admins">
         {(staff || []).length ? (
-          <ul className="space-y-2 text-[14px]">
+          <ul className="space-y-2 text-[0.875rem]">
             {staff!.map((s) => (
               <li key={s.user_id}>
                 {s.university} · {s.staff_role}
@@ -64,7 +64,7 @@ export default async function AdminUniversitiesPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted-foreground">
+          <p className="text-[0.875rem] text-muted-foreground">
             No campus_staff rows yet. CSV/SSO import is configured per org after domain whitelist.
           </p>
         )}

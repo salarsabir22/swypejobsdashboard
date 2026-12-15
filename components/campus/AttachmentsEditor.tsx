@@ -80,7 +80,7 @@ export function AttachmentsEditor({
         Attachments
         <span className="font-normal text-muted-foreground">(optional)</span>
       </Label>
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-[0.8125rem] text-muted-foreground">
         Add a link (registration form, slides, Drive folder) or upload files up to 20 MB — PDF, Word, PowerPoint, images.
       </p>
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto]">
@@ -157,7 +157,7 @@ export function AttachmentsEditor({
               </span>
               <button
                 type="button"
-                className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-sj-lav-2 hover:text-foreground"
                 aria-label={`Remove ${row.label}`}
                 onClick={() => onChange(value.filter((item) => item.url !== row.url))}
               >

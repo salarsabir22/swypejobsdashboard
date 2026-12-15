@@ -74,7 +74,7 @@ export function EmployerDecision({
           <p className="text-sm font-medium text-emerald-900 dark:text-emerald-100">Employer approved</p>
           <Badge variant="secondary">Live</Badge>
         </div>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-[0.8125rem] text-muted-foreground">
           Listings can appear to students. Suspend if you need to take this account offline.
         </p>
         <ConfirmAction
@@ -101,7 +101,7 @@ export function EmployerDecision({
           <p className="text-sm font-medium">{status === "rejected" ? "Rejected" : "Suspended"}</p>
           <Badge variant="outline">{status === "rejected" ? "Not approved" : "Offline"}</Badge>
         </div>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-[0.8125rem] text-muted-foreground">
           {status === "rejected"
             ? "This employer was rejected. Approve again if their verification is complete."
             : "Access is suspended. Approve again to restore listings."}

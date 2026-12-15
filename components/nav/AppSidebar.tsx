@@ -55,10 +55,10 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active && !item.children?.length ? "page" : undefined}
       className={cn(
-        "relative flex flex-1 items-center gap-3 rounded-[10px] px-2.5 font-medium text-sj-ink transition-colors hover:bg-sj-stone",
-        compact ? "min-h-[34px] text-[13px] text-sj-ink-2" : "min-h-[38px] text-sm",
+        "relative flex flex-1 items-center gap-3 rounded-[10px] px-2.5 font-medium text-sj-ink transition-colors hover:bg-sj-lav-2 hover:text-sj-violet-deep",
+        compact ? "min-h-[34px] text-[0.8125rem] text-sj-ink-2" : "min-h-9 text-sm",
         collapsed && "justify-center px-0",
-        active && "bg-sj-stone font-semibold text-sj-ink"
+        active && "bg-sj-lav font-semibold text-sj-violet-deep hover:bg-sj-lav"
       )}
     >
       {Icon ? (
@@ -151,7 +151,7 @@ function AppSidebarNav({
                   {!collapsed && item.children?.length ? (
                     <button
                       type="button"
-                      className="inline-flex h-[38px] w-8 shrink-0 items-center justify-center rounded-[10px] text-sj-muted hover:bg-sj-stone hover:text-sj-ink"
+                      className="inline-flex h-9 w-8 shrink-0 items-center justify-center rounded-[10px] text-sj-muted hover:bg-sj-lav-2 hover:text-sj-violet-deep"
                       aria-expanded={expanded}
                       aria-label={`${expanded ? "Collapse" : "Expand"} ${item.label}`}
                       onClick={() => setOpen((prev) => ({ ...prev, [item.href]: !expanded }))}
@@ -174,10 +174,10 @@ function AppSidebarNav({
                             onClick={onNavigate}
                             aria-current={childActive ? "page" : undefined}
                             className={cn(
-                              "flex min-h-8 items-center rounded-lg px-2.5 text-[13px]",
+                              "flex min-h-8 items-center rounded-lg px-2.5 text-[0.8125rem]",
                               childActive
-                                ? "bg-sj-stone font-semibold text-sj-ink"
-                                : "font-medium text-sj-muted hover:bg-sj-stone hover:text-sj-ink"
+                                ? "bg-sj-lav font-semibold text-sj-violet-deep"
+                                : "font-medium text-sj-muted hover:bg-sj-lav-2 hover:text-sj-violet-deep"
                             )}
                           >
                             {child.label}

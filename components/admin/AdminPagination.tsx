@@ -13,7 +13,7 @@ export function AdminPagination({
   const safePage = Math.min(Math.max(1, page), Math.max(1, totalPages))
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-[0.8125rem] text-muted-foreground">
         Page {safePage} of {Math.max(1, totalPages)}
       </p>
       <div className="flex flex-wrap gap-2">
