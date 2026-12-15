@@ -38,6 +38,10 @@ export interface StudentProfile {
   /** Graduated; unlocks alumni-only roles and mentorship. */
   is_alumni?: boolean | null
   mentorship_opt_in?: boolean | null
+  /** Verified employers can find this student in Find people. Off by default. */
+  discoverable?: boolean | null
+  /** Short "open to…" line on their Find people card (max 120). */
+  discoverable_note?: string | null
   academic_history?: unknown | null
   gender?: string | null
   department?: string | null

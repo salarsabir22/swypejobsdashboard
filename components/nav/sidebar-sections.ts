@@ -142,7 +142,10 @@ function recruiterSections(): SidebarSection[] {
           href: "/discover",
           label: "Candidates",
           icon: UsersRound,
-          children: [{ href: "/discover", label: "Applicants" }],
+          children: [
+            { href: "/discover", label: "Applicants" },
+            { href: "/find-people", label: "Find people" },
+          ],
         },
         {
           href: "/jobs",

@@ -8,6 +8,7 @@ import { mergeContact } from "@/lib/profile/contact"
 import { parseCareerHistory } from "@/lib/profile/career"
 import { studentCompleteness } from "@/lib/profile/completeness"
 import { ProfileHero } from "@/components/profile/ProfileHero"
+import { DiscoverableCard } from "@/components/profile/DiscoverableCard"
 import { publicStorageUrl } from "@/lib/storage/signed-url"
 import { Button } from "@/components/ui/button"
 
@@ -102,6 +103,7 @@ export default async function ProfileDetailsPage() {
           ["Education", "#education"],
           ["Skills", "#skills"],
           ["Links", "#links"],
+          ["Visibility", "#visibility"],
           ["More education", "/profile/education"],
           ["Experience", "/profile/experience"],
           ["Resume", "/resume"],
@@ -119,6 +121,12 @@ export default async function ProfileDetailsPage() {
         completionHref={firstIncomplete?.href || "#about"}
         nextIncompleteLabel={firstIncomplete?.label}
         hasResume={Boolean(row?.resume_url)}
+      />
+      <DiscoverableCard
+        userId={user.id}
+        available={Boolean(row) && "discoverable" in (row as object)}
+        initialOn={Boolean((row as { discoverable?: boolean | null } | null)?.discoverable)}
+        initialNote={(row as { discoverable_note?: string | null } | null)?.discoverable_note || ""}
       />
     </div>
   )
