@@ -41,16 +41,21 @@ export function FeedReactButton({
       ref={wrapRef}
       className="relative min-w-0"
       onPointerEnter={() => {
-        hoverTimer.current = setTimeout(() => setOpen(true), 280)
-      }}
-      onPointerLeave={() => {
         clearTimers()
-        setOpen(false)
+        if (!open) hoverTimer.current = setTimeout(() => setOpen(true), 280)
+      }}
+      onPointerLeave={(e) => {
+        clearTimers()
+        // Touch "leaves" right after a long-press opens the picker; only mice close it here.
+        if (e.pointerType === "mouse") hoverTimer.current = setTimeout(() => setOpen(false), 220)
       }}
     >
       {open ? (
-        <div className="absolute bottom-[calc(100%+6px)] left-2 z-20 rounded-full border border-border bg-card px-1.5 py-1 shadow-[0_12px_32px_rgba(10,22,40,0.16)] sm:left-1/2 sm:-translate-x-1/2">
-          <div className="flex items-end gap-0.5">
+        // Anchored to the button's left edge: Like is the first button on the card, so
+        // centring it pushed the picker past the card's edge, where it was clipped. The
+        // transparent bottom padding bridges the gap so moving up to it doesn't close it.
+        <div className="absolute bottom-full left-0 z-30 pb-1.5">
+          <div className="flex items-end gap-0.5 rounded-full border border-border bg-card px-1.5 py-1 shadow-[0_12px_32px_rgba(10,22,40,0.16)]">
             {FEED_REACTIONS.map((item) => (
               <button
                 key={item.id}

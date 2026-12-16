@@ -182,17 +182,12 @@ export async function setCampusPartnershipStatus(opts: {
         .eq("id", existing.id)
       if (error) throw new Error(error.message)
     } else if (opts.status === "disconnected") {
-      const { data: recruiter } = await admin
-        .from("recruiter_profiles")
-        .select("company_name")
-        .eq("id", opts.userId)
-        .maybeSingle()
+      // No company_name: the table has no such column; the company comes from recruiter_id.
       const { error } = await admin.from("campus_employer_partners").insert({
         university,
         recruiter_id: opts.userId,
         notes,
         created_at: now,
-        ...(recruiter?.company_name ? { company_name: recruiter.company_name } : {}),
       })
       if (error) throw new Error(error.message)
     }

@@ -1,8 +1,8 @@
 import { Building2 } from "lucide-react"
 import type { Job } from "@/types"
 import { cn, formatRelativeTime } from "@/lib/utils"
-import { skillOverlap, jobFitScore } from "@/lib/match/fit"
-import { fitEncouragement, isEarlyApplicant, jobRequiresVideo, skillMatchPercent } from "@/lib/jobs/badges"
+import { skillOverlap, profileMatchPercent } from "@/lib/match/fit"
+import { fitEncouragement, isEarlyApplicant, jobRequiresVideo } from "@/lib/jobs/badges"
 import { formatSalary } from "@/lib/jobs/salary"
 import { deadlineLabel, deadlineSoon } from "@/lib/jobs/deadline"
 import { CURATED_BADGE } from "@/lib/jobs/curation"
@@ -63,20 +63,17 @@ export function JobCard({
   const closingSoon = deadlineSoon(job.application_deadline)
   const requiresVideo = jobRequiresVideo(job)
   const early = isEarlyApplicant(job.application_count)
-  const skillPercent = skillMatchPercent(studentSkills, job.required_skills)
-  const fitScore = jobFitScore({
+  const matchPct = profileMatchPercent({
     studentSkills,
     preferredCategories,
     jobSkills: job.required_skills,
+    jobTools: job.tools,
     jobCategory: job.category,
     jobLocation: job.location,
     studentLocationHint,
     remote: job.is_remote,
-    createdAt: job.created_at,
-    employerApproved: company?.is_approved,
-    employerHasWebsite: Boolean(company?.website_url),
   })
-  const encouragement = fitEncouragement({ fitScore, skillPercent })
+  const encouragement = fitEncouragement({ matchPercent: matchPct })
 
   const logo = publicBucketUrl("logos", company?.logo_url)
   const companyName: string = company?.company_name || "Company"
@@ -87,7 +84,6 @@ export function JobCard({
     .map((w: string) => w[0])
     .join("")
     .toUpperCase()
-  const matchPct = typeof fitScore === "number" && studentSkills?.length ? Math.round(fitScore) : null
   const facts = [
     { label: "Pay", value: pay || "Pay on request" },
     { label: "Where", value: locationOrRemote || "Location TBA" },

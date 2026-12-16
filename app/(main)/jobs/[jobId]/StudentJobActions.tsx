@@ -8,7 +8,7 @@ import { Bookmark, X, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { applyHref, jobHasMandatoryQuestions } from "@/lib/jobs/screening"
+import { applyHref, jobAsksQuestions } from "@/lib/jobs/screening"
 import { useRouter } from "next/navigation"
 
 type Direction = "right" | "left" | "saved"
@@ -32,7 +32,7 @@ export function StudentJobActions({
 }) {
   const router = useRouter()
   const { toast } = useToast()
-  const needsApplyForm = profileIncomplete || jobHasMandatoryQuestions({ screening_questions: screeningQuestions })
+  const needsApplyForm = profileIncomplete || jobAsksQuestions({ screening_questions: screeningQuestions })
   const [direction, setDirection] = useState<Direction | null>(null)
   const [loadingState, setLoadingState] = useState<"idle" | "fetch" | "act">("fetch")
   const [pendingAction, setPendingAction] = useState<Direction | null>(null)

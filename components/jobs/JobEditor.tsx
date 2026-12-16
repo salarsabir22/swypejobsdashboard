@@ -22,6 +22,8 @@ import { parseRequiredSemesters, parseScreeningQuestions, type ScreeningQuestion
 import { parseDeadline, todayIso } from "@/lib/jobs/deadline"
 import { parseCgpa, parseJobTargeting } from "@/lib/jobs/targeting"
 import { formatSalary } from "@/lib/jobs/salary"
+import { TagInput } from "@/components/profile/TagInput"
+import { MAX_TOOLS, TOOL_SUGGESTIONS } from "@/lib/profile/options"
 import { ScreeningQuestionsEditor } from "@/components/jobs/ScreeningQuestionsEditor"
 import { JobTargetingEditor, type JobTargetingValue } from "@/components/jobs/JobTargetingEditor"
 import { UniversityPicker } from "@/components/profile/UniversityPicker"
@@ -166,6 +168,7 @@ export function JobEditor({
   const [isInternational, setIsInternational] = useState(Boolean(job?.is_international))
   const [requiredSkills, setRequiredSkills] = useState<string[]>(job?.required_skills ?? [])
   const [niceToHaveSkills, setNiceToHaveSkills] = useState<string[]>(job?.nice_to_have_skills ?? [])
+  const [tools, setTools] = useState<string[]>(job?.tools ?? [])
   const [category, setCategory] = useState(job?.category ?? "")
   const [reqSkillInput, setReqSkillInput] = useState("")
   const [nthSkillInput, setNthSkillInput] = useState("")
@@ -240,6 +243,7 @@ export function JobEditor({
       is_international: isInternational,
       required_skills: requiredSkills,
       nice_to_have_skills: niceToHaveSkills,
+      tools,
       category: category || null,
       salary_min: salaryMin ? Number(salaryMin) : null,
       salary_max: salaryMax ? Number(salaryMax) : null,
@@ -598,6 +602,22 @@ export function JobEditor({
                   </Badge>
                 ))}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="job-tools">Good-to-have tools</Label>
+              <p className="text-xs text-muted-foreground">
+                Tools it helps to know, e.g. Jira, HubSpot, Power BI. Students who list them rank higher.
+              </p>
+              <TagInput
+                id="job-tools"
+                values={tools}
+                onChange={setTools}
+                suggestions={TOOL_SUGGESTIONS}
+                max={MAX_TOOLS}
+                placeholder="Add a tool"
+                addLabel="Add tool"
+              />
             </div>
 
             </div>

@@ -12,21 +12,11 @@ export function skillMatchPercent(studentSkills: string[] | null | undefined, jo
   return Math.round((matched.length / required.length) * 100)
 }
 
-export function fitEncouragement(opts: {
-  fitScore?: number | null
-  skillPercent?: number | null
-}) {
-  const skill = opts.skillPercent ?? null
-  const score = opts.fitScore ?? null
-  if ((skill != null && skill >= 80) || (score != null && score >= 78)) {
-    return "You'd be a top applicant"
-  }
-  if (skill != null && skill >= 45) {
-    return `Your profile matches ${skill}% for this job`
-  }
-  if (score != null && score >= 58) {
-    return `Your profile matches ${Math.round(score)}% for this job`
-  }
+export function fitEncouragement(opts: { matchPercent?: number | null }) {
+  const pct = opts.matchPercent ?? null
+  if (pct == null) return null
+  if (pct >= 80) return "You'd be a top applicant"
+  if (pct >= 45) return `Your profile matches ${pct}% for this job`
   return null
 }
 

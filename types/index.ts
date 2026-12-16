@@ -93,6 +93,8 @@ export interface Job {
   job_type: JobType
   required_skills: string[]
   nice_to_have_skills: string[]
+  /** Good-to-have workplace tools, e.g. Jira, HubSpot. */
+  tools?: string[] | null
   location: string | null
   category: string | null
   is_remote: boolean

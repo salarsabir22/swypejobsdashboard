@@ -28,6 +28,7 @@ describe("ProfileDetailsEditor", () => {
           graduationYear: "2027",
           cgpa: "3.40",
           skills: ["TypeScript", "React"],
+          tools: [],
           categories: ["Engineering"],
           linkedin: "https://linkedin.com/in/student",
           github: "",

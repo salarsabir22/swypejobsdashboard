@@ -153,6 +153,13 @@ export type CampusSnapshot = {
     applicationsByMajor: CountRow[]
     applicationsByEmployer: CountRow[]
     atRiskDepartments: DepartmentRisk[]
+    /** Applications per calendar week (Monday start), oldest first, the last 7 weeks. Ignores the range picker. */
+    weeklyApplications?: Array<{ label: string; value: number }>
+    /** Final-year students (graduating this year or next) with no applications at all. */
+    quietSeniorsTotal?: number
+    quietSeniorsByProgram?: Array<{ label: string; value: number }>
+    /** Advising appointments starting today (Pakistan time), not cancelled. */
+    advisingToday?: number
   }
   market: {
     /** Employers that posted a job or received an application in the window. */

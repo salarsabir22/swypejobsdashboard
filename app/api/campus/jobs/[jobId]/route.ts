@@ -18,6 +18,7 @@ const EDITABLE = new Set([
   "is_international",
   "required_skills",
   "nice_to_have_skills",
+  "tools",
   "category",
   "salary_min",
   "salary_max",

@@ -121,8 +121,11 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     })
   }, [])
 
-  // Starring and the Shortlisted column are one thing (QA DATA-7): a star moves a
-  // candidate who is still chatting into Shortlisted, and un-starring moves them back.
+  // A star marks someone to come back to. Starring a candidate who is still chatting
+  // also moves them into Shortlisted (QA DATA-7); un-starring moves them back. People
+  // further along keep their stage, so the "Starred" tab is a filter across stages, not
+  // the Shortlisted column. No toast: the filled star is the feedback, and a popup on
+  // every star got in the way when shortlisting ten people in a row.
   const toggleShortlist = async (matchId: string, current: boolean) => {
     const supabase = createClient()
     const { error } = await supabase.from("matches").update({ is_shortlisted: !current }).eq("id", matchId)
@@ -134,7 +137,6 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     const status = (matches.find((m) => m.id === matchId)?.pipeline_status || "chatting") as PipelineStatus
     if (!current && status === "chatting") await updatePipeline(matchId, "shortlisted")
     else if (current && status === "shortlisted") await updatePipeline(matchId, "chatting")
-    toast({ title: current ? "Removed from shortlist" : "Added to shortlist" })
   }
 
   const toggleArchive = async (matchId: string, current: boolean) => {
@@ -263,7 +265,8 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
                 variant="ghost"
                 className="h-8 w-8 shrink-0"
                 onClick={() => toggleShortlist(match.id, !!match.is_shortlisted)}
-                aria-label={match.is_shortlisted ? "Remove from shortlist" : "Add to shortlist"}
+                aria-label={match.is_shortlisted ? "Unstar" : "Star"}
+                title={match.is_shortlisted ? "Starred" : "Star to find them later"}
               >
                 <Star className={cn("h-4 w-4", match.is_shortlisted && "fill-primary text-primary")} strokeWidth={1.5} />
               </Button>
@@ -279,13 +282,14 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
                 </Button>
                 <Button
                   type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8 shrink-0"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 shrink-0 gap-1.5 px-2.5"
                   onClick={() => toggleArchive(match.id, !!match.is_archived)}
                   aria-label={match.is_archived ? "Unarchive" : "Archive"}
                 >
-                  <Archive className="h-4 w-4" strokeWidth={1.5} />
+                  <Archive className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  {match.is_archived ? "Unarchive" : "Archive"}
                 </Button>
               </div>
             </div>
@@ -342,7 +346,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
 
         <CardContent className="flex flex-col gap-3 border-t border-border px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex flex-wrap gap-2">
-            {match.is_shortlisted ? <Badge>Shortlisted for {match.jobs?.title || "this role"}</Badge> : null}
+            {match.is_shortlisted ? <Badge>Starred</Badge> : null}
             {convId ? <Badge variant="outline">In chat</Badge> : null}
             {status !== "chatting" ? <Badge variant="secondary">{PIPELINE_LABEL[status]}</Badge> : null}
           </div>
@@ -353,18 +357,21 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
               size="icon"
               variant={match.is_shortlisted ? "secondary" : "outline"}
               onClick={() => toggleShortlist(match.id, !!match.is_shortlisted)}
-              aria-label={match.is_shortlisted ? "Remove from shortlist" : "Add to shortlist"}
+              aria-label={match.is_shortlisted ? "Unstar" : "Star"}
+              title={match.is_shortlisted ? "Starred" : "Star to find them later"}
             >
               <Star className={cn("h-4 w-4", match.is_shortlisted && "fill-primary text-primary")} strokeWidth={1.5} />
             </Button>
             <Button
               type="button"
-              size="icon"
+              size="sm"
               variant="outline"
+              className="gap-1.5"
               onClick={() => toggleArchive(match.id, !!match.is_archived)}
               aria-label={match.is_archived ? "Unarchive" : "Archive"}
             >
               <Archive className="h-4 w-4" strokeWidth={1.5} />
+              {match.is_archived ? "Unarchive" : "Archive"}
             </Button>
             {profile?.id ? (
               <Button asChild variant="outline" size="sm">
@@ -526,7 +533,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
         <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
           <TabsList className="flex h-auto w-full max-w-full flex-wrap justify-start gap-1 sm:max-w-lg">
             <TabsTrigger value="all" className="shrink-0 px-3">All ({active.length})</TabsTrigger>
-            <TabsTrigger value="starred" className="shrink-0 px-3">Shortlisted ({shortlisted.length})</TabsTrigger>
+            <TabsTrigger value="starred" className="shrink-0 px-3">Starred ({shortlisted.length})</TabsTrigger>
             <TabsTrigger value="archived" className="shrink-0 px-3">Archived ({archived.length})</TabsTrigger>
           </TabsList>
         </Tabs>
@@ -534,7 +541,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
         {!displayed.length ? (
           <DashboardEmptyState
             icon={Users}
-            title={tab === "all" ? "No matches yet" : tab === "starred" ? "No shortlisted candidates" : "Nothing archived"}
+            title={tab === "all" ? "No matches yet" : tab === "starred" ? "No starred candidates" : "Nothing archived"}
             description={
               tab === "all"
                 ? "When you and a candidate both show interest, they appear here."

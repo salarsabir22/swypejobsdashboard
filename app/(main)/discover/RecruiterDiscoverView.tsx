@@ -29,8 +29,11 @@ import { Button } from "@/components/ui/button"
 import { undoCandidateSwipe } from "@/lib/swipe/undo"
 import { getBlockedPeerIds } from "@/lib/moderation/blocks"
 import { useToast } from "@/lib/hooks/use-toast"
+import { ToastAction } from "@/components/ui/toast"
 import { InterviewInviteDialog, type InterviewInviteTarget } from "@/components/hiring/InterviewInviteDialog"
 import { studentEligibility } from "@/lib/jobs/targeting"
+
+const CONNECTED_SEEN_KEY = "sj:recruiter-connected-dialog-seen"
 
 interface Candidate {
   profile: Profile
@@ -291,10 +294,6 @@ export function RecruiterDiscoverView({
 
       if (direction === "right") {
         setSessionShortlisted((n) => n + 1)
-        toast({
-          title: "Shortlisted",
-          description: candidate.profile.full_name || "Candidate saved to this role.",
-        })
         const { data: match } = await supabase
           .from("matches")
           .select("id, conversations(id)")
@@ -302,20 +301,41 @@ export function RecruiterDiscoverView({
           .eq("student_id", candidate.profile.id)
           .eq("job_id", selectedJobId)
           .maybeSingle()
+        const name = candidate.profile.full_name || "this candidate"
+        // One popup per shortlist got in the way when shortlisting ten people in a row
+        // (tester feedback, Dec 17). The "You're connected" dialog shows for the first
+        // match in a session; after that a single toast with a chat button does the job.
+        const firstMatchThisSession = !sessionStorage.getItem(CONNECTED_SEEN_KEY)
         if (match?.id) {
           const conv = Array.isArray(match.conversations) ? match.conversations[0] : match.conversations
-          setMatchName(candidate.profile.full_name || "this candidate")
-          setMatchHref(conv?.id ? `/chat/${conv.id}` : `/chat/${match.id}`)
+          const chatHref = conv?.id ? `/chat/${conv.id}` : `/chat/${match.id}`
+          setMatchName(name)
+          setMatchHref(chatHref)
           setMatchImage(publicStorageUrl(supabase, "avatars", candidate.profile.avatar_url))
-          setMatchOpen(true)
-          setCelebrate(true)
-          setTimeout(() => setCelebrate(false), 1200)
+          if (firstMatchThisSession) {
+            sessionStorage.setItem(CONNECTED_SEEN_KEY, "1")
+            setMatchOpen(true)
+            setCelebrate(true)
+            setTimeout(() => setCelebrate(false), 1200)
+          } else {
+            toast({
+              title: `Connected with ${name}`,
+              description: "You can message them about this role.",
+              action: (
+                <ToastAction altText="Open chat" onClick={() => router.push(chatHref)}>
+                  Open chat
+                </ToastAction>
+              ),
+            })
+          }
           setInviteTarget({
             matchId: match.id,
             conversationId: conv?.id ?? null,
             peerId: candidate.profile.id,
             roleTitle: selectedTitle || "this role",
           })
+        } else {
+          toast({ title: "Shortlisted", description: name })
         }
       } else {
         setSessionPassed((n) => n + 1)
@@ -325,7 +345,7 @@ export function RecruiterDiscoverView({
         setSwiping(false)
       }, 100)
     },
-    [userId, selectedJobId, selectedTitle, swiping, currentCandidate, toast]
+    [userId, selectedJobId, selectedTitle, swiping, currentCandidate, toast, router]
   )
 
   const handleUndo = useCallback(async () => {

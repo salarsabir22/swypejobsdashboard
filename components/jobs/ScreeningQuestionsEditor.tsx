@@ -94,6 +94,9 @@ export function ScreeningQuestionsEditor({
                   />
                   Mandatory
                 </label>
+                <span className="text-xs text-muted-foreground">
+                  {q.required ? "They can't apply without answering." : "Shown before they apply; they can skip it."}
+                </span>
               </div>
             </div>
           ))}

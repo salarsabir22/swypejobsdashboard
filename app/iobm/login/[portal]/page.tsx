@@ -7,6 +7,7 @@ import { FacultyRolePicker } from "@/components/sso/FacultyRolePicker"
 import { IobmSsoButton } from "@/components/sso/IobmSsoButton"
 import { iobmOutlineBtn, iobmPrimaryBtn } from "@/lib/sso/brand"
 import { IOBM_PORTAL_COPY, isIobmPortal } from "@/lib/sso/iobm"
+import { PRIVACY_URL, TERMS_URL } from "@/lib/legal"
 
 export default async function IobmPortalLoginPage({
   params,
@@ -66,6 +67,19 @@ export default async function IobmPortalLoginPage({
           </>
         ) : null}
       </div>
+
+      {/* First sign-in through SSO creates the account, so the consent line belongs here too. */}
+      <p className="mt-4 text-[12px] leading-5 text-[#5C6370]">
+        By continuing you agree to SwypeJobs&apos;{" "}
+        <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111111]">
+          Terms of Service
+        </a>{" "}
+        and{" "}
+        <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111111]">
+          Privacy Policy
+        </a>
+        .
+      </p>
 
       <p className="mt-5">
         <Link

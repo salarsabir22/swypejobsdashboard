@@ -1,6 +1,7 @@
 "use client"
 
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { enrichNotifications } from "@/lib/notify/enrich"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { Bell, Megaphone } from "lucide-react"
@@ -73,7 +74,7 @@ export function NotificationBell() {
         .eq("is_read", false),
     ])
 
-    setItems((data || []) as Notification[])
+    setItems(await enrichNotifications(supabase, (data || []) as Notification[]))
     setUnreadTotal(count ?? 0)
     setLoading(false)
   }

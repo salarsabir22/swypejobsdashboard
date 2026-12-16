@@ -283,6 +283,35 @@ async function buildCampusSnapshot(
   const dailyJobPosts = fillPeriodSeries(jobsInRange.map((j) => j.created_at), period)
   const dailyApplications = fillPeriodSeries(appsInRange.map((a) => a.created_at), period)
   const applicationsWeek = apps.filter((a) => inCampusRangeTail(a.created_at, period, 7)).length
+
+  // For the Today screen: weekly bars, seniors who haven't applied anywhere, advising today.
+  const weekStart = (d: Date) => {
+    const x = new Date(d)
+    x.setUTCHours(0, 0, 0, 0)
+    x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7))
+    return x
+  }
+  const thisWeek = weekStart(new Date())
+  const weeklyApplications = Array.from({ length: 7 }, (_, i) => {
+    const start = new Date(thisWeek)
+    start.setUTCDate(start.getUTCDate() - (6 - i) * 7)
+    const end = new Date(start)
+    end.setUTCDate(end.getUTCDate() + 7)
+    const value = apps.filter((a) => {
+      const t = a.created_at ? new Date(a.created_at).getTime() : NaN
+      return t >= start.getTime() && t < end.getTime()
+    }).length
+    return { label: start.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }), value }
+  })
+  const appliedStudents = new Set(apps.map((a) => a.student_id))
+  const seniorsWithoutApps = seniors.filter((s) => !appliedStudents.has(s.id))
+  const quietSeniorsByProgram = countBy(seniorsWithoutApps.map((s) => programLabel(s.degree))).slice(0, 4)
+  const pkDay = (iso: string | Date) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" })
+  const today = pkDay(new Date())
+  const advisingToday = appointments.filter((a) => {
+    const row = a as { starts_at?: string | null; status?: string | null }
+    return row.starts_at && pkDay(row.starts_at) === today && !/cancel/i.test(row.status || "")
+  }).length
   const applicationsMonth = appsInRange.length
   const applicants = new Set(appsInRange.map((a) => a.student_id)).size
   const applicationsByMajor = countBy(appsInRange.map((a) => programLabel(studentMap.get(a.student_id)?.degree))).slice(0, 12)
@@ -786,6 +815,10 @@ async function buildCampusSnapshot(
       applicationsByMajor,
       applicationsByEmployer,
       atRiskDepartments,
+      weeklyApplications,
+      quietSeniorsTotal: seniorsWithoutApps.length,
+      quietSeniorsByProgram,
+      advisingToday,
     },
     market: {
       activeEmployers: employersActive,

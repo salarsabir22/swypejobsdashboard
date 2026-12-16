@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { StudentApplicationList } from "./StudentApplicationList"
 import { PassedJobsList } from "@/components/matches/PassedJobsList"
-import { jobHasMandatoryQuestions } from "@/lib/jobs/screening"
+import { jobAsksQuestions } from "@/lib/jobs/screening"
 import { Skeleton } from "@/components/ui/skeleton"
 
 type JobJoin = {
@@ -386,7 +386,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
               company: company?.company_name || null,
               logoUrl: company?.logo_url || null,
               meta: `Passed ${formatDate(row.created_at)}`,
-              hasMandatoryQuestions: jobHasMandatoryQuestions({ screening_questions: job?.screening_questions }),
+              hasMandatoryQuestions: jobAsksQuestions({ screening_questions: job?.screening_questions }),
             }
           })}
         />

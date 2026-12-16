@@ -23,7 +23,7 @@ import { ShareButton } from "@/components/share/ShareButton"
 import { CompletenessCard } from "@/components/profile/CompletenessCard"
 import { ProfileHero } from "@/components/profile/ProfileHero"
 import { recruiterCompleteness, studentCompleteness } from "@/lib/profile/completeness"
-import { currentRole, formatWorkDates, parseCareerHistory, WORK_KIND_LABEL } from "@/lib/profile/career"
+import { currentRole, formatWorkDates, parseCareerHistory, WORK_KIND_LABEL, WORK_MODE_LABEL } from "@/lib/profile/career"
 import { mergeContact } from "@/lib/profile/contact"
 import { studentIsAlumni } from "@/lib/jobs/targeting"
 import { Button } from "@/components/ui/button"
@@ -182,7 +182,7 @@ export default async function ProfilePage() {
               </Button>
             ) : null}
             <Button asChild variant="outline" size="sm" className="rounded-full">
-              <Link href={isStudent ? "/profile/details" : "/onboarding"}>
+              <Link href={isStudent ? "/profile/details" : isRecruiter ? "/company" : "/onboarding"}>
                 <Edit className="h-4 w-4" />
                 Edit
               </Link>
@@ -191,8 +191,9 @@ export default async function ProfilePage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[240px_1fr]">
-        <div className="space-y-4">
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[240px_1fr]">
+        {/* Sticky so the short left column doesn't leave a blank strip as the right side scrolls. */}
+        <div className="space-y-4 md:sticky md:top-6">
           <Card className="">
             <CardContent className="p-4">
               {isRecruiter ? (
@@ -270,6 +271,9 @@ export default async function ProfilePage() {
 
           {isRecruiter ? <RecruiterIntegrationsCard calendlyUrl={rp?.calendly_url} /> : null}
 
+          {/* Employers describe themselves in the Company card above; a personal bio here was a
+              second, always-empty "About" for them. */}
+          {!isRecruiter ? (
           <Card id="about" className="">
             <CardContent className="p-5">
               <div className="mb-2 flex items-center justify-between gap-2">
@@ -283,6 +287,7 @@ export default async function ProfilePage() {
               <p className="font-body text-sm leading-relaxed">{profile?.bio || "No bio yet. Add a short summary so people know what you do."}</p>
             </CardContent>
           </Card>
+          ) : null}
 
           {isStudent ? (
             <Card id="contact" className="">
@@ -449,8 +454,14 @@ export default async function ProfilePage() {
                                 <span className="font-normal text-muted-foreground"> · {w.name}</span>
                               </p>
                               <p className="mt-0.5 font-body text-xs text-muted-foreground">
-                                {WORK_KIND_LABEL[w.kind]}
-                                {formatWorkDates(w) ? ` · ${formatWorkDates(w)}` : ""}
+                                {[
+                                  WORK_KIND_LABEL[w.kind],
+                                  formatWorkDates(w),
+                                  w.location,
+                                  w.workMode ? WORK_MODE_LABEL[w.workMode] : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               </p>
                               {w.summary ? <p className="mt-1 font-body text-sm text-foreground/90">{w.summary}</p> : null}
                             </li>
@@ -510,6 +521,18 @@ export default async function ProfilePage() {
                     ))}
                     {!sp?.skills?.length ? <p className="font-body text-sm text-muted-foreground">None yet.</p> : null}
                   </div>
+                  {Array.isArray(sp?.tools) && sp.tools.length ? (
+                    <>
+                      <p className="mb-2 mt-4 text-xs text-muted-foreground">Tools</p>
+                      <div className="flex flex-wrap gap-2">
+                        {(sp.tools as string[]).map((t) => (
+                          <Badge key={t} variant="outline" className="font-normal">
+                            {t}
+                          </Badge>
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
                 </CardContent>
               </Card>
 

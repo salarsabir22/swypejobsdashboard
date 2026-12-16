@@ -153,13 +153,13 @@ function FeedComment({
         </Avatar>
       </Link>
       <div className="min-w-0 flex-1">
-        <div className="rounded-2xl rounded-tl-md bg-muted/70 px-3 py-2">
+        <div className="rounded-2xl rounded-tl-md bg-[#f4f4f6] px-3.5 py-2.5">
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <Link href={commentHref} className="truncate font-heading text-xs font-semibold hover:underline">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <Link href={commentHref} className="truncate font-heading text-[0.8125rem] font-semibold hover:underline">
                 {commentName}
               </Link>
-              <span className="ml-2 shrink-0 font-body text-[10px] text-muted-foreground">
+              <span className="shrink-0 font-body text-[11px] text-muted-foreground">
                 {formatRelativeTime(comment.created_at)}
                 {wasEdited(comment.created_at, comment.updated_at) ? " · Edited" : ""}
               </span>
@@ -562,7 +562,7 @@ export function FeedPostCard({
               <AvatarImage src={currentUser.avatarUrl || undefined} alt="" />
               <AvatarFallback className="text-[10px]">{getInitials(currentUser.fullName)}</AvatarFallback>
             </Avatar>
-            <div className="flex min-w-0 flex-1 items-end gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <Textarea
                 value={commentDraft}
                 onChange={(e) => onCommentDraftChange(e.target.value)}
@@ -573,14 +573,13 @@ export function FeedPostCard({
                   }
                 }}
                 placeholder="Add a comment…"
-                className="min-h-[40px] resize-none rounded-2xl bg-card"
+                className="min-h-10 resize-none rounded-2xl bg-card py-2.5"
                 maxLength={1000}
                 rows={1}
               />
               <Button
                 type="button"
-                size="sm"
-                className="rounded-full"
+                className="h-10 shrink-0 rounded-full px-4"
                 disabled={commentSending || !commentDraft.trim()}
                 onClick={onComment}
               >

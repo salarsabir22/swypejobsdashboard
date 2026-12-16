@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client"
 import type { Notification } from "@/types"
 import { formatStamp } from "@/lib/utils"
 import { resolveNotificationPath } from "@/lib/chat-navigation"
+import { enrichNotifications } from "@/lib/notify/enrich"
 import { PushOptIn } from "@/components/nav/PushOptIn"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -71,7 +72,7 @@ export default function NotificationsPage() {
         setChatUnreadCount(0)
       }
 
-      setItems((notifications || []) as Notification[])
+      setItems(await enrichNotifications(supabase, (notifications || []) as Notification[]))
       setLoading(false)
     }
     void load()

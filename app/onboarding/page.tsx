@@ -15,7 +15,8 @@ import { ExperienceList } from "@/components/profile/ExperienceList"
 import { parseCareerHistory, serializeCareerHistory, validateWorkHistory, type CareerHistory } from "@/lib/profile/career"
 import { onboardingProfileUpdate } from "@/lib/profile/onboarding"
 import { profileMediaPath } from "@/lib/storage/profile-media"
-import { JOB_CATEGORIES, SKILL_SUGGESTIONS } from "@/lib/profile/options"
+import { JOB_CATEGORIES, MAX_TOOLS, SKILL_SUGGESTIONS, TOOL_SUGGESTIONS } from "@/lib/profile/options"
+import { TagInput } from "@/components/profile/TagInput"
 import {
   contactFromMetadata,
   contactIssues,
@@ -1158,6 +1159,7 @@ export default function OnboardingPage() {
   const [mentorshipOptIn, setMentorshipOptIn] = useState(false)
   const [skills, setSkills] = useState<string[]>([])
   const [skillInput, setSkillInput] = useState("")
+  const [tools, setTools] = useState<string[]>([])
   const [preferredCategories, setPreferredCategories] = useState<string[]>([])
   const [career, setCareer] = useState<CareerHistory>({ work: [], projects: [], certifications: [] })
   const [careerDirty, setCareerDirty] = useState(false)
@@ -1325,6 +1327,7 @@ export default function OnboardingPage() {
         if (typeof student.still_enrolled === "boolean") setStillEnrolled(student.still_enrolled)
         if (student.current_semester) setCurrentSemester(String(student.current_semester))
         if (student.skills?.length) setSkills(student.skills)
+        if (Array.isArray(student.tools) && student.tools.length) setTools(student.tools)
         if (student.preferred_job_categories?.length) setPreferredCategories(student.preferred_job_categories)
         if (student.linkedin_url) setLinkedinUrl(student.linkedin_url)
         if (student.github_url) setGithubUrl(student.github_url)
@@ -1391,6 +1394,9 @@ export default function OnboardingPage() {
               setSkills(draft.skills)
             }
             if (typeof draft.skillInput === "string") setSkillInput(draft.skillInput)
+            if (Array.isArray(draft.tools) && draft.tools.every((item) => typeof item === "string")) {
+              setTools(draft.tools)
+            }
             if (
               Array.isArray(draft.preferredCategories) &&
               draft.preferredCategories.every((item) => typeof item === "string")
@@ -1450,6 +1456,7 @@ export default function OnboardingPage() {
       mentorshipOptIn,
       skills,
       skillInput,
+      tools,
       preferredCategories,
       career,
       careerDirty,
@@ -1493,6 +1500,7 @@ export default function OnboardingPage() {
     role,
     skillInput,
     skills,
+    tools,
     step,
     stillEnrolled,
     currentSemester,
@@ -1814,7 +1822,7 @@ export default function OnboardingPage() {
           cgpa: cgpa.trim() ? Number(cgpa) : null,
           is_alumni: !stillEnrolled && isAlumni,
           mentorship_opt_in: !stillEnrolled && isAlumni && mentorshipOptIn,
-          skills, preferred_job_categories: preferredCategories,
+          skills, tools, preferred_job_categories: preferredCategories,
           linkedin_url: linkedinUrl || null, github_url: githubUrl || null,
           portfolio_url: portfolioUrl || null, resume_url: resumeUrl || null,
         }
@@ -1830,6 +1838,13 @@ export default function OnboardingPage() {
           studentData.certifications = serialized.certifications
         }
         let { data: updated, error: studentErr } = await supabase.from("student_profiles").update(studentData).eq("id", user.id).select()
+        if (studentErr && /tools/i.test(studentErr.message)) {
+          // Only the tools column is missing (before 20261217_doc_feedback.sql): keep everything else.
+          delete studentData.tools
+          const retry = await supabase.from("student_profiles").update(studentData).eq("id", user.id).select()
+          updated = retry.data
+          studentErr = retry.error
+        }
         if (studentErr) {
           delete studentData.institution_type
           delete studentData.still_enrolled
@@ -1845,6 +1860,7 @@ export default function OnboardingPage() {
           delete studentData.work_history
           delete studentData.projects
           delete studentData.certifications
+          delete studentData.tools
           const retry = await supabase.from("student_profiles").update(studentData).eq("id", user.id).select()
           updated = retry.data
           studentErr = retry.error
@@ -1876,6 +1892,8 @@ export default function OnboardingPage() {
             delete studentData.work_history
             delete studentData.projects
             delete studentData.certifications
+            delete studentData.tools
+          delete studentData.tools
             await supabase.from("student_profiles").insert(studentData)
           }
         }
@@ -2613,6 +2631,25 @@ export default function OnboardingPage() {
                       </div>
                     )}
                     <HelpText>Add up to 20 skills so we can match you to relevant roles — editable later under Profile → Edit details.</HelpText>
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <Label className={cn(labelClass, "mb-0")} htmlFor="student-tools">
+                        Tools you&apos;ve used
+                      </Label>
+                      <span className="font-data text-[10px] text-muted-foreground">{tools.length}/{MAX_TOOLS}</span>
+                    </div>
+                    <TagInput
+                      id="student-tools"
+                      values={tools}
+                      onChange={setTools}
+                      suggestions={TOOL_SUGGESTIONS}
+                      max={MAX_TOOLS}
+                      placeholder="e.g. Jira, Monday.com, HubSpot, Salesforce, Power BI"
+                      addLabel="Add tool"
+                    />
+                    <HelpText>Optional. Employers can ask for specific tools, and matching ones count toward your match.</HelpText>
                   </div>
 
                   <div>

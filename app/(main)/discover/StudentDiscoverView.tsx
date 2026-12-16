@@ -32,7 +32,7 @@ import {
   whyThisJob,
   type RankingWeights,
 } from "@/lib/match/fit"
-import { applyHref, jobHasMandatoryQuestions } from "@/lib/jobs/screening"
+import { applyHref, jobAsksQuestions } from "@/lib/jobs/screening"
 import { studentEligibility } from "@/lib/jobs/targeting"
 import { openDeadlineFilter } from "@/lib/jobs/deadline"
 import { jobMatchesKeyword, jobMeetsMinSalary } from "@/lib/jobs/search"
@@ -518,7 +518,7 @@ export function StudentDiscoverView({
     async (direction: SwipeDirection) => {
       if (swiping || !currentJob) return
       const job = currentJob
-      if (direction === "right" && (profileIncomplete || jobHasMandatoryQuestions(job))) {
+      if (direction === "right" && (profileIncomplete || jobAsksQuestions(job))) {
         router.push(applyHref(job.id))
         return
       }

@@ -17,6 +17,7 @@ export const EMPLOYER_JOB_FIELDS = new Set([
   "is_international",
   "required_skills",
   "nice_to_have_skills",
+  "tools",
   "category",
   "salary_min",
   "salary_max",
@@ -39,6 +40,7 @@ export const EMPLOYER_JOB_FIELDS = new Set([
 /** Columns that may be missing on older databases; everything else must save or the request fails. */
 const OPTIONAL_COLUMNS = new Set([
   "moderation_status",
+  "tools",
   "is_hybrid",
   "is_international",
   "degree_programs",
@@ -78,6 +80,14 @@ export async function writeJob(
         : client.from("jobs").update(payload).eq("id", mode.update).select("id").single()
     const { data, error } = await query
     if (!error) return { id: data.id as string, dropped }
+    // Until 20261217_doc_feedback.sql runs, the database only knows four job types.
+    if (/invalid input value for enum job_type/i.test(error.message)) {
+      const label = String(payload.job_type || "").replace(/_/g, " ")
+      return {
+        error: `"${label}" jobs can't be posted yet. Pick Internship, Full-time, Part-time or Contract for now.`,
+        errors: { job_type: "Not available yet. Pick another type." },
+      }
+    }
     const column = missingColumn(error.message)
     if (!column || !OPTIONAL_COLUMNS.has(column) || !(column in payload)) {
       return { error: error.message }

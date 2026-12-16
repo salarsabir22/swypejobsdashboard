@@ -97,23 +97,34 @@ export async function middleware(request: NextRequest) {
       },
     }
   )
-  const { data: { session }, error } = await supabase.auth.getSession()
-  if (error) throw error
-
-  if (!session) {
-    return loginRedirect(request, pathname + request.nextUrl.search, response)
-  }
-
-  if (session.expires_at !== undefined && session.expires_at <= Math.floor(Date.now() / 1000)) {
-    const { error: refreshError } = await supabase.auth.refreshSession(session)
-    if (refreshError) {
+  // A stale or half-expired session (a tab left open overnight) must never 500 the
+  // whole page. On any auth failure we send the user to sign in again; on a network
+  // failure we let the request through and the server layout does the real check.
+  try {
+    const { data: { session }, error } = await supabase.auth.getSession()
+    if (error || !session) {
       return loginRedirect(
         request,
         pathname + request.nextUrl.search,
         response,
-        "Your session expired. Please sign in again."
+        error ? "Your session expired. Please sign in again." : undefined
       )
     }
+
+    if (session.expires_at !== undefined && session.expires_at <= Math.floor(Date.now() / 1000)) {
+      const { error: refreshError } = await supabase.auth.refreshSession(session)
+      if (refreshError) {
+        return loginRedirect(
+          request,
+          pathname + request.nextUrl.search,
+          response,
+          "Your session expired. Please sign in again."
+        )
+      }
+    }
+  } catch (err) {
+    console.error("[middleware] session check failed", err)
+    return response
   }
 
   return response

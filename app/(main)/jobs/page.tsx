@@ -11,9 +11,7 @@ import { formatDate } from "@/lib/utils"
 import { formatSalary } from "@/lib/jobs/salary"
 import { ShareButton } from "@/components/share/ShareButton"
 import type { Job } from "@/types"
-
-type JobIdRow = { job_id: string }
-type PairRow = { job_id: string; student_id: string }
+import { loadRecruiterJobStats } from "@/lib/jobs/recruiter-stats"
 
 function formatJobType(raw: string) {
   return raw.replace(/_/g, " ")
@@ -67,41 +65,11 @@ export default async function JobsPage({
     return { label: "Waiting for review", tone: "outline" as const }
   }
 
-  const [appResult, matchResult, viewResult] = await Promise.all([
-    jobIds.length > 0
-      ? supabase.from("job_swipes").select("job_id").in("job_id", jobIds).eq("direction", "right").limit(400)
-      : Promise.resolve({ data: [] }),
-    jobIds.length > 0
-      ? supabase.from("matches").select("job_id, student_id").eq("recruiter_id", user.id).in("job_id", jobIds).limit(2000)
-      : Promise.resolve({ data: [] }),
-    jobIds.length > 0
-      ? supabase.from("candidate_swipes").select("job_id, student_id").eq("recruiter_id", user.id).in("job_id", jobIds).limit(2000)
-      : Promise.resolve({ data: [] }),
-  ])
-
-  const perJobStats: Record<string, { applications: number; matches: number; views: number }> = {}
-  for (const s of (appResult.data || []) as JobIdRow[]) {
-    if (!perJobStats[s.job_id]) perJobStats[s.job_id] = { applications: 0, matches: 0, views: 0 }
-    perJobStats[s.job_id].applications++
-  }
-  for (const m of (matchResult.data || []) as JobIdRow[]) {
-    if (!perJobStats[m.job_id]) perJobStats[m.job_id] = { applications: 0, matches: 0, views: 0 }
-    perJobStats[m.job_id].matches++
-  }
-  // "Reviewed" = candidates you decided on for a job. A mutual match is always a reviewed
-  // candidate, so union both sources by job + student; reviewed can never trail matches (QA DATA-7).
-  const reviewedKeys = new Set<string>()
-  for (const v of [...((viewResult.data || []) as PairRow[]), ...((matchResult.data || []) as PairRow[])]) {
-    const key = `${v.job_id}:${v.student_id}`
-    if (reviewedKeys.has(key)) continue
-    reviewedKeys.add(key)
-    if (!perJobStats[v.job_id]) perJobStats[v.job_id] = { applications: 0, matches: 0, views: 0 }
-    perJobStats[v.job_id].views++
-  }
-
-  const totalApplications = (appResult.data || []).length
-  const totalMatches = (matchResult.data || []).length
-  const totalCandidatesViewed = reviewedKeys.size
+  const stats = await loadRecruiterJobStats(supabase, user.id, jobIds)
+  const perJobStats = stats.perJob
+  const totalApplications = stats.totals.applications
+  const totalMatches = stats.totals.matches
+  const totalCandidatesViewed = stats.totals.reviewed
   const activeJobs = (jobs || []).filter((j: Job) => j.is_active).length
   const isApproved =
     recruiterProfile && "is_approved" in recruiterProfile
@@ -163,12 +131,14 @@ export default async function JobsPage({
           />
 
           {totalApplications > 0 ? (
-            <Card id="funnel" className="scroll-mt-24">
+            <Card>
               <CardHeader className="flex flex-row items-baseline justify-between gap-4 space-y-0 pb-4">
                 <CardTitle className="text-lg">
                   Funnel (all roles)
                 </CardTitle>
-                <span className="font-body text-xs text-muted-foreground">All time</span>
+                <Link href="/jobs/insights" className="font-body text-xs font-semibold text-sj-ink hover:underline">
+                  All insights
+                </Link>
               </CardHeader>
               <CardContent className="space-y-4 pt-0">
                 {[

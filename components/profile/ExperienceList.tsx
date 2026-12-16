@@ -7,11 +7,13 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { moveById } from "@/lib/resume/schema"
-import { WORK_KINDS, emptyWork, type WorkEntry, type WorkKind } from "@/lib/profile/career"
+import { WORK_KINDS, WORK_MODES, emptyWork, type WorkEntry, type WorkKind, type WorkMode } from "@/lib/profile/career"
+import { PAKISTANI_CITIES } from "@/lib/pakistan-cities"
 
 /**
  * Repeatable professional experience editor: job title, company, type
- * (full time / internship / project / fellowship), start + end dates, description.
+ * (full time / internship / project / fellowship), city, on-site / hybrid / remote,
+ * start + end dates, whether you still work there, and a description.
  * Shared by onboarding and Profile → Experience so both stay in sync.
  */
 export function ExperienceList({
@@ -132,6 +134,40 @@ export function ExperienceList({
             </div>
           </div>
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Location">
+              <Input
+                className="rounded-xl"
+                list="experience-cities"
+                value={entry.location || ""}
+                onChange={(e) => patch(entry.id, { location: e.target.value || undefined })}
+                placeholder="e.g. Karachi"
+              />
+            </Field>
+            <Field label="Work setup">
+              <div className="flex gap-1.5" role="radiogroup" aria-label="Work setup">
+                {WORK_MODES.map((mode) => {
+                  const on = entry.workMode === mode.value
+                  return (
+                    <button
+                      key={mode.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => patch(entry.id, { workMode: on ? undefined : (mode.value as WorkMode) })}
+                      className={
+                        "h-10 flex-1 rounded-xl border px-2 text-[0.8125rem] font-medium transition-colors " +
+                        (on ? "border-sj-violet bg-sj-lav text-sj-violet-deep" : "border-border bg-background hover:bg-sj-lav-2")
+                      }
+                    >
+                      {mode.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </Field>
+          </div>
+
           <label className="flex items-center gap-2 text-[0.8125rem] font-medium">
             <input
               type="checkbox"
@@ -153,6 +189,12 @@ export function ExperienceList({
           </Field>
         </div>
       ))}
+
+      <datalist id="experience-cities">
+        {PAKISTANI_CITIES.map((city) => (
+          <option key={city} value={city} />
+        ))}
+      </datalist>
 
       <Button
         type="button"

@@ -12,7 +12,7 @@ import { ProfilePosts } from "@/components/feed/ProfilePosts"
 import { ProfileHero } from "@/components/profile/ProfileHero"
 import { profileSharePath } from "@/lib/share/profile-path"
 import { signedStorageUrl } from "@/lib/storage/signed-url"
-import { currentRole, formatWorkDates, parseCareerHistory, WORK_KIND_LABEL } from "@/lib/profile/career"
+import { currentRole, formatWorkDates, parseCareerHistory, WORK_KIND_LABEL, WORK_MODE_LABEL } from "@/lib/profile/career"
 import { studentIsAlumni } from "@/lib/jobs/targeting"
 import type { UserRole } from "@/types"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -274,8 +274,14 @@ export default async function CandidatePublicPage({
                               <span className="font-normal text-muted-foreground"> · {w.name}</span>
                             </p>
                             <p className="mt-0.5 font-body text-xs text-muted-foreground">
-                              {WORK_KIND_LABEL[w.kind]}
-                              {formatWorkDates(w) ? ` · ${formatWorkDates(w)}` : ""}
+                              {[
+                                WORK_KIND_LABEL[w.kind],
+                                formatWorkDates(w),
+                                w.location,
+                                w.workMode ? WORK_MODE_LABEL[w.workMode] : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
                             </p>
                             {w.summary ? <p className="mt-1 font-body text-sm text-foreground/90">{w.summary}</p> : null}
                           </li>
@@ -328,6 +334,21 @@ export default async function CandidatePublicPage({
                   {student.skills.map((s: string) => (
                     <Badge key={s} variant="secondary" className="font-normal">
                       {s}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {Array.isArray(student?.tools) && student.tools.length ? (
+            <Card className="shadow-none">
+              <CardContent className="p-5 sm:p-6">
+                <h2 className="mb-3 font-heading text-sm font-semibold">Tools</h2>
+                <div className="flex flex-wrap gap-2">
+                  {(student.tools as string[]).map((t) => (
+                    <Badge key={t} variant="outline" className="font-normal">
+                      {t}
                     </Badge>
                   ))}
                 </div>

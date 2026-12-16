@@ -83,6 +83,52 @@ export function jobFitScore(opts: {
   )
 }
 
+/**
+ * The "% match" a student sees on a job. Unlike jobFitScore (which ranks the feed and
+ * mixes in recency and employer tier), this only measures the student against the job:
+ * skills and tools first, then preferred category and city when both sides have them.
+ * Returns null when the job lists no skills, so we never show a number with nothing behind it.
+ */
+export function profileMatchPercent(opts: {
+  studentSkills?: string[] | null
+  studentTools?: string[] | null
+  jobSkills?: string[] | null
+  jobTools?: string[] | null
+  preferredCategories?: string[] | null
+  jobCategory?: string | null
+  jobLocation?: string | null
+  studentLocationHint?: string | null
+  remote?: boolean
+}) {
+  const required = (opts.jobSkills || []).map((s) => s.trim()).filter(Boolean)
+  if (!required.length) return null
+  const student = [...(opts.studentSkills || []), ...(opts.studentTools || [])]
+  if (!student.filter((s) => s.trim()).length) return null
+
+  const parts: Array<{ weight: number; value: number }> = []
+  parts.push({ weight: 0.7, value: skillOverlap(student, required).length / required.length })
+
+  const tools = (opts.jobTools || []).map((s) => s.trim()).filter(Boolean)
+  if (tools.length) {
+    parts.push({ weight: 0.1, value: skillOverlap(student, tools).length / tools.length })
+  }
+
+  const cats = (opts.preferredCategories || []).map((c) => c.trim().toLowerCase()).filter(Boolean)
+  if (cats.length && opts.jobCategory) {
+    parts.push({ weight: 0.15, value: cats.includes(opts.jobCategory.toLowerCase()) ? 1 : 0 })
+  }
+
+  const hint = opts.studentLocationHint?.trim().toLowerCase()
+  if (hint) {
+    const sameCity = (opts.jobLocation || "").toLowerCase().includes(hint)
+    parts.push({ weight: 0.15, value: opts.remote || sameCity ? 1 : 0 })
+  }
+
+  const total = parts.reduce((sum, p) => sum + p.weight, 0)
+  const score = parts.reduce((sum, p) => sum + p.weight * p.value, 0) / total
+  return Math.round(score * 100)
+}
+
 export function whyThisJob(opts: {
   studentSkills?: string[] | null
   preferredCategories?: string[] | null

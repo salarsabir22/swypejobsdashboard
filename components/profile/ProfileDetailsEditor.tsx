@@ -7,7 +7,8 @@ import { ExternalLink, Info, Mail, Phone, Plus, X } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { UniversityPicker } from "@/components/profile/UniversityPicker"
-import { JOB_CATEGORIES, MAX_SKILLS, SKILL_SUGGESTIONS } from "@/lib/profile/options"
+import { JOB_CATEGORIES, MAX_SKILLS, MAX_TOOLS, SKILL_SUGGESTIONS, TOOL_SUGGESTIONS } from "@/lib/profile/options"
+import { TagInput } from "@/components/profile/TagInput"
 import { contactIssues, saveStudentContact } from "@/lib/profile/contact"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -24,6 +25,8 @@ export type ProfileDetails = {
   graduationYear: string
   cgpa: string
   skills: string[]
+  /** Workplace tools, e.g. Jira, HubSpot, Power BI. */
+  tools: string[]
   categories: string[]
   linkedin: string
   github: string
@@ -162,6 +165,7 @@ export function ProfileDetailsEditor({
       graduation_year: year,
       cgpa: details.cgpa.trim() ? Number(details.cgpa) : null,
       skills: details.skills,
+      tools: details.tools,
       preferred_job_categories: details.categories,
       linkedin_url: details.linkedin.trim() || null,
       github_url: details.github.trim() || null,
@@ -173,6 +177,13 @@ export function ProfileDetailsEditor({
       .eq("id", userId)
       .select("id")
       .maybeSingle()
+    if (error && /'tools' column|column .*tools/i.test(error.message)) {
+      // The tools column arrives with 20261217_doc_feedback.sql; save everything else until then.
+      delete payload.tools
+      const retry = await supabase.from("student_profiles").update(payload).eq("id", userId).select("id").maybeSingle()
+      savedStudent = retry.data
+      error = retry.error
+    }
     if (error && /cgpa/i.test(error.message)) {
       // Older databases have no cgpa column; keep every other field (graduation year included).
       delete payload.cgpa
@@ -405,6 +416,22 @@ export function ProfileDetailsEditor({
               ))}
             </div>
           ) : null}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-3">
+              <Label htmlFor="profile-tools" className={labelClass}>Tools you&apos;ve used</Label>
+              <span className="font-data text-[10px] text-muted-foreground">{details.tools.length}/{MAX_TOOLS}</span>
+            </div>
+            <TagInput
+              id="profile-tools"
+              values={details.tools}
+              onChange={(tools) => set({ tools })}
+              suggestions={TOOL_SUGGESTIONS}
+              max={MAX_TOOLS}
+              placeholder="e.g. Jira, HubSpot, Power BI"
+              addLabel="Add tool"
+            />
+            <p className="mt-1.5 text-xs text-muted-foreground">Employers can mark tools as good to have; matching ones count toward your match.</p>
+          </div>
           <div>
             <Label className={labelClass}>Preferred job categories</Label>
             <div className="mt-1.5 flex flex-wrap gap-1.5">

@@ -15,7 +15,18 @@ export function formatSalary(opts: {
   return opts.note?.trim() || null
 }
 
-function formatBand(n: number) {
-  if (n >= 1000) return `${Math.round(n / 1000)}k`
+/** 85,000 → 85k · 1,500,000 → 1.5M · 700,000,000 → 700M · 2,000,000,000 → 2B */
+export function formatBand(n: number) {
+  const compact = (value: number, unit: string) => {
+    const rounded = value >= 100 ? Math.round(value) : Math.round(value * 10) / 10
+    return `${rounded}${unit}`
+  }
+  if (n >= 1_000_000_000) return compact(n / 1_000_000_000, "B")
+  if (n >= 1_000_000) return compact(n / 1_000_000, "M")
+  if (n >= 1000) {
+    const k = n / 1000
+    // 999,950 would round to "1000k"; show it as 1M instead.
+    return k >= 999.5 ? "1M" : compact(k, "k")
+  }
   return String(n)
 }

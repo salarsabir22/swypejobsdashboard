@@ -89,6 +89,7 @@ function studentSections(isAlumni: boolean): SidebarSection[] {
       children: [
         { href: "/discover", label: "Swipe jobs" },
         { href: "/saved", label: "Saved jobs" },
+        { href: "/companies", label: "Companies" },
         { href: "/feed", label: "Feed" },
       ],
     },
@@ -110,7 +111,7 @@ function studentSections(isAlumni: boolean): SidebarSection[] {
       children: [
         { href: "/profile", label: "Profile", exact: true },
         { href: "/resume", label: "CV builder" },
-        ...(isAlumni ? [{ href: "/profile/experience", label: "Employment history" }] : []),
+        { href: "/profile/experience", label: isAlumni ? "Employment history" : "Experience" },
       ],
     },
   ]
@@ -147,7 +148,7 @@ function recruiterSections(): SidebarSection[] {
           children: [
             { href: "/jobs", label: "All jobs", exact: true },
             { href: "/matches", label: "Pipeline" },
-            { href: "/jobs#funnel", label: "Insights" },
+            { href: "/jobs/insights", label: "Insights" },
           ],
         },
         {

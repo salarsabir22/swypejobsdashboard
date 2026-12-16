@@ -24,13 +24,35 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { CampusHomeKpi } from "@/components/campus/CampusHomeKpi"
 import { CampusHomeToolbar } from "@/components/campus/CampusHomeToolbar"
-import { CampusTrendChart } from "@/components/campus/CampusTrendChart"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { APP_TIMEZONE } from "@/lib/datetime"
 
 const PANEL = "campus-raised border-0"
+
+/** Weekly bars as in the Today design: grey bars, this week in violet, the count above each. */
+function WeeklyBars({ weeks }: { weeks: Array<{ label: string; value: number }> }) {
+  const max = Math.max(1, ...weeks.map((w) => w.value))
+  return (
+    <div className="flex h-48 items-end gap-2 sm:gap-3" role="img" aria-label={weeks.map((w) => `${w.label}: ${w.value}`).join(", ")}>
+      {weeks.map((week, i) => {
+        const last = i === weeks.length - 1
+        return (
+          <div key={week.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+            <span className={cn("text-xs tabular-nums", last ? "font-bold text-sj-ink" : "text-sj-muted")}>{week.value}</span>
+            <div
+              className={cn("w-full rounded-t-md", last ? "bg-sj-violet" : "bg-[#E7E7EA]")}
+              // Leave room for the count above and the date below the tallest bar.
+              style={{ height: `${Math.max(3, Math.round((week.value / max) * 72))}%` }}
+            />
+            <span className={cn("truncate text-[11px]", last ? "font-bold text-sj-ink" : "text-sj-muted")}>{week.label}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 const ICON = "bg-sj-lav text-sj-violet-deep"
 
 function eventWhen(iso?: string | null) {
@@ -101,6 +123,8 @@ export default async function CampusHomePage({
         ? { row: snapshot.operations.npsOffice, label: "Career office NPS" }
         : { row: snapshot.operations.npsPlatform, label: "Platform NPS" }
   const href = (path: string) => campusQueryHref(path, snapshot)
+  const weekly = snapshot.engagement.weeklyApplications || []
+  const quietSeniors = snapshot.engagement.quietSeniorsTotal || 0
 
   const pending = [
     {
@@ -169,6 +193,13 @@ export default async function CampusHomePage({
       title: "Employers asking to partner",
       hint: "Partner requests waiting on your review",
       cta: "Review",
+    },
+    {
+      href: "/campus/appointments",
+      count: snapshot.engagement.advisingToday || 0,
+      title: "Advising sessions today",
+      hint: "Booked with your advisors for today",
+      cta: "Open",
     },
     {
       href: "/campus/departments",
@@ -300,7 +331,49 @@ export default async function CampusHomePage({
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(15rem,0.75fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)]">
+        <Card className={PANEL}>
+          <CardContent className="p-5">
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Applications per week</h2>
+              <Link href={href("/campus/reports")} className="text-sm font-semibold text-sj-ink underline-offset-2 hover:underline">
+                All reports
+              </Link>
+            </div>
+            <WeeklyBars weeks={weekly} />
+          </CardContent>
+        </Card>
+
+        <Card className={PANEL}>
+          <CardContent className="flex h-full flex-col p-5">
+            <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Seniors with no applications</h2>
+            <p className="mt-1 text-sm text-sj-muted">
+              {quietSeniors
+                ? `${fmtNum(quietSeniors)} final-year student${quietSeniors === 1 ? " hasn't" : "s haven't"} applied anywhere yet.`
+                : "Every final-year student has applied somewhere."}
+            </p>
+            {quietSeniors ? (
+              <ul className="mt-3 space-y-2 text-sm">
+                {(snapshot.engagement.quietSeniorsByProgram || []).map((row) => (
+                  <li key={row.label} className="flex items-center justify-between gap-3">
+                    <span className="truncate text-sj-ink">{row.label}</span>
+                    <span className="font-semibold tabular-nums">{row.value}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {quietSeniors && canAct ? (
+              <div className="mt-auto pt-5">
+                <Button asChild variant="outline" className="w-full rounded-xl">
+                  <Link href={href("/campus/actions?segment=seniors")}>Send them a nudge</Link>
+                </Button>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
         <Card className={PANEL}>
           <CardContent className="p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -333,20 +406,7 @@ export default async function CampusHomePage({
           </CardContent>
         </Card>
 
-        <CampusTrendChart
-          title="Activity"
-          description="New job posts and student applications per day."
-          jobsKey="Job posts"
-          appsKey="Applications"
-          periodLabel={snapshot.period.label}
-          points={snapshot.market.dailyJobPosts.map((row, i) => ({
-            label: row.label,
-            jobs: row.value,
-            applications: snapshot.engagement.dailyApplications[i]?.value ?? 0,
-          }))}
-        />
-
-        <Card className={cn(PANEL, "md:col-span-2 xl:col-span-1")}>
+        <Card className={PANEL}>
           <CardContent className="p-5">
             <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Quick actions</h2>
             <ul className="space-y-1">

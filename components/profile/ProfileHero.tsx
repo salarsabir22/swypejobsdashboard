@@ -132,18 +132,22 @@ export function ProfileHero({
     }
   }
 
+  // An image that won't load (a deleted file, an expired link, or a logo from a service
+  // that shut down) falls back to the initials or the plain cover. We try a fresh signed
+  // link once for our own storage; we no longer pop a red error the viewer can't act on.
+  const dropImage = (kind: "cover" | "photo") => {
+    if (kind === "cover") setCover("")
+    else setPhoto("")
+  }
+
   const refreshImageUrl = async (kind: "cover" | "photo") => {
     const currentUrl = kind === "cover" ? cover : photo
     const bucket = kind === "photo" && photoKind === "logo" ? "logos" : "avatars"
     const imagePath = extractStoragePath(bucket, currentUrl)
     const key = `${bucket}:${imagePath || currentUrl}`
     if (!currentUrl) return
-    if (recoveredMedia.current.has(key)) {
-      toast({
-        variant: "destructive",
-        title: "Could not load image",
-        description: "Refresh the page or upload the image again.",
-      })
+    if (!imagePath || recoveredMedia.current.has(key)) {
+      dropImage(kind)
       return
     }
     recoveredMedia.current.add(key)
@@ -151,11 +155,7 @@ export function ProfileHero({
     try {
       const freshUrl = await signedStorageUrl(createClient(), bucket, currentUrl)
       if (!freshUrl || freshUrl === currentUrl) {
-        toast({
-          variant: "destructive",
-          title: "Could not load image",
-          description: "Refresh the page or upload the image again.",
-        })
+        dropImage(kind)
         return
       }
       if (kind === "cover") {
@@ -165,12 +165,8 @@ export function ProfileHero({
         setPhoto(freshUrl)
         setViewer((current) => current?.alt === "Profile photo" ? { ...current, src: freshUrl } : current)
       }
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Could not refresh image",
-        description: error instanceof Error ? error.message : "Refresh the page or upload the image again.",
-      })
+    } catch {
+      dropImage(kind)
     }
   }
 

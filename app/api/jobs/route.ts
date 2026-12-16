@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   payload.is_active = ctx.gate.ok
 
   const saved = await writeJob(ctx.admin, { insert: true }, payload)
-  if ("error" in saved) return NextResponse.json({ error: saved.error }, { status: 400 })
+  if ("error" in saved) return NextResponse.json({ error: saved.error, errors: saved.errors }, { status: 400 })
 
   let campuses = 0
   try {

@@ -65,6 +65,7 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
   const [extra, setExtra] = useState<DraftRecruiter>(emptyRecruiter())
   const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [extraError, setExtraError] = useState<string | null>(null)
   const isOwner = role === "owner"
   const canEdit = !company || isOwner
 
@@ -136,6 +137,18 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
   }
 
   const addRecruiter = async () => {
+    // The button used to stay greyed out until the email had an "@", with no reason
+    // shown. Now it's always clickable and says what's missing.
+    const email = extra.email.trim()
+    if (!email) {
+      setExtraError("Enter their work email.")
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setExtraError("That email doesn't look right. Use their full work email, e.g. joshua@company.com.")
+      return
+    }
+    setExtraError(null)
     setAdding(true)
     const addError = await addRecruiters([extra])
     setAdding(false)
@@ -298,11 +311,21 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
                 <div className="space-y-2 border-t border-border pt-4">
                   <Label htmlFor="recruiter-name">Add another recruiter</Label>
                   <Input id="recruiter-name" placeholder="Name, e.g. Joshua" value={extra.name} onChange={(e) => setExtra({ ...extra, name: e.target.value })} />
-                  <Input type="email" placeholder="joshua@company.com" value={extra.email} onChange={(e) => setExtra({ ...extra, email: e.target.value })} />
+                  <Input
+                    type="email"
+                    placeholder="joshua@company.com"
+                    value={extra.email}
+                    aria-invalid={extraError ? true : undefined}
+                    onChange={(e) => {
+                      setExtra({ ...extra, email: e.target.value })
+                      if (extraError) setExtraError(null)
+                    }}
+                  />
                   <Input placeholder="Hires for, e.g. Engineering" value={extra.area} onChange={(e) => setExtra({ ...extra, area: e.target.value })} />
-                  <Button type="button" variant="outline" className="rounded-full" onClick={() => void addRecruiter()} disabled={adding || !extra.email.includes("@")}>
+                  <Button type="button" variant="outline" className="rounded-full" onClick={() => void addRecruiter()} disabled={adding}>
                     {adding ? "Adding…" : "Add recruiter"}
                   </Button>
+                  {extraError ? <p className="text-xs font-medium text-destructive" role="alert">{extraError}</p> : null}
                   <p className="text-xs text-muted-foreground">
                     They sign in to their own jobs and applications. A new email joins this company when that person signs up.
                   </p>

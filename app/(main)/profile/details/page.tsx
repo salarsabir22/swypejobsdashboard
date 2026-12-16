@@ -66,6 +66,7 @@ export default async function ProfileDetailsPage() {
     graduationYear: row?.graduation_year ? String(row.graduation_year) : "",
     cgpa,
     skills: row?.skills || [],
+    tools: Array.isArray((row as { tools?: unknown } | null)?.tools) ? ((row as { tools: string[] }).tools) : [],
     categories: row?.preferred_job_categories || [],
     linkedin: row?.linkedin_url || "",
     github: row?.github_url || "",

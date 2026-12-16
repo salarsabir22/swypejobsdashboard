@@ -165,6 +165,19 @@ export async function RecruiterJobDetail({
             </div>
           ) : null}
 
+          {job.tools && job.tools.length > 0 ? (
+            <div>
+              <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
+                Good-to-have tools
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {job.tools.map((t) => (
+                  <Badge key={t} variant="outline">{t}</Badge>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           {describeTargeting(job).length > 0 ? (
             <div>
               <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">

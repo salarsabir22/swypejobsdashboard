@@ -62,7 +62,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ jo
   const needsReview = REVIEWED_FIELDS.some((key) => key in payload && JSON.stringify(payload[key]) !== JSON.stringify(job[key]))
   payload.updated_at = new Date().toISOString()
   const saved = await writeJob(ctx.admin, { update: jobId }, payload)
-  if ("error" in saved) return NextResponse.json({ error: saved.error }, { status: 400 })
+  if ("error" in saved) return NextResponse.json({ error: saved.error, errors: saved.errors }, { status: 400 })
 
   if (needsReview) {
     try {

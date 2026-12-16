@@ -13,7 +13,6 @@ export default async function PartnershipsPage() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
   if (profile?.role !== "recruiter") redirect("/discover")
 
-  const { data: company } = await supabase.from("recruiter_profiles").select("company_name").eq("id", user.id).maybeSingle()
   const { data: rows, error } = await supabase
     .from("campus_employer_partners")
     .select("id, university, tier, notes, created_at")
@@ -57,7 +56,7 @@ export default async function PartnershipsPage() {
               ))}
             </ul>
           )}
-          <PartnershipRequestForm companyName={company?.company_name || "Company"} />
+          <PartnershipRequestForm />
         </>
       )}
     </div>

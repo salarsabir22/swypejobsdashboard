@@ -481,18 +481,19 @@ export default function SignupPage() {
           >
             {role === "recruiter" ? "Create employer account" : "Create my profile"}
           </Button>
+          {/* Right under the button, so it's read at the moment of signing up (tester feedback, Dec 16). */}
+          <p className="text-center text-[0.8125rem] leading-5 text-sj-muted">
+            By signing up you agree to our{" "}
+            <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-sj-ink underline underline-offset-2">
+              Terms of Service
+            </a>{" "}
+            and{" "}
+            <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-sj-ink underline underline-offset-2">
+              Privacy Policy
+            </a>
+            .
+          </p>
         </form>
-
-        <p className="mt-4 text-[0.8125rem] text-sj-muted">
-          By signing up you agree to our{" "}
-          <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
-            Terms
-          </a>{" "}
-          and{" "}
-          <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
-            Privacy Policy
-          </a>
-        </p>
       </div>
     </div>
   )

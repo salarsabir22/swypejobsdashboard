@@ -7,6 +7,18 @@ import { readStudentCampusMembership } from "@/lib/campus/student-campus"
 import { StudentDiscoverView } from "./StudentDiscoverView"
 import { RecruiterDiscoverView } from "./RecruiterDiscoverView"
 
+function mergeLists(...lists: Array<string[] | null | undefined>) {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const value of lists.flatMap((l) => l || [])) {
+    const key = value.trim().toLowerCase()
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    out.push(value.trim())
+  }
+  return out
+}
+
 export default async function DiscoverPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -75,6 +87,7 @@ export default async function DiscoverPage() {
   }
   const student = studentRes.data as {
     skills?: string[] | null
+    tools?: string[] | null
     preferred_job_categories?: string[] | null
     still_enrolled?: boolean | null
     current_semester?: number | null
@@ -94,7 +107,8 @@ export default async function DiscoverPage() {
     <StudentDiscoverView
       userId={user.id}
       profileIncomplete={Boolean(requirements?.applyMissing.length)}
-      skills={student?.skills ?? []}
+      // Tools count toward matching the same way skills do (a job's required "Excel" matches a student's tool "Excel").
+      skills={mergeLists(student?.skills, student?.tools)}
       preferredCategories={student?.preferred_job_categories ?? []}
       stillEnrolled={student?.still_enrolled ?? null}
       currentSemester={student?.current_semester ?? null}

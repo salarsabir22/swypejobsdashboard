@@ -30,6 +30,15 @@ export function jobHasMandatoryQuestions(job: { screening_questions?: unknown } 
   return parseScreeningQuestions(job?.screening_questions).some((q) => q.required)
 }
 
+/**
+ * Any employer question, required or not. A student always sees the questions before
+ * applying (Shozab, Dec 16): optional ones can be skipped, required ones can't. A quick
+ * right swipe used to skip optional questions without ever showing them.
+ */
+export function jobAsksQuestions(job: { screening_questions?: unknown } | null | undefined) {
+  return parseScreeningQuestions(job?.screening_questions).length > 0
+}
+
 export function parseRequiredSemesters(value: unknown): number[] {
   if (!Array.isArray(value)) return []
   return [...new Set(value.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 12))].sort(

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
-export function PartnershipRequestForm({ companyName }: { companyName: string }) {
+export function PartnershipRequestForm() {
   const { toast } = useToast()
   const router = useRouter()
   const [university, setUniversity] = useState("")
@@ -36,23 +36,24 @@ export function PartnershipRequestForm({ companyName }: { companyName: string })
       return
     }
     setBusy(true)
-    const supabase = createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    const { error } = await supabase.from("campus_employer_partners").insert({
-      university: university.trim(),
-      recruiter_id: user?.id,
-      company_name: companyName,
-      tier: "standard",
-      notes: notes.trim() || "Partnership request from employer",
-    })
+    const res = await fetch("/api/partnerships/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ university: university.trim(), notes }),
+    }).catch(() => null)
+    const json = (await res?.json().catch(() => null)) as { error?: string; already?: boolean } | null
     setBusy(false)
-    if (error) toast({ variant: "destructive", title: "Couldn’t send request", description: error.message })
-    else {
-      toast({ title: "Request sent" })
-      router.refresh()
+    if (!res?.ok) {
+      toast({ variant: "destructive", title: "Couldn’t send request", description: json?.error || "Check your connection and try again." })
+      return
     }
+    toast(
+      json?.already
+        ? { title: "Already listed", description: `You’re already on ${university.trim()}’s partner list.` }
+        : { title: "Request sent", description: "The career office will review it." }
+    )
+    setNotes("")
+    router.refresh()
   }
 
   return (

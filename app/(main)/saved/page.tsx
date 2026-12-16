@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Bookmark } from "lucide-react"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { formatDate } from "@/lib/utils"
 import { SavedJobActions } from "@/components/saved/SavedJobActions"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
@@ -69,8 +70,33 @@ export default async function SavedJobsPage() {
   if (profile?.role !== "student") redirect("/dashboard")
 
   const { data } = savedRes
+  const saved = (data || []) as SavedRow[]
 
-  const rows = (data || []) as SavedRow[]
+  // A saved job the student can no longer read (closed, moved off their campus, or its
+  // audience changed) comes back with jobs = null. Those used to count in "7 saved" and
+  // then render nothing. Load the basics for this student's own saved IDs with the
+  // service role, so the list shows them (marked closed); drop only jobs that were deleted.
+  const missingIds = saved.filter((r) => !one(r.jobs)).map((r) => r.job_id)
+  if (missingIds.length) {
+    try {
+      const admin = createAdminClient()
+      const { data: hidden } = await admin
+        .from("jobs")
+        .select("id, title, is_active, job_type, location, is_remote, recruiter_profiles(company_name, logo_url)")
+        .in("id", missingIds)
+      const byId = new Map((hidden || []).map((j) => [j.id as string, j]))
+      for (const row of saved) {
+        if (one(row.jobs)) continue
+        const job = byId.get(row.job_id)
+        // A job the student can't see any more can't be applied to, so it shows as closed.
+        if (job) row.jobs = { ...job, is_active: false } as SavedRow["jobs"]
+      }
+    } catch (err) {
+      console.error("[saved] could not load hidden saved jobs", err)
+    }
+  }
+
+  const rows = saved.filter((r) => one(r.jobs))
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">

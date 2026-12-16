@@ -247,7 +247,11 @@ export function JobApplyForm({
         <div key={q.id} className="space-y-2">
           <Label>
             {q.prompt}
-            {q.required ? <span className="ml-1 font-normal text-muted-foreground">(required)</span> : null}
+            {q.required ? (
+              <span className="ml-1 font-normal text-muted-foreground">(required)</span>
+            ) : (
+              <span className="ml-1 font-normal text-muted-foreground">(optional, you can skip it)</span>
+            )}
           </Label>
           {q.type === "video" ? (
             <div className="space-y-2">

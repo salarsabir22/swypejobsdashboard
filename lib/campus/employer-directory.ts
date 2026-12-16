@@ -238,7 +238,7 @@ export async function loadCampusEmployerDirectory(opts: {
 
   const { data: partners, error: partnerError } = await admin
     .from("campus_employer_partners")
-    .select("id, company_name, recruiter_id, created_at, tier, notes")
+    .select("id, recruiter_id, created_at, tier, notes") // no company_name column: the name comes from recruiter_id
     .eq("university", university)
     .order("created_at", { ascending: false })
     .limit(5000)

@@ -45,7 +45,30 @@ export function parseWorkKind(raw: unknown): WorkKind {
   return WORK_KIND_ALIASES[raw.trim().toLowerCase()] ?? "full_time"
 }
 
+export type WorkMode = "onsite" | "hybrid" | "remote"
+
+export const WORK_MODES: { value: WorkMode; label: string }[] = [
+  { value: "onsite", label: "On-site" },
+  { value: "hybrid", label: "Hybrid" },
+  { value: "remote", label: "Remote" },
+]
+
+export const WORK_MODE_LABEL: Record<WorkMode, string> = { onsite: "On-site", hybrid: "Hybrid", remote: "Remote" }
+
+function parseWorkMode(raw: unknown): WorkMode | undefined {
+  if (typeof raw !== "string") return undefined
+  const v = raw.trim().toLowerCase().replace(/[\s_-]/g, "")
+  if (v === "onsite" || v === "office" || v === "inoffice") return "onsite"
+  if (v === "hybrid") return "hybrid"
+  if (v === "remote" || v === "wfh") return "remote"
+  return undefined
+}
+
 export type WorkEntry = ResumeWork & {
+  /** City, e.g. Karachi. */
+  location?: string
+  /** On-site, hybrid or remote. */
+  workMode?: WorkMode
   /** Full time, internship, project, or fellowship; defaults to full time. */
   kind: WorkKind
   /** Still working here. Equivalent to an empty endDate. */
@@ -69,7 +92,9 @@ export function parseWorkHistory(raw: unknown): WorkEntry[] {
       const source = (list[index] && typeof list[index] === "object" ? list[index] : {}) as Record<string, unknown>
       const kind = parseWorkKind(source.kind)
       const current = source.current === true || (!row.endDate && Boolean(row.startDate))
-      return { ...row, kind, current, endDate: current ? undefined : row.endDate }
+      const location = typeof source.location === "string" ? source.location.trim() || undefined : undefined
+      const workMode = parseWorkMode(source.workMode ?? source.work_mode)
+      return { ...row, kind, current, location, workMode, endDate: current ? undefined : row.endDate }
     })
     .filter((row) => row.name.trim() || row.position.trim())
 }
@@ -142,6 +167,8 @@ export function serializeCareerHistory(history: CareerHistory) {
         startDate: w.startDate || undefined,
         endDate: w.current ? undefined : w.endDate || undefined,
         current: w.current,
+        location: w.location?.trim() || undefined,
+        workMode: w.workMode || undefined,
         summary: w.summary?.trim() || undefined,
         highlights: (w.highlights || []).map((h) => h.trim()).filter(Boolean),
       })),

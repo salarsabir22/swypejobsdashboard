@@ -28,7 +28,6 @@ export async function POST(_request: Request, { params }: { params: Promise<{ to
   const { error: partnerError } = await admin.from("campus_employer_partners").insert({
     university: invite.university,
     recruiter_id: user.id,
-    company_name: invite.company_name,
     tier: "preferred",
     notes: "Accepted campus invitation",
   })
