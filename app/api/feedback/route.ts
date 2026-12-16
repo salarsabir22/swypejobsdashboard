@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server"
+import { NextResponse, after } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { createJiraIssue, feedbackIssueFields, jiraConfigured } from "@/lib/integrations/jira"
 
 export const runtime = "nodejs"
 
@@ -44,6 +45,14 @@ export async function POST(request: Request) {
   if (error) {
     console.error("product_feedback insert failed", error.message)
     return NextResponse.json({ error: "Could not send right now. Email hello@swypejobs.app instead." }, { status: 500 })
+  }
+  if (jiraConfigured()) {
+    const fields = feedbackIssueFields({ liked, disliked, improve, role: profile?.role ?? null, userId: user.id })
+    // After the response, so a slow or failing Jira never holds up the person sending feedback.
+    after(async () => {
+      const issue = await createJiraIssue(fields)
+      if (!issue.ok) console.error("Jira issue for feedback failed", issue.error)
+    })
   }
   return NextResponse.json({ ok: true })
 }

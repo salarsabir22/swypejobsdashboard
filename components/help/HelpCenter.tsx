@@ -10,6 +10,9 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
+/** UserJot public board (Integrations tab). Hidden until NEXT_PUBLIC_USERJOT_URL is set. */
+const FEEDBACK_BOARD_URL = /^https:\/\//.test(process.env.NEXT_PUBLIC_USERJOT_URL ?? "") ? process.env.NEXT_PUBLIC_USERJOT_URL : null
+
 export type HelpTopic = { href: string; title: string; body: string }
 
 const KINDS = ["Something is not working", "A job looks fake", "An idea", "Something else"] as const
@@ -153,6 +156,22 @@ export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: strin
               hello@swypejobs.app
             </a>
           </section>
+          {FEEDBACK_BOARD_URL ? (
+            <section className="rounded-2xl border border-sj-line bg-white p-5" aria-labelledby="board-h">
+              <h2 id="board-h" className="font-display text-lg font-bold tracking-[-0.02em]">
+                Vote on what we build next
+              </h2>
+              <p className="mt-2 text-sm text-sj-muted">See ideas from other students and employers, upvote them, or add your own.</p>
+              <a
+                href={FEEDBACK_BOARD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 block text-sm font-semibold text-sj-ink underline underline-offset-2"
+              >
+                Open the feedback board
+              </a>
+            </section>
+          ) : null}
         </aside>
       </div>
     </div>

@@ -143,41 +143,45 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function JobEditor({
   job,
+  prefill,
   campus,
 }: {
   job?: Job
+  /** Starting values for a new job (e.g. imported from an ATS). Saved as a new job, never an edit. */
+  prefill?: Partial<Job>
   /** CDC super-admin editing an employer's listing: saves through /api/campus/jobs and skips employer-only steps. */
   campus?: { backHref: string; previewHref: string; university: string }
 }) {
   const editing = Boolean(job)
+  const seed = (job ?? prefill) as Partial<Job> | undefined
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
-  const [title, setTitle] = useState(job?.title ?? "")
-  const [description, setDescription] = useState(job?.description ?? "")
-  const [jobType, setJobType] = useState(job?.job_type ?? "")
-  const [location, setLocation] = useState(job?.location ?? "")
-  const [isRemote, setIsRemote] = useState(Boolean(job?.is_remote))
-  const [isHybrid, setIsHybrid] = useState(Boolean(job?.is_hybrid) && !job?.is_remote)
+  const [title, setTitle] = useState(seed?.title ?? "")
+  const [description, setDescription] = useState(seed?.description ?? "")
+  const [jobType, setJobType] = useState(seed?.job_type ?? "")
+  const [location, setLocation] = useState(seed?.location ?? "")
+  const [isRemote, setIsRemote] = useState(Boolean(seed?.is_remote))
+  const [isHybrid, setIsHybrid] = useState(Boolean(seed?.is_hybrid) && !seed?.is_remote)
   const workMode: "onsite" | "hybrid" | "remote" = isRemote ? "remote" : isHybrid ? "hybrid" : "onsite"
   const setWorkMode = (mode: "onsite" | "hybrid" | "remote") => {
     setIsRemote(mode === "remote")
     setIsHybrid(mode === "hybrid")
     clearError("location")
   }
-  const [isInternational, setIsInternational] = useState(Boolean(job?.is_international))
-  const [requiredSkills, setRequiredSkills] = useState<string[]>(job?.required_skills ?? [])
-  const [niceToHaveSkills, setNiceToHaveSkills] = useState<string[]>(job?.nice_to_have_skills ?? [])
-  const [tools, setTools] = useState<string[]>(job?.tools ?? [])
-  const [category, setCategory] = useState(job?.category ?? "")
+  const [isInternational, setIsInternational] = useState(Boolean(seed?.is_international))
+  const [requiredSkills, setRequiredSkills] = useState<string[]>(seed?.required_skills ?? [])
+  const [niceToHaveSkills, setNiceToHaveSkills] = useState<string[]>(seed?.nice_to_have_skills ?? [])
+  const [tools, setTools] = useState<string[]>(seed?.tools ?? [])
+  const [category, setCategory] = useState(seed?.category ?? "")
   const [reqSkillInput, setReqSkillInput] = useState("")
   const [nthSkillInput, setNthSkillInput] = useState("")
-  const [salaryMin, setSalaryMin] = useState(job?.salary_min ? String(job.salary_min) : "")
-  const [salaryMax, setSalaryMax] = useState(job?.salary_max ? String(job.salary_max) : "")
-  const [salaryNote, setSalaryNote] = useState(job?.compensation_note ?? "")
-  const [questions, setQuestions] = useState<ScreeningQuestion[]>(() => parseScreeningQuestions(job?.screening_questions))
-  const [requiredSemesters, setRequiredSemesters] = useState<number[]>(() => parseRequiredSemesters(job?.required_semesters))
-  const [deadline, setDeadline] = useState(() => parseDeadline(job?.application_deadline) ?? "")
+  const [salaryMin, setSalaryMin] = useState(seed?.salary_min ? String(seed.salary_min) : "")
+  const [salaryMax, setSalaryMax] = useState(seed?.salary_max ? String(seed.salary_max) : "")
+  const [salaryNote, setSalaryNote] = useState(seed?.compensation_note ?? "")
+  const [questions, setQuestions] = useState<ScreeningQuestion[]>(() => parseScreeningQuestions(seed?.screening_questions))
+  const [requiredSemesters, setRequiredSemesters] = useState<number[]>(() => parseRequiredSemesters(seed?.required_semesters))
+  const [deadline, setDeadline] = useState(() => parseDeadline(seed?.application_deadline) ?? "")
   const [targeting, setTargeting] = useState<JobTargetingValue>(() => {
     const t = parseJobTargeting(job)
     return {
@@ -192,9 +196,9 @@ export function JobEditor({
     }
   })
   const [distributionScope, setDistributionScope] = useState<"network" | "partner_universities">(
-    job?.distribution_scope === "partner_universities" ? "partner_universities" : "network"
+    seed?.distribution_scope === "partner_universities" ? "partner_universities" : "network"
   )
-  const [targetUniversities, setTargetUniversities] = useState<string[]>(job?.target_universities ?? [])
+  const [targetUniversities, setTargetUniversities] = useState<string[]>(seed?.target_universities ?? [])
   const [campusPick, setCampusPick] = useState("")
   const [errors, setErrors] = useState<JobFieldErrors & { form?: string }>({})
   const [step, setStep] = useState(0)

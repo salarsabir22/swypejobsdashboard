@@ -1128,6 +1128,11 @@ function OnboardingGuidancePanel({
 /* ─────────────────────────────────────────────
    Main page
 ───────────────────────────────────────────── */
+/** Starts the Loops welcome email; keepalive lets it finish while the page navigates away. */
+function sendWelcome() {
+  fetch("/api/welcome", { method: "POST", keepalive: true }).catch(() => undefined)
+}
+
 export default function OnboardingPage() {
   const [role, setRole] = useState<UserRole | null>(null)
   const [step, setStep] = useState(0)
@@ -1905,6 +1910,7 @@ export default function OnboardingPage() {
         }
         // Once setup is finished, later edits can never send the student back here.
         await supabase.auth.updateUser({ data: { onboarding_completed_at: new Date().toISOString() } }).catch(() => undefined)
+        sendWelcome()
         window.location.href = "/dashboard"
       } else if (role === "recruiter") {
         const recruiterData: Record<string, unknown> = {
@@ -1950,6 +1956,7 @@ export default function OnboardingPage() {
             }
           }
         }
+        sendWelcome()
         window.location.href =
           localStorage.getItem("pending_sso") === "iobm" || user.user_metadata?.sso === "iobm"
             ? "/partnerships"
