@@ -13,6 +13,18 @@ export type Sheet = {
 
 export type PdfHero = { label: string; value: string; hint?: string }
 
+const HEADER_WORDS: Record<string, string> = { id: "ID", url: "URL", cgpa: "CGPA", cdc: "CDC", cv: "CV", n: "(n)" }
+
+/** Column keys as people read them: "graduation_year" becomes "Graduation year". */
+export function headerLabel(column: string) {
+  const label = column
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((word) => HEADER_WORDS[word] ?? word)
+    .join(" ")
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
 function xml(value: unknown) {
   const s = value === null || value === undefined ? "" : Array.isArray(value) ? value.join("; ") : String(value)
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
@@ -51,9 +63,10 @@ function csvEscape(value: unknown) {
 /** One workbook as a sectioned CSV so overall reports keep every table. */
 export function toCsvSheets(sheets: Sheet[]) {
   const parts = (sheets.length ? sheets : [{ name: "Report", columns: ["value"], rows: [] as Record<string, unknown>[] }]).map((sheet) => {
-    const header = sheet.columns.map(csvEscape).join(",")
+    const header = sheet.columns.map((c) => csvEscape(headerLabel(c))).join(",")
     const rows = sheet.rows.map((row) => sheet.columns.map((c) => csvEscape(row[c])).join(","))
-    return [`# ${sheet.name}`, header, ...rows].join("\r\n")
+    // A single table starts with its header row, so filters and imports work (DEV-33).
+    return [...(sheets.length > 1 ? [csvEscape(sheet.name)] : []), header, ...rows].join("\r\n")
   })
   return `\uFEFF${parts.join("\r\n\r\n")}\r\n`
 }

@@ -6,6 +6,7 @@ import { PenLine } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { fetchFeedPosts } from "@/lib/feed/queries"
 import { isFeedReaction, reactionSummary, type FeedReactionId } from "@/lib/feed/reactions"
+import { saveReaction } from "@/lib/feed/save-reaction"
 import { copyShareLink } from "@/lib/share/share-link"
 import { useToast } from "@/lib/hooks/use-toast"
 import { formatRelativeTime, getInitials } from "@/lib/utils"
@@ -69,36 +70,24 @@ export function ProfilePosts({
     if (!currentUser) return
     const current = (post.feed_post_likes || []).find((row) => row.user_id === currentUser.id)
     const currentId = isFeedReaction(current?.reaction) ? current.reaction : current ? "like" : null
-    const supabase = createClient()
+    const next = reaction === currentId ? null : reaction
+    if (!next && !current) return
     const write = (likes: LikeRow[]) =>
       setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, feed_post_likes: likes } : p)))
 
-    if (!reaction || reaction === currentId) {
-      if (!current) return
-      write((post.feed_post_likes || []).filter((row) => row.user_id !== currentUser.id))
-      await supabase.from("feed_post_likes").delete().eq("post_id", post.id).eq("user_id", currentUser.id)
-      return
+    const before = post.feed_post_likes || []
+    const others = before.filter((row) => row.user_id !== currentUser.id)
+    write(next ? [...others, { user_id: currentUser.id, reaction: next }] : others)
+    const saved = await saveReaction(createClient(), {
+      postId: post.id,
+      userId: currentUser.id,
+      reaction: next,
+      existing: Boolean(current),
+    }).catch(() => false)
+    if (!saved) {
+      write(before)
+      toast({ variant: "destructive", title: "Couldn’t save your reaction", description: "Check your connection and try again." })
     }
-    if (current) {
-      write((post.feed_post_likes || []).map((row) => (row.user_id === currentUser.id ? { ...row, reaction } : row)))
-      const { error } = await supabase
-        .from("feed_post_likes")
-        .update({ reaction })
-        .eq("post_id", post.id)
-        .eq("user_id", currentUser.id)
-      if (error) {
-        await supabase.from("feed_post_likes").delete().eq("post_id", post.id).eq("user_id", currentUser.id)
-        await supabase.from("feed_post_likes").insert({ post_id: post.id, user_id: currentUser.id, reaction })
-      }
-      return
-    }
-    write([...(post.feed_post_likes || []), { user_id: currentUser.id, reaction }])
-    const { error } = await supabase.from("feed_post_likes").insert({
-      post_id: post.id,
-      user_id: currentUser.id,
-      reaction,
-    })
-    if (error) await supabase.from("feed_post_likes").insert({ post_id: post.id, user_id: currentUser.id })
   }
 
   const shareToFeed = async (post: PostRow, commentary: string) => {

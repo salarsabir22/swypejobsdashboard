@@ -86,6 +86,8 @@ export function FeedReactButton({
           onReact(current ? null : "like")
         }}
         onPointerDown={() => {
+          // A long press released off the button never clicks; don't let it swallow the next click.
+          holdOpened.current = false
           holdTimer.current = setTimeout(() => {
             holdOpened.current = true
             setOpen(true)

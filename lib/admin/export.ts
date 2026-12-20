@@ -3,6 +3,7 @@
  * Runs with the service-role client inside /api/admin/export. Row cap keeps a single request bounded.
  */
 
+import { headerLabel } from "@/lib/export/formats"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { AdminModule } from "@/lib/admin/modules"
 import { applicationStatus } from "@/lib/match/fit"
@@ -59,7 +60,7 @@ export function toCsv(columns: string[], rows: Record<string, unknown>[]) {
     const s = Array.isArray(value) ? value.join("; ") : typeof value === "object" ? JSON.stringify(value) : String(value)
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
-  const lines = [columns.join(","), ...rows.map((row) => columns.map((c) => escape(row[c])).join(","))]
+  const lines = [columns.map((c) => escape(headerLabel(c))).join(","), ...rows.map((row) => columns.map((c) => escape(row[c])).join(","))]
   // BOM so Excel opens UTF-8 correctly.
   return `\uFEFF${lines.join("\r\n")}\r\n`
 }

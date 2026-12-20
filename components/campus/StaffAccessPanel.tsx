@@ -157,7 +157,7 @@ export function StaffAccessPanel({
                 {permission.label}
               </TableHead>
             ))}
-            <TableHead className="text-right">Reset</TableHead>
+            <TableHead className="min-w-[9rem] text-center">Reset</TableHead>
             {canManage ? <TableHead className="text-right">Access</TableHead> : null}
           </TableRow>
         </TableHeader>
@@ -191,7 +191,7 @@ export function StaffAccessPanel({
                     />
                   </TableCell>
                 ))}
-                <TableCell className="text-right">
+                <TableCell className="whitespace-nowrap text-center">
                   {row.locked || !canManage ? (
                     <span className="text-xs text-muted-foreground">—</span>
                   ) : usingDefault[row.userId] ? (
