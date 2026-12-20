@@ -921,7 +921,7 @@ export function StudentDiscoverView({
                     job={nextJob}
                     studentSkills={skills}
                     preferredCategories={preferredCategories}
-                    studentLocationHint={location.trim() || null}
+                    studentLocations={preferredLocations}
                   />
                 </div>
               ) : null}
@@ -938,7 +938,7 @@ export function StudentDiscoverView({
                   reasons={currentReasons}
                   studentSkills={skills}
                   preferredCategories={preferredCategories}
-                  studentLocationHint={location.trim() || null}
+                  studentLocations={preferredLocations}
                   onOpenCompany={() => router.push(`/company/${currentJob.recruiter_id}`)}
                   onOpenListing={() => router.push(`/jobs/${currentJob.id}`)}
                 />

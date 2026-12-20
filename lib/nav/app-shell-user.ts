@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { isSignedOutError } from "@/lib/supabase/auth-errors"
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import type { UserRole } from "@/types"
@@ -40,8 +41,10 @@ export const getRequestUser = cache(async () => {
     data: { user },
     error,
   } = await supabase.auth.getUser()
-  if (error) throw error
-  return { supabase, user }
+  // A session that died overnight means "signed out": pages send the user to log in. Throwing here
+  // crashed the whole page, and reloading crashed it again (DEV-10). Outages still throw.
+  if (error && !isSignedOutError(error)) throw error
+  return { supabase, user: error ? null : user }
 })
 
 /** Primitive arg so layout + page share one React cache entry per request. */

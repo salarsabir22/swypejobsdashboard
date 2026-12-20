@@ -25,7 +25,7 @@ describe("profileMatchPercent", () => {
       studentSkills: ["Communication"],
       jobSkills: ["Communication", "Supply Chain", "SAP"],
       jobLocation: "Lahore",
-      studentLocationHint: "Karachi",
+      studentLocations: ["Karachi"],
     })
     expect(pct).toBe(27)
   })
@@ -37,5 +37,17 @@ describe("profileMatchPercent", () => {
   it("counts tools toward skills, and shows nothing without job skills", () => {
     expect(profileMatchPercent({ studentSkills: [], studentTools: ["SAP"], jobSkills: ["SAP"] })).toBe(100)
     expect(profileMatchPercent({ studentSkills: ["SQL"], jobSkills: [] })).toBeNull()
+  })
+
+  it("matches the same skill written differently (DEV-13)", () => {
+    expect(profileMatchPercent({ studentSkills: ["React.js", "node", "MS Excel"], jobSkills: ["React", "Node.js", "Excel"] })).toBe(100)
+    expect(profileMatchPercent({ studentSkills: ["C"], jobSkills: ["C++", "C#"] })).toBe(0)
+    expect(profileMatchPercent({ studentSkills: ["Java"], jobSkills: ["JavaScript"] })).toBe(0)
+  })
+
+  it("counts any city on the student's profile", () => {
+    const job = { studentSkills: ["SQL"], jobSkills: ["SQL"], jobLocation: "Lahore, Pakistan" }
+    expect(profileMatchPercent({ ...job, studentLocations: ["Karachi", "Lahore"] })).toBe(100)
+    expect(profileMatchPercent({ ...job, studentLocations: ["Karachi"] })).toBe(82)
   })
 })

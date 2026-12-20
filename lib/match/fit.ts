@@ -1,7 +1,34 @@
+/** Other names for the same skill, after spaces, dots, dashes and case are removed. */
+const SKILL_ALIASES: Record<string, string> = {
+  reactjs: "react",
+  node: "nodejs",
+  vuejs: "vue",
+  expressjs: "express",
+  js: "javascript",
+  ts: "typescript",
+  golang: "go",
+  postgres: "postgresql",
+  ml: "machinelearning",
+  microsoftexcel: "excel",
+  msexcel: "excel",
+  microsoftpowerpoint: "powerpoint",
+  mspowerpoint: "powerpoint",
+  microsoftword: "word",
+  msword: "word",
+  microsoftpowerbi: "powerbi",
+}
+
+/** "React.js", "ReactJS" and "react" are one skill. Keeps + and #, so C, C++ and C# stay apart. */
+export function skillKey(skill: string) {
+  const key = skill.toLowerCase().replace(/[\s._-]+/g, "")
+  return Object.hasOwn(SKILL_ALIASES, key) ? SKILL_ALIASES[key] : key
+}
+
+/** The entries of `right` that `left` also has, spelled as in `right`. */
 export function skillOverlap(left: string[] | null | undefined, right: string[] | null | undefined) {
-  const a = new Set((left || []).map((s) => s.trim().toLowerCase()).filter(Boolean))
+  const a = new Set((left || []).map(skillKey).filter(Boolean))
   const b = (right || []).map((s) => s.trim()).filter(Boolean)
-  return b.filter((s) => a.has(s.toLowerCase()))
+  return b.filter((s) => a.has(skillKey(s)))
 }
 
 function daysSince(iso?: string | null) {
@@ -97,7 +124,8 @@ export function profileMatchPercent(opts: {
   preferredCategories?: string[] | null
   jobCategory?: string | null
   jobLocation?: string | null
-  studentLocationHint?: string | null
+  /** Cities from the student's profile, never the Discover search filter. */
+  studentLocations?: string[] | null
   remote?: boolean
 }) {
   const required = (opts.jobSkills || []).map((s) => s.trim()).filter(Boolean)
@@ -118,9 +146,10 @@ export function profileMatchPercent(opts: {
     parts.push({ weight: 0.15, value: cats.includes(opts.jobCategory.toLowerCase()) ? 1 : 0 })
   }
 
-  const hint = opts.studentLocationHint?.trim().toLowerCase()
-  if (hint) {
-    const sameCity = (opts.jobLocation || "").toLowerCase().includes(hint)
+  const cities = (opts.studentLocations || []).map((c) => c.trim().toLowerCase()).filter(Boolean)
+  if (cities.length) {
+    const jobLocation = (opts.jobLocation || "").toLowerCase()
+    const sameCity = cities.some((city) => jobLocation.includes(city))
     parts.push({ weight: 0.15, value: opts.remote || sameCity ? 1 : 0 })
   }
 

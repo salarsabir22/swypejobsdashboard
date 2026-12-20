@@ -26,7 +26,7 @@ interface JobCardProps {
   reasons?: string[]
   studentSkills?: string[] | null
   preferredCategories?: string[] | null
-  studentLocationHint?: string | null
+  studentLocations?: string[] | null
 }
 
 export function JobCard({
@@ -37,7 +37,7 @@ export function JobCard({
   reasons,
   studentSkills,
   preferredCategories,
-  studentLocationHint,
+  studentLocations,
 }: JobCardProps) {
   const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
   const typeLabel = JOB_TYPE_LABEL[job.job_type] ?? job.job_type
@@ -70,7 +70,7 @@ export function JobCard({
     jobTools: job.tools,
     jobCategory: job.category,
     jobLocation: job.location,
-    studentLocationHint,
+    studentLocations,
     remote: job.is_remote,
   })
   const encouragement = fitEncouragement({ matchPercent: matchPct })
@@ -186,6 +186,12 @@ export function JobCard({
       <p className="line-clamp-3 min-h-0 text-sm leading-relaxed text-sj-ink-2 sm:line-clamp-4">
         {job.description || "Open the listing for the full brief."}
       </p>
+
+      {matchPct != null ? (
+        <p className="text-[0.8125rem] text-sj-muted">
+          You have {matched.length} of {matched.length + otherSkills.length} skills this job asks for
+        </p>
+      ) : null}
 
       {matched.length + otherSkills.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
