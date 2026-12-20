@@ -87,7 +87,6 @@ export default async function CampusEventsPage({
     })
     rsvpsByEvent.set(row.event_id, list)
   }
-  const totalRsvps = (rsvpRows || []).length
 
   const calendarNotice =
     params.calendar === "connected"
@@ -99,6 +98,12 @@ export default async function CampusEventsPage({
           : null
 
   const { upcoming, past } = splitByStart(eventRows)
+  // Each heading counts only the events listed under it. Upcoming used to include past
+  // registrations, so it said 25 above an event showing 0 / 20 (DEV-27).
+  const registrationsLabel = (list: typeof eventRows) => {
+    const total = list.reduce((sum, row) => sum + (rsvpsByEvent.get(row.id)?.length || 0), 0)
+    return `${list.length} event${list.length === 1 ? "" : "s"} · ${total.toLocaleString()} registration${total === 1 ? "" : "s"}`
+  }
   const renderEvents = (list: typeof eventRows, isPast = false) => (
     <ul className="space-y-2">
       {list.map((row) => {
@@ -230,7 +235,7 @@ export default async function CampusEventsPage({
 
       <DashboardPanel
         title="Upcoming"
-        badge={`${upcoming.length} event${upcoming.length === 1 ? "" : "s"} · ${totalRsvps.toLocaleString()} registration${totalRsvps === 1 ? "" : "s"} in total`}
+        badge={registrationsLabel(upcoming)}
         description="Each event shows registrations against capacity. Open the list to see who registered or export it."
       >
         {upcoming.length ? (
@@ -245,7 +250,7 @@ export default async function CampusEventsPage({
       </DashboardPanel>
 
       {past.length ? (
-        <DashboardPanel title="Past" badge={`${past.length}`} description="Registrations stay available for follow-up and export.">
+        <DashboardPanel title="Past" badge={registrationsLabel(past)} description="Registrations stay available for follow-up and export.">
           {renderEvents(past, true)}
         </DashboardPanel>
       ) : null}

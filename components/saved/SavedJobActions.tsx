@@ -15,9 +15,11 @@ type SavedJobActionsProps = {
   jobTitle: string
   userId: string
   isActive: boolean
+  /** The listing is gone: only Remove makes sense. */
+  unavailable?: boolean
 }
 
-export function SavedJobActions({ swipeId, jobId, jobTitle, userId, isActive }: SavedJobActionsProps) {
+export function SavedJobActions({ swipeId, jobId, jobTitle, userId, isActive, unavailable = false }: SavedJobActionsProps) {
   const router = useRouter()
   const { toast } = useToast()
   const [busy, setBusy] = useState<"apply" | "unsave" | null>(null)
@@ -59,6 +61,8 @@ export function SavedJobActions({ swipeId, jobId, jobTitle, userId, isActive }: 
         <Trash2 className="h-4 w-4" />
         <span className="ml-1.5 hidden sm:inline">Remove</span>
       </Button>
+      {unavailable ? null : (
+        <>
       <Button asChild variant="outline" size="sm" className="rounded-full">
         <Link href={`/jobs/${jobId}`}>View role</Link>
       </Button>
@@ -75,6 +79,8 @@ export function SavedJobActions({ swipeId, jobId, jobTitle, userId, isActive }: 
         <Send className="h-4 w-4" />
         Apply
       </Button>
+        </>
+      )}
     </div>
   )
 }

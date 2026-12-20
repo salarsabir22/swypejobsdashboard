@@ -12,7 +12,9 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser()
   const url = new URL(request.url)
-  const nextPath = url.searchParams.get("next")?.startsWith("/") ? url.searchParams.get("next")! : "/profile"
+  // Only paths on this site: "//host" and "/\\host" also start with "/" but leave it.
+  const requested = url.searchParams.get("next") || ""
+  const nextPath = /^\/(?![/\\])/.test(requested) ? requested : "/profile"
 
   if (!user) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(nextPath)}`, request.url))
 

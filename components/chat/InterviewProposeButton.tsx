@@ -287,7 +287,7 @@ export function InterviewProposeButton({
                       Connect Google Calendar once to schedule Meet interviews without leaving SwypeJobs.
                     </p>
                     <Button type="button" variant="outline" className="rounded-full" asChild>
-                      <a href="/api/calendar/google/start">Connect Google Calendar</a>
+                      <a href={`/api/calendar/google/start?next=${encodeURIComponent(`/chat/${matchId}`)}`}>Connect Google Calendar</a>
                     </Button>
                   </div>
                 ) : (

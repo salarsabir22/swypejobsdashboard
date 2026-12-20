@@ -60,43 +60,47 @@ export default async function SavedJobsPage() {
     supabase
       .from("job_swipes")
       .select(
-        "id, created_at, job_id, jobs(id, title, is_active, job_type, location, is_remote, recruiter_profiles(company_name, logo_url))"
+        // jobs(*): naming a column this database lacks fails the whole query.
+        "id, created_at, job_id, jobs(*, recruiter_profiles(company_name, logo_url))"
       )
       .eq("student_id", user.id)
       .eq("direction", "saved")
       .order("created_at", { ascending: false })
-      .limit(60),
+      .limit(200),
   ])
   if (profile?.role !== "student") redirect("/dashboard")
 
-  const { data } = savedRes
+  const { data, error: savedError } = savedRes
+  if (savedError) console.error("[saved] could not load saved jobs", savedError.message)
   const saved = (data || []) as SavedRow[]
 
   // A saved job the student can no longer read (closed, moved off their campus, or its
   // audience changed) comes back with jobs = null. Those used to count in "7 saved" and
   // then render nothing. Load the basics for this student's own saved IDs with the
-  // service role, so the list shows them (marked closed); drop only jobs that were deleted.
+  // service role, so the list shows them (marked closed). Anything still missing is listed as unavailable, so
+  // the list always matches the count (DEV-12).
   const missingIds = saved.filter((r) => !one(r.jobs)).map((r) => r.job_id)
   if (missingIds.length) {
     try {
       const admin = createAdminClient()
-      const { data: hidden } = await admin
+      const { data: hidden, error: hiddenError } = await admin
         .from("jobs")
-        .select("id, title, is_active, job_type, location, is_remote, recruiter_profiles(company_name, logo_url)")
+        .select("*, recruiter_profiles(company_name, logo_url)")
         .in("id", missingIds)
+      if (hiddenError) throw hiddenError
       const byId = new Map((hidden || []).map((j) => [j.id as string, j]))
       for (const row of saved) {
         if (one(row.jobs)) continue
         const job = byId.get(row.job_id)
         // A job the student can't see any more can't be applied to, so it shows as closed.
-        if (job) row.jobs = { ...job, is_active: false } as SavedRow["jobs"]
+        if (job) row.jobs = { ...job, is_active: false } as unknown as SavedRow["jobs"]
       }
     } catch (err) {
       console.error("[saved] could not load hidden saved jobs", err)
     }
   }
 
-  const rows = saved.filter((r) => one(r.jobs))
+  const rows = saved
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -114,7 +118,14 @@ export default async function SavedJobsPage() {
         }
       />
 
-      {!rows.length ? (
+      {savedError ? (
+        <DashboardEmptyState
+          icon={Bookmark}
+          title="Couldn’t load your saved jobs"
+          description="They’re still saved. Refresh the page to try again."
+          primaryAction={{ href: "/saved", label: "Try again" }}
+        />
+      ) : !rows.length ? (
         <DashboardEmptyState
           icon={Bookmark}
           title="No saved roles yet"
@@ -125,7 +136,26 @@ export default async function SavedJobsPage() {
         <ul className="space-y-3">
           {rows.map((row) => {
             const job = one(row.jobs)
-            if (!job) return null
+            if (!job) {
+              return (
+                <li key={row.id}>
+                  <Card>
+                    <CardContent className="space-y-3 p-4 sm:p-5">
+                      <h2 className="font-heading text-base font-semibold tracking-tight">This job is no longer available</h2>
+                      <p className="text-[12px] text-muted-foreground">Saved {formatDate(row.created_at)}</p>
+                      <SavedJobActions
+                        swipeId={row.id}
+                        jobId={row.job_id}
+                        jobTitle="This job"
+                        userId={user.id}
+                        isActive={false}
+                        unavailable
+                      />
+                    </CardContent>
+                  </Card>
+                </li>
+              )
+            }
             const company = one(job.recruiter_profiles)
             const place = job.is_remote ? "Remote" : job.location
             return (

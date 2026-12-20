@@ -215,6 +215,9 @@ body {
 
 @layer base {
   * { border-color: var(--border); }
+  /* Tailwind 4 leaves buttons on the default arrow; show the hand on anything clickable (DEV-32). */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
 }
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
