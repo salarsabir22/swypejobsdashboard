@@ -136,3 +136,31 @@ export function pkDayBounds(dayKey?: string | null) {
   const end = new Date(start.getTime() + 86400000 - 1)
   return { start, end, label: key }
 }
+
+/** Shown next to every picker, so nobody assumes their device's time zone. */
+export const APP_TIMEZONE_LABEL = APP_TIMEZONE === "Asia/Karachi" ? "Pakistan time" : APP_TIMEZONE.replace(/_/g, " ")
+
+const pad2 = (n: number) => String(n).padStart(2, "0")
+
+/**
+ * A picker value ("2026-12-18T09:00") is a campus wall-clock time, whatever zone the device
+ * is in. Turn it into the UTC instant to store. Never use `new Date(value)` on it: that reads
+ * the device's zone, which is how 9:00 AM was saved as 2:00 PM.
+ */
+export function pkLocalToIso(value: string | null | undefined) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(value || "")
+  if (!m) return null
+  const [, y, mo, d, h = "00", mi = "00"] = m
+  const asUtc = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi))
+  const check = new Date(asUtc)
+  if (check.getUTCMonth() !== Number(mo) - 1 || check.getUTCDate() !== Number(d)) return null
+  return new Date(asUtc - zoneOffsetMinutes(new Date(asUtc)) * 60000).toISOString()
+}
+
+/** The reverse: a stored instant as the campus wall-clock string a picker takes. */
+export function toPkLocal(value: DateInput) {
+  const date = toDate(value)
+  if (!date) return ""
+  const p = pkParts(date)
+  return `${p.year}-${pad2(p.month)}-${pad2(p.day)}T${pad2(p.hour)}:${pad2(p.minute)}`
+}

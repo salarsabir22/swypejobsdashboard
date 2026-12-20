@@ -98,7 +98,7 @@ export default async function CampusGroupDetailPage({
 
       <DashboardPanel
         title={group.name}
-        badge={`${group.memberCount.toLocaleString()} members`}
+        badge={`${group.memberCount.toLocaleString()} ${group.memberCount === 1 ? "member" : "members"}`}
         description={
           group.description ||
           (group.summary.length ? group.summary.join(" · ") : "Directory group")

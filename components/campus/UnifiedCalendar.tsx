@@ -7,7 +7,7 @@ import { CALENDAR_KIND_LABEL, type CalendarItem, type CalendarItemKind } from "@
 import { humanLabel } from "@/lib/status-label"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { APP_TIMEZONE } from "@/lib/datetime"
+import { APP_TIMEZONE, formatPkTime, pkDayKey } from "@/lib/datetime"
 
 const KINDS: CalendarItemKind[] = ["event", "advising", "interview"]
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -20,9 +20,13 @@ const MARKER: Record<CalendarItemKind, string> = {
 }
 const KIND_ICON = { event: CalendarDays, advising: Handshake, interview: Video } as const
 
+/** Grid cells are plain calendar dates (local fields). */
 function dayKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 }
+
+/** Items are instants: file them under their Pakistan calendar day, not the device's. */
+const itemDay = (iso: string) => pkDayKey(iso)
 
 function shiftMonth(monthKey: string, delta: number) {
   const [y, m] = monthKey.split("-").map(Number)
@@ -30,12 +34,11 @@ function shiftMonth(monthKey: string, delta: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
 }
 
+/** One 12-hour format in campus time everywhere (the grid said 14:00, the agenda 9:00 AM). */
 function timeLabel(item: CalendarItem) {
-  const start = new Date(item.start)
-  const opts: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" }
-  const s = start.toLocaleTimeString(undefined, opts)
+  const s = formatPkTime(item.start)
   if (!item.end) return s
-  return `${s} – ${new Date(item.end).toLocaleTimeString(undefined, opts)}`
+  return `${s} – ${formatPkTime(item.end)}`
 }
 
 export function UnifiedCalendar({
@@ -54,14 +57,14 @@ export function UnifiedCalendar({
   const [enabled, setEnabled] = useState<Set<CalendarItemKind>>(() => new Set(KINDS))
   // Captured once so render stays pure; the page is server-rendered per request anyway.
   const [now] = useState(() => Date.now())
-  const todayKey = dayKey(new Date(now))
+  const todayKey = pkDayKey(new Date(now))
   const [selected, setSelected] = useState<string>(() => (todayKey.startsWith(monthKey) ? todayKey : `${monthKey}-01`))
 
   const visible = useMemo(() => items.filter((item) => enabled.has(item.kind)), [items, enabled])
   const byDay = useMemo(() => {
     const map = new Map<string, CalendarItem[]>()
     for (const item of visible) {
-      const key = dayKey(new Date(item.start))
+      const key = itemDay(item.start)
       const list = map.get(key) || []
       list.push(item)
       map.set(key, list)
@@ -71,7 +74,8 @@ export function UnifiedCalendar({
 
   const counts = useMemo(() => {
     const out: Record<CalendarItemKind, number> = { event: 0, advising: 0, interview: 0 }
-    for (const item of items) if (item.start.startsWith(monthKey) || dayKey(new Date(item.start)).startsWith(monthKey)) out[item.kind] += 1
+    // Count what the chips filter: items in this month, by campus day.
+    for (const item of items) if (itemDay(item.start).startsWith(monthKey)) out[item.kind] += 1
     return out
   }, [items, monthKey])
 
@@ -96,7 +100,7 @@ export function UnifiedCalendar({
             </Link>
           </Button>
           <h2 className="min-w-[10rem] text-center font-heading text-lg font-semibold">
-            {first.toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE, month: "long", year: "numeric" })}
+            {new Date(Date.UTC(year, month - 1, 15)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" })}
           </h2>
           <Button asChild variant="outline" size="icon" className="size-9 rounded-full">
             <Link href={href(shiftMonth(monthKey, 1))} aria-label="Next month">
@@ -174,7 +178,7 @@ export function UnifiedCalendar({
                   </span>
                   {dayItems.slice(0, 3).map((item) => (
                     <span key={item.id} className={cn("truncate rounded-md border px-1.5 py-0.5 text-[11px] leading-tight", MARKER[item.kind])}>
-                      {new Date(item.start).toLocaleTimeString("en-GB", { timeZone: APP_TIMEZONE, hour: "numeric", minute: "2-digit" })} {item.title}
+                      {formatPkTime(item.start)} {item.title}
                     </span>
                   ))}
                   {dayItems.length > 3 ? <span className="text-[11px] text-muted-foreground">+{dayItems.length - 3} more</span> : null}
@@ -187,7 +191,7 @@ export function UnifiedCalendar({
         <aside className="space-y-4">
           <section className="space-y-2 rounded-2xl border border-border p-4">
             <h3 className="text-sm font-semibold">
-              {new Date(`${selected}T12:00:00`).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE, weekday: "long", month: "long", day: "numeric" })}
+              {new Date(`${selected}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" })}
             </h3>
             {agenda.length ? <AgendaList items={agenda} /> : <p className="text-sm text-muted-foreground">Nothing scheduled.</p>}
           </section>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import type { Notification } from "@/types"
 import { formatStamp } from "@/lib/utils"
+import { pkDayKey } from "@/lib/datetime"
 import { resolveNotificationPath } from "@/lib/chat-navigation"
 import { enrichNotifications } from "@/lib/notify/enrich"
 import { PushOptIn } from "@/components/nav/PushOptIn"
@@ -21,31 +22,36 @@ export default function NotificationsPage() {
   const [chatUnreadCount, setChatUnreadCount] = useState(0)
   const [actingId, setActingId] = useState<string | null>(null)
 
-  const unreadCount = useMemo(() => items.filter((n) => !n.is_read).length, [items])
+  // The real unread total (the list shows the latest 50), the same number the bell shows.
+  const [unreadTotal, setUnreadTotal] = useState(0)
+  const unreadCount = Math.max(unreadTotal, items.filter((n) => !n.is_read).length)
 
   // Today / Yesterday / Earlier, as in the design.
   const groups = useMemo(() => {
-    const start = new Date()
-    start.setHours(0, 0, 0, 0)
-    const today = start.getTime()
-    const yesterday = today - 86_400_000
+    // Pakistan calendar days, not the device's: today's items were filed under Yesterday on UTC.
+    const now = new Date()
+    const today = pkDayKey(now)
+    const yesterday = pkDayKey(new Date(now.getTime() - 86_400_000))
     const buckets: { label: string; rows: Notification[] }[] = [
       { label: "Today", rows: [] },
       { label: "Yesterday", rows: [] },
       { label: "Earlier", rows: [] },
     ]
     for (const n of items) {
-      const t = new Date(n.created_at).getTime()
-      buckets[t >= today ? 0 : t >= yesterday ? 1 : 2].rows.push(n)
+      const day = pkDayKey(n.created_at)
+      buckets[day === today ? 0 : day === yesterday ? 1 : 2].rows.push(n)
     }
     return buckets.filter((b) => b.rows.length)
   }, [items])
 
   const markAllRead = async () => {
-    const ids = items.filter((n) => !n.is_read).map((n) => n.id)
-    if (!ids.length) return
-    await supabase.from("notifications").update({ is_read: true }).in("id", ids)
+    const { data } = await supabase.auth.getUser()
+    if (!data.user) return
+    // Every unread notification, not just the 50 on screen (the bell stayed at 11).
+    await supabase.from("notifications").update({ is_read: true }).eq("user_id", data.user.id).eq("is_read", false)
     setItems((prev) => prev.map((x) => ({ ...x, is_read: true })))
+    setUnreadTotal(0)
+    window.dispatchEvent(new Event("notifications:changed"))
   }
 
   useEffect(() => {
@@ -58,11 +64,11 @@ export default function NotificationsPage() {
         return
       }
 
-      const { data: notifications } = await supabase
-        .from("notifications")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50)
+      const [{ data: notifications }, { count }] = await Promise.all([
+        supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(50),
+        supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false),
+      ])
+      setUnreadTotal(count ?? 0)
 
       try {
         const res = await fetch("/api/chat/unread")
@@ -83,6 +89,8 @@ export default function NotificationsPage() {
     if (!n.is_read) {
       await supabase.from("notifications").update({ is_read: true }).eq("id", n.id)
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)))
+      setUnreadTotal((prev) => Math.max(0, prev - 1))
+      window.dispatchEvent(new Event("notifications:changed"))
     }
 
     router.push(await resolveNotificationPath(supabase, n))
@@ -95,7 +103,7 @@ export default function NotificationsPage() {
         <div>
           <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] text-sj-ink sm:text-[1.5rem]">Notifications</h1>
           <p className="mt-1 text-sm text-sj-muted">
-            {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
+            {loading ? "Checking for updates…" : unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
             {chatUnreadCount > 0 ? ` · ${chatUnreadCount} unread chat message${chatUnreadCount > 1 ? "s" : ""}` : ""}
           </p>
         </div>

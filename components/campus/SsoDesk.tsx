@@ -62,6 +62,26 @@ async function post(body: Record<string, unknown>) {
   return data
 }
 
+/**
+ * Personal addresses were shown in full with the Google account ID. Campus addresses stay
+ * readable (staff need them); anything else is masked, and raw sign-in IDs are hidden.
+ */
+function shownEmail(email: string | null | undefined) {
+  if (!email) return "Account without an email"
+  if (isIobmCampusEmail(email)) return email
+  const [local, domain] = email.split("@")
+  return `${local.slice(0, 1)}${"•".repeat(Math.max(2, Math.min(6, local.length - 1)))}@${domain || ""}`
+}
+
+function providerLabel(provider: string | null | undefined) {
+  const p = (provider || "").toLowerCase()
+  if (p.includes("google")) return "Google"
+  if (p.includes("saml")) return "Campus SSO (SAML)"
+  if (p.includes("oidc")) return "Campus SSO (OIDC)"
+  if (p.includes("email") || p.includes("password")) return "Email and password"
+  return provider || "Unknown"
+}
+
 export function SsoDesk({
   identities,
   conflicts,
@@ -111,6 +131,8 @@ export function SsoDesk({
     setBusy(true)
     try {
       const data = (await post({ action: "merge_preview", keepUserId: keepUserId.trim(), absorbUserId: absorbUserId.trim() })) as {
+        keepUserId: string
+        absorbUserId: string
         keep: { email: string | null; name: string | null; role: string | null }
         absorb: { email: string | null; name: string | null; role: string | null }
       }
@@ -121,7 +143,8 @@ export function SsoDesk({
         lines: [`Keep: ${label(data.keep)}`, `Disable: ${label(data.absorb)}`],
         confirmLabel: "Merge accounts",
         destructive: true,
-        body: { action: "merge", keepUserId: keepUserId.trim(), absorbUserId: absorbUserId.trim() },
+        // The server resolved the emails to accounts; merge exactly the pair shown.
+        body: { action: "merge", keepUserId: data.keepUserId, absorbUserId: data.absorbUserId },
       })
     } catch (error) {
       toast({ variant: "destructive", title: error instanceof Error ? error.message : "Could not preview merge" })
@@ -176,7 +199,7 @@ export function SsoDesk({
           <ul className="space-y-3">
             {conflicts.map((row) => (
               <li key={row.id} className="space-y-2 rounded-2xl border border-border p-4">
-                <p className="text-sm font-medium">{row.email || row.user_id}</p>
+                <p className="text-sm font-medium">{shownEmail(row.email)}</p>
                 <dl className="grid gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
                   <div>Current role: <span className="text-foreground">{row.existing_role || "none"}</span></div>
                   <div>Requested: <span className="text-foreground">{row.requested_portal}{row.requested_role ? ` (${row.requested_role})` : ""}</span></div>
@@ -187,7 +210,7 @@ export function SsoDesk({
                       {isIobmCampusEmail(row.email) ? " (campus)" : " (not a campus address)"}
                     </span>
                   </div>
-                  <div>Sign-in: <span className="text-foreground">{row.provider || "unknown"}{row.subject ? ` · ${row.subject}` : ""}</span></div>
+                  <div>Sign-in: <span className="text-foreground">{providerLabel(row.provider)}</span></div>
                   {row.created_at ? <div>Requested on: <span className="text-foreground">{formatPkDateTime(row.created_at)}</span></div> : null}
                 </dl>
                 <div className="flex flex-wrap gap-2">
@@ -221,10 +244,10 @@ export function SsoDesk({
 
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Merge duplicate accounts</h3>
-        <p className="text-sm text-muted-foreground">Keep one user, move the IoBM NameID/sub onto it, and disable the other.</p>
+        <p className="text-sm text-muted-foreground">Keep one account, move its campus sign-in onto it, and disable the other. You’ll see both people before anything changes.</p>
         <div className="grid gap-2 sm:grid-cols-2">
-          <Input value={keepUserId} onChange={(e) => setKeepUserId(e.target.value)} placeholder="Keep user id" />
-          <Input value={absorbUserId} onChange={(e) => setAbsorbUserId(e.target.value)} placeholder="Disable user id" />
+          <Input value={keepUserId} onChange={(e) => setKeepUserId(e.target.value)} placeholder="Email of the account to keep" aria-label="Email of the account to keep" />
+          <Input value={absorbUserId} onChange={(e) => setAbsorbUserId(e.target.value)} placeholder="Email of the duplicate to disable" aria-label="Email of the duplicate to disable" />
         </div>
         <Button
           size="sm"
@@ -270,9 +293,9 @@ export function SsoDesk({
             {identities.map((row) => (
               <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-secondary/40 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{row.email || row.user_id}</p>
+                  <p className="truncate text-sm font-medium">{shownEmail(row.email)}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {row.provider} · {row.subject} · {row.user_id}
+                    {providerLabel(row.provider)}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

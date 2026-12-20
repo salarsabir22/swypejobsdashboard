@@ -19,7 +19,7 @@ import { DateTimePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { APP_TIMEZONE } from "@/lib/datetime"
+import { APP_TIMEZONE_LABEL, formatPkDateTime, pkLocalToIso, toPkLocal } from "@/lib/datetime"
 
 type CalendarStatus = {
   configured: boolean
@@ -57,12 +57,14 @@ export function InterviewProposeButton({
   const [addToCalendar, setAddToCalendar] = useState(true)
   const [calendar, setCalendar] = useState<CalendarStatus | null>(null)
   const [busy, setBusy] = useState(false)
-  const minDateTime = (() => {
-    const d = new Date(Date.now() + 5 * 60 * 1000)
-    d.setSeconds(0, 0)
-    const pad = (n: number) => String(n).padStart(2, "0")
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-  })()
+  // Picker values are Pakistan wall-clock times, whatever the device's time zone.
+  // "Now" is read once and refreshed each minute, so the earliest slot stays current while the dialog is open.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const minDateTime = toPkLocal(now + 5 * 60 * 1000)
 
   useEffect(() => {
     if (!open) return
@@ -86,7 +88,8 @@ export function InterviewProposeButton({
       toast({ variant: "destructive", title: "Pick a time" })
       return
     }
-    if (new Date(when).getTime() < Date.now()) {
+    const proposedAt = pkLocalToIso(when)
+    if (!proposedAt || new Date(proposedAt).getTime() < Date.now()) {
       toast({ variant: "destructive", title: "Choose a future time" })
       return
     }
@@ -97,7 +100,6 @@ export function InterviewProposeButton({
 
     setBusy(true)
     const supabase = createClient()
-    const proposedAt = new Date(when).toISOString()
     let locationOrLink = link.trim() || null
     let calendarCreated = false
 
@@ -167,9 +169,12 @@ export function InterviewProposeButton({
       return
     }
 
-    const whenLabel = new Date(when).toLocaleString("en-GB", { timeZone: APP_TIMEZONE, dateStyle: "medium", timeStyle: "short" })
+    const whenLabel = `${formatPkDateTime(proposedAt)} (${APP_TIMEZONE_LABEL})`
     const formatLabel = format === "virtual" ? "Virtual" : "On-site"
-    const text = `Interview proposed for ${whenLabel} · ${formatLabel}${locationOrLink ? ` · ${locationOrLink}` : ""}`
+    // The note goes in the message too: it was only stored on the proposal, so the student never saw it.
+    const text = `Interview proposed for ${whenLabel} · ${formatLabel}${locationOrLink ? ` · ${locationOrLink}` : ""}${
+      note.trim() ? `\n\n${note.trim()}` : ""
+    }\n\nAccept or decline from the bar at the top of this chat.`
     await supabase.from("messages").insert({
       conversation_id: conversationId,
       sender_id: currentUserId,
@@ -187,7 +192,7 @@ export function InterviewProposeButton({
     requestStudentEmail({
       kind: "interview",
       matchId,
-      message: `${text}${note.trim() ? `\n\n${note.trim()}` : ""}`,
+      message: text,
     })
     onSent?.(text)
     toast({
@@ -222,8 +227,8 @@ export function InterviewProposeButton({
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="interview-when">When</Label>
-              <DateTimePicker id="interview-when" value={when} onChange={setWhen} min={minDateTime} />
+              <Label htmlFor="interview-when">When ({APP_TIMEZONE_LABEL})</Label>
+              <DateTimePicker id="interview-when" value={when} onChange={setWhen} min={minDateTime} minuteStep={15} />
             </div>
             <div className="space-y-1.5">
               <Label>Format</Label>

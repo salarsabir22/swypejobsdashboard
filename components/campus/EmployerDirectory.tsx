@@ -7,7 +7,6 @@ import { Linkedin, MessageSquare, ShieldOff } from "lucide-react"
 import type { CampusDirectoryEmployer, CampusEmployerDirectoryFilters } from "@/lib/campus/employer-directory"
 import { useToast } from "@/lib/hooks/use-toast"
 import { CreateDirectoryGroupDialog } from "@/components/campus/CreateDirectoryGroupDialog"
-import { PartnershipReviewButtons } from "@/components/campus/PartnershipReviewButtons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -219,9 +218,6 @@ export function EmployerDirectory({
                   <TableCell className="tabular-nums">{row.studentsHired.toLocaleString()}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap justify-end gap-1.5">
-                      {canMutate && row.partnerId && row.status === "pending" ? (
-                        <PartnershipReviewButtons id={row.partnerId} />
-                      ) : null}
                       {hasAccount ? (
                         <Button asChild size="sm" variant="outline" className="h-8 rounded-full px-2.5" title="Open profile">
                           <Link href={`/company/${row.id}`}>Profile</Link>

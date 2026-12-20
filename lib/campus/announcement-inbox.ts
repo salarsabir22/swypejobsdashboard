@@ -2,6 +2,13 @@ import { announcementTargetsGroup, type AnnouncementAudienceGroup } from "@/lib/
 import { belongsToCampus, readStudentCampusMembership } from "@/lib/campus/student-campus"
 import { announcementLiveAt, isScheduledForLater } from "@/lib/campus/scheduled-announcements"
 
+const REPLY_WINDOW_MS = 30 * 86_400_000
+
+export function isStaleForReply(liveAt: string | null | undefined, now = Date.now()) {
+  const t = liveAt ? new Date(liveAt).getTime() : NaN
+  return Number.isFinite(t) && now - t > REPLY_WINDOW_MS
+}
+
 /** One campus notice as a student sees it. */
 export type StudentAnnouncementRow = {
   id: string
@@ -80,7 +87,14 @@ export async function loadAnnouncementInbox(
     .sort((a: { publish_at?: string | null; created_at?: string | null }, b: { publish_at?: string | null; created_at?: string | null }) =>
       announcementLiveAt(b).localeCompare(announcementLiveAt(a))
     )
-    .slice(0, opts.limit ?? 40) as StudentAnnouncementRow[]
+    .slice(0, opts.limit ?? 40)
+    // A required notice with no end date stops asking for a reply after 30 days:
+    // November notices still said "Needs a reply" in mid-December.
+    .map((row: StudentAnnouncementRow & { publish_at?: string | null }) =>
+      row.requires_ack && !row.expires_at && isStaleForReply(announcementLiveAt(row))
+        ? { ...row, requires_ack: false }
+        : row
+    ) as StudentAnnouncementRow[]
 
   return {
     campusConnected: true,

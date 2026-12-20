@@ -14,7 +14,13 @@ import type { Job } from "@/types"
 import { loadRecruiterJobStats } from "@/lib/jobs/recruiter-stats"
 
 function formatJobType(raw: string) {
-  return raw.replace(/_/g, " ")
+  const s = raw.replace(/_/g, " ")
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+/** "landhi" → "Landhi"; leaves "PECHS" and "Karachi" alone. */
+function titleCase(value: string) {
+  return value.replace(/\b([a-z])([a-z]*)/g, (_, a: string, b: string) => a.toUpperCase() + b)
 }
 
 export default async function JobsPage({
@@ -61,16 +67,17 @@ export default async function JobsPage({
     if (!job.is_active) return { label: "Paused", tone: "outline" as const }
     const r = reviewSummary.get(job.id)
     if (job.moderation_status === "approved" || r?.approved) return { label: r?.held ? "Live · held at a campus" : "Live", tone: "success" as const }
-    if (r?.held) return { label: "Held by career office", tone: "outline" as const }
+    if (r?.held) return { label: "Held or declined by career office", tone: "outline" as const }
     return { label: "Waiting for review", tone: "outline" as const }
   }
 
   const stats = await loadRecruiterJobStats(supabase, user.id, jobIds)
   const perJobStats = stats.perJob
   const totalApplications = stats.totals.applications
-  const totalMatches = stats.totals.matches
-  const totalCandidatesViewed = stats.totals.reviewed
-  const activeJobs = (jobs || []).filter((j: Job) => j.is_active).length
+  const totalMatches = stats.totals.matchedApplicants
+  const totalCandidatesViewed = stats.totals.reviewedApplicants
+  // "Active" means live for students: not paused, closed, or still waiting for review (QA: "6 active" with 4 live).
+  const activeJobs = jobs.filter((j) => statusOf(j).tone === "success").length
   const isApproved =
     recruiterProfile && "is_approved" in recruiterProfile
       ? (recruiterProfile as { is_approved?: boolean }).is_approved
@@ -83,7 +90,7 @@ export default async function JobsPage({
     <div className="space-y-10">
       <DiscoverHeader
         title="Jobs"
-        description={`Each job goes live at a campus once its career center approves it · ${activeJobs} active of ${jobs?.length || 0}.`}
+        description={`Each job goes live at a campus once its career center approves it · ${activeJobs} live of ${jobs?.length || 0}.`}
         action={
           <div className="flex w-full flex-wrap items-center gap-2">
             <Button asChild variant="outline" className="rounded-full">
@@ -119,14 +126,14 @@ export default async function JobsPage({
             columns={4}
             caption="Across all roles"
             items={[
-              { label: "Active listings", value: activeJobs },
+              { label: "Live listings", value: activeJobs },
               { label: "Applications", value: totalApplications },
               {
-                label: "Matches",
+                label: "Applicants in chat",
                 value: totalMatches,
                 sub: totalApplications > 0 ? `${overallMatchRate}% of applications` : undefined,
               },
-              { label: "Candidates reviewed", value: totalCandidatesViewed },
+              { label: "Applicants reviewed", value: totalCandidatesViewed },
             ]}
           />
 
@@ -143,8 +150,8 @@ export default async function JobsPage({
               <CardContent className="space-y-4 pt-0">
                 {[
                   { label: "Applications received", value: totalApplications },
-                  { label: "Candidates reviewed", value: totalCandidatesViewed },
-                  { label: "Mutual matches", value: totalMatches },
+                  { label: "Applicants reviewed", value: totalCandidatesViewed },
+                  { label: "Applicants in chat", value: totalMatches },
                 ].map(({ label, value }) => (
                   <div key={label} className="flex items-center gap-3">
                     <p className="w-24 shrink-0 font-body text-xs text-muted-foreground sm:w-36">{label}</p>
@@ -216,7 +223,12 @@ export default async function JobsPage({
                   currency: job.salary_currency,
                   note: job.compensation_note,
                 })
-                const meta = [formatJobType(job.job_type), job.is_remote ? "Remote" : job.location || null, pay]
+                const where = job.is_remote
+                  ? "Remote"
+                  : job.location
+                    ? `${(job as Job & { is_hybrid?: boolean }).is_hybrid ? "Hybrid · " : ""}${titleCase(job.location)}`
+                    : null
+                const meta = [formatJobType(job.job_type), where, pay]
                   .filter(Boolean)
                   .join(" · ")
                 const status = statusOf(job)

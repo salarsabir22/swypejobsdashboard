@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -57,6 +57,11 @@ export default async function CandidatePublicPage({
     user && !isOwner && viewer?.role !== "recruiter"
       ? await supabase.from("campus_staff").select("university, staff_role").eq("user_id", user.id).maybeSingle()
       : { data: null }
+  // The site promises only verified employers and the career office see a profile. A shared link
+  // used to open it for anyone; now a signed-out visitor is asked to sign in, and other students
+  // can't open it.
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/candidates/${id}${jobId ? `?job=${jobId}` : ""}`)}`)
+  if (!isOwner && !isRecruiter && viewer?.role !== "admin" && viewer?.role !== "university" && !staffRow) notFound()
   const isCdcSuperAdmin =
     viewer?.role === "admin" ||
     (staffRow?.staff_role === "director" && sameCampus(staffRow.university, student?.university))

@@ -10,12 +10,14 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { ToastAction } from "@/components/ui/toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { getInitials, formatDate, cn } from "@/lib/utils"
 import { useToast } from "@/lib/hooks/use-toast"
-import { PIPELINE_LABEL, PIPELINE_NOTIFICATION, PIPELINE_STATUSES, type PipelineStatus } from "@/lib/match/fit"
+import { PIPELINE_LABEL, PIPELINE_NOTIFICATION, PIPELINE_STATUSES, effectiveStage, type PipelineStatus } from "@/lib/match/fit"
+import { friendlyDbError } from "@/lib/db-errors"
 import { requestStudentEmail } from "@/lib/email/client"
 import { PipelineSkeleton } from "@/components/skeletons"
 import { ShowMoreButton, ShowMoreList } from "@/components/ui/show-more-list"
@@ -104,7 +106,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     setMatches(all)
     setOverallStats({
       totalMatches: all.length,
-      shortlisted: all.filter((m) => m.is_shortlisted && !m.is_archived).length,
+      shortlisted: all.filter((m) => !m.is_archived && effectiveStage(m) === "shortlisted").length,
       inConversation: all.filter((m) =>
         Array.isArray(m.conversations)
           ? m.conversations.length > 0
@@ -128,54 +130,98 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
   // every star got in the way when shortlisting ten people in a row.
   const toggleShortlist = async (matchId: string, current: boolean) => {
     const supabase = createClient()
-    const { error } = await supabase.from("matches").update({ is_shortlisted: !current }).eq("id", matchId)
+    const match = matches.find((m) => m.id === matchId)
+    const status = (match?.pipeline_status || "chatting") as PipelineStatus
+    // One write for the star and the stage, so they can't disagree.
+    const nextStage: PipelineStatus | null =
+      !current && status === "chatting" ? "shortlisted" : current && status === "shortlisted" ? "chatting" : null
+    let { error } = await supabase
+      .from("matches")
+      .update(nextStage ? { is_shortlisted: !current, pipeline_status: nextStage } : { is_shortlisted: !current })
+      .eq("id", matchId)
+    if (error && nextStage && /pipeline_status_check/i.test(error.message)) {
+      // Database not updated yet: keep the star; the board still shows them as Shortlisted.
+      ;({ error } = await supabase.from("matches").update({ is_shortlisted: !current }).eq("id", matchId))
+      if (!error) {
+        setMatches((prev) => prev.map((m) => (m.id === matchId ? { ...m, is_shortlisted: !current } : m)))
+        return
+      }
+    }
     if (error) {
-      toast({ variant: "destructive", title: "Couldn’t update shortlist", description: error.message })
+      toast({ variant: "destructive", title: "Couldn’t update shortlist", description: friendlyDbError(error, "update the shortlist") })
       return
     }
-    setMatches((prev) => prev.map((m) => (m.id === matchId ? { ...m, is_shortlisted: !current } : m)))
-    const status = (matches.find((m) => m.id === matchId)?.pipeline_status || "chatting") as PipelineStatus
-    if (!current && status === "chatting") await updatePipeline(matchId, "shortlisted")
-    else if (current && status === "shortlisted") await updatePipeline(matchId, "chatting")
+    setMatches((prev) =>
+      prev.map((m) => (m.id === matchId ? { ...m, is_shortlisted: !current, ...(nextStage ? { pipeline_status: nextStage } : {}) } : m))
+    )
+    if (nextStage === "shortlisted") notifyStage(match, matchId, "shortlisted")
   }
 
-  const toggleArchive = async (matchId: string, current: boolean) => {
+  const toggleArchive = async (matchId: string, current: boolean, undo = false) => {
     const supabase = createClient()
-    await supabase.from("matches").update({ is_archived: !current }).eq("id", matchId)
+    const { error } = await supabase.from("matches").update({ is_archived: !current }).eq("id", matchId)
+    if (error) {
+      toast({ variant: "destructive", title: "Couldn’t update", description: friendlyDbError(error, "archive this candidate") })
+      return
+    }
     setMatches((prev) => prev.map((m) => (m.id === matchId ? { ...m, is_archived: !current } : m)))
     setOverallStats((prev) => ({
       ...prev,
       archived: !current ? prev.archived + 1 : prev.archived - 1,
     }))
-    toast({ title: current ? "Unarchived" : "Archived" })
+    toast({
+      title: current ? "Unarchived" : "Archived",
+      action: undo ? undefined : (
+        <ToastAction altText="Undo" onClick={() => void toggleArchive(matchId, !current, true)}>
+          Undo
+        </ToastAction>
+      ),
+    })
+  }
+
+  const notifyStage = (match: MatchRow | undefined, matchId: string, status: PipelineStatus) => {
+    // Spec 5.3: students get an automatic status update when they're shortlisted / moved forward.
+    const studentId = match?.student_id || match?.profiles?.id
+    const copy = PIPELINE_NOTIFICATION[status]
+    if (!studentId || !copy) return
+    const supabase = createClient()
+    const jobTitle = match?.jobs?.title || "Your application"
+    void supabase.from("notifications").insert({
+      user_id: studentId,
+      type: "pipeline_update",
+      title: copy.title,
+      body: copy.body(jobTitle),
+      data: { match_id: matchId, job_id: match?.job_id ?? null, pipeline_status: status, job_title: match?.jobs?.title ?? null },
+    })
+    requestStudentEmail({ kind: "pipeline", matchId, status })
   }
 
   const updatePipeline = async (matchId: string, status: PipelineStatus) => {
     const supabase = createClient()
     const match = matches.find((m) => m.id === matchId)
-    const previous = (match?.pipeline_status as PipelineStatus | undefined) || "chatting"
+    const previous = match ? effectiveStage(match) : "chatting"
     if (previous === status) return
-    const { error } = await supabase.from("matches").update({ pipeline_status: status }).eq("id", matchId)
+    // Shortlisted and the star are one thing: setting the stage sets the star, leaving it clears it.
+    const star = status === "shortlisted" ? true : previous === "shortlisted" && status === "chatting" ? false : undefined
+    const patch = { pipeline_status: status, ...(star === undefined ? {} : { is_shortlisted: star }) }
+    let { error } = await supabase.from("matches").update(patch).eq("id", matchId)
+    if (error && status === "shortlisted" && /pipeline_status_check/i.test(error.message)) {
+      // Database not updated yet: a starred candidate who is chatting already shows as Shortlisted.
+      ;({ error } = await supabase.from("matches").update({ pipeline_status: "chatting", is_shortlisted: true }).eq("id", matchId))
+      if (!error) {
+        setMatches((prev) => prev.map((m) => (m.id === matchId ? { ...m, pipeline_status: "chatting", is_shortlisted: true } : m)))
+        toast({ title: "Moved to Shortlisted" })
+        notifyStage(match, matchId, status)
+        return
+      }
+    }
     if (error) {
-      toast({ variant: "destructive", title: "Couldn’t update status", description: error.message })
+      toast({ variant: "destructive", title: "Couldn’t update status", description: friendlyDbError(error, "move this candidate") })
       return
     }
-    setMatches((prev) => prev.map((m) => (m.id === matchId ? { ...m, pipeline_status: status } : m)))
-
-    // Spec 5.3: students get an automatic status update when they're shortlisted / moved forward.
-    const studentId = match?.student_id || match?.profiles?.id
-    const copy = PIPELINE_NOTIFICATION[status]
-    if (studentId && copy) {
-      const jobTitle = match?.jobs?.title || "Your application"
-      void supabase.from("notifications").insert({
-        user_id: studentId,
-        type: "pipeline_update",
-        title: copy.title,
-        body: copy.body(jobTitle),
-        data: { match_id: matchId, job_id: match?.job_id ?? null, pipeline_status: status, job_title: match?.jobs?.title ?? null },
-      })
-      requestStudentEmail({ kind: "pipeline", matchId, status })
-    }
+    setMatches((prev) => prev.map((m) => (m.id === matchId ? { ...m, ...patch } : m)))
+    toast({ title: `Moved to ${PIPELINE_LABEL[status]}` })
+    notifyStage(match, matchId, status)
   }
 
   const saveNotes = async (matchId: string, notes: string) => {
@@ -200,15 +246,18 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
   const archived = inJob.filter((m) => m.is_archived)
   const displayed = tab === "all" ? active : tab === "starred" ? shortlisted : archived
   const stageCounts: Record<StageTab, number> = {
-    chatting: active.filter((m) => (m.pipeline_status || "chatting") === "chatting").length,
-    shortlisted: active.filter((m) => m.pipeline_status === "shortlisted").length,
-    interview: active.filter((m) => m.pipeline_status === "interview").length,
-    offer: active.filter((m) => m.pipeline_status === "offer").length,
-    hired: active.filter((m) => m.pipeline_status === "hired").length,
+    chatting: active.filter((m) => effectiveStage(m) === "chatting").length,
+    shortlisted: active.filter((m) => effectiveStage(m) === "shortlisted").length,
+    interview: active.filter((m) => effectiveStage(m) === "interview").length,
+    offer: active.filter((m) => effectiveStage(m) === "offer").length,
+    hired: active.filter((m) => effectiveStage(m) === "hired").length,
     archived: archived.length,
   }
 
-  const MatchCard = ({ match, compact }: { match: MatchRow; compact?: boolean }) => {
+  // A plain render function, not a component: defined inside the view, <MatchCard/> was a
+  // new component type on every render, so each star or note remounted the whole board
+  // (it redrew and jumped to the top).
+  const renderMatchCard = (match: MatchRow, compact?: boolean) => {
     const profile = match.profiles
     const spRaw = match.profiles?.student_profiles
     const sp = Array.isArray(spRaw) ? spRaw[0] : spRaw
@@ -217,7 +266,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
       : match.conversations?.id
     const skills = sp?.skills?.slice(0, 3) || []
     const schoolLine = [sp?.university, sp?.graduation_year].filter(Boolean).join(" · ")
-    const status = ((match.pipeline_status as PipelineStatus) || "chatting") as PipelineStatus
+    const status = effectiveStage(match)
 
     const statusSelect = (
       <Select value={status} onValueChange={(value) => void updatePipeline(match.id, value as PipelineStatus)}>
@@ -501,7 +550,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
           const rows =
             status === "archived"
               ? archived
-              : active.filter((m) => (m.pipeline_status || "chatting") === status)
+              : active.filter((m) => effectiveStage(m) === status)
           return (
             <TabsContent key={status} value={status} className="mt-3">
               {rows.length === 0 ? (
@@ -515,7 +564,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
                     step={5}
                     renderItem={(m, index) => (
                       <div className={index > 0 ? "border-t border-border" : undefined}>
-                        <MatchCard match={m} compact />
+                        {renderMatchCard(m, true)}
                       </div>
                     )}
                     footer={(remaining, showMore) => (
@@ -555,7 +604,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
           <div className="-mx-1 overflow-x-auto pb-2">
             <div className="grid min-w-[72rem] grid-cols-5 gap-3">
             {BOARD_STAGES.map((status) => {
-              const column = displayed.filter((m) => (m.pipeline_status || "chatting") === status)
+              const column = displayed.filter((m) => effectiveStage(m) === status)
               return (
                 <section key={status} aria-label={PIPELINE_LABEL[status]} className="min-w-0 rounded-2xl bg-sj-stone p-2.5">
                   <div className="mb-2 flex items-center justify-between px-1.5 pt-0.5">
@@ -579,7 +628,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
                         step={4}
                         renderItem={(m) => (
                           <div className="overflow-hidden rounded-xl border border-sj-line bg-white">
-                            <MatchCard match={m} compact />
+                            {renderMatchCard(m, true)}
                           </div>
                         )}
                         footer={(remaining, showMore) => (
@@ -604,7 +653,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
               getKey={(m) => m.id}
               initial={6}
               step={6}
-              renderItem={(m) => <MatchCard match={m} />}
+              renderItem={(m) => renderMatchCard(m)}
               footer={(remaining, showMore) => (
                 <div className="flex justify-center pt-1">
                   <ShowMoreButton

@@ -228,7 +228,7 @@ export function ChannelsManager({
                     {ch.description ? <p className="truncate text-[0.8125rem] text-muted-foreground">{ch.description}</p> : null}
                     <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
                       <Users className="h-3 w-3" />
-                      {ch.memberCount ?? ch.channel_members?.length ?? 0} members
+                      {ch.memberCount ?? ch.channel_members?.length ?? 0} {(ch.memberCount ?? ch.channel_members?.length ?? 0) === 1 ? "member" : "members"}
                     </p>
                   </div>
                   <Button

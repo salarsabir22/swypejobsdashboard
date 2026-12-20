@@ -1,3 +1,5 @@
+import { listActiveEmployerPartnerUniversities } from "@/lib/campus/partnership"
+import { sameCampus } from "@/lib/jobs/curation"
 import { redirect } from "next/navigation"
 import { Calendar } from "lucide-react"
 import { getRequestUser } from "@/lib/nav/app-shell-user"
@@ -26,7 +28,11 @@ export default async function EventsPage() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
   const membership = await readStudentCampusMembership(supabase, user)
   const university = membership.university
-  const campusConnected = membership.campusConnected !== false
+  const isRecruiter = profile?.role === "recruiter"
+  // Employers have no student campus: their campuses are their active partnerships.
+  // Using the student lookup filtered every event out ("0 upcoming" with a fair on 30 Dec).
+  const partnerCampuses = isRecruiter ? await listActiveEmployerPartnerUniversities(user.id).catch(() => [] as string[]) : []
+  const campusConnected = isRecruiter ? partnerCampuses.length > 0 : membership.campusConnected !== false
   const viewerGroup =
     profile?.role === "recruiter" ? "employers" : membership.isAlumni ? "alumni" : "students"
 
@@ -35,7 +41,9 @@ export default async function EventsPage() {
     .select("id, title, kind, summary, location, starts_at, university")
     .order("starts_at", { ascending: true })
   const rows = (error || !campusConnected ? [] : data || []).filter((row) => {
-    if (!belongsToCampus(row.university, university)) return false
+    if (isRecruiter) {
+      if (!row.university || !partnerCampuses.some((campus) => sameCampus(row.university, campus))) return false
+    } else if (!belongsToCampus(row.university, university)) return false
     if (String(row.summary || "").startsWith("INTERNATIONAL_PROGRAM")) return false
     return eventVisibleToViewer(row.summary, { group: viewerGroup, userId: user.id })
   })
@@ -111,7 +119,7 @@ export default async function EventsPage() {
         title={profile?.role === "recruiter" ? "Campus events" : "Career center"}
         description={
           profile?.role === "recruiter"
-            ? "Career fairs, employer sessions, and workshops. Request a booth from Partnerships after you’re connected to a campus."
+            ? "Career fairs, employer sessions and workshops at your partner campuses. To take part, message the career office from Partnerships."
             : "Career fairs, employer sessions, and workshops from your career office."
         }
       />

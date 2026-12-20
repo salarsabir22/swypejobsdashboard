@@ -5,12 +5,17 @@ import { ICEBREAKERS } from "@/components/chat/chat-helpers"
 import { Button } from "@/components/ui/button"
 import { ChatInboxSkeleton } from "@/components/skeletons"
 
-export function ChatInboxEmpty() {
+export function ChatInboxEmpty({ query }: { query?: string }) {
+  const searching = Boolean(query?.trim())
   return (
     <div className="flex h-full flex-col items-center justify-center px-8 py-12 text-center">
-      <p className="font-heading text-lg font-semibold tracking-tight text-foreground">No threads yet</p>
+      <p className="font-heading text-lg font-semibold tracking-tight text-foreground">
+        {searching ? "No chats found" : "No chats yet"}
+      </p>
       <p className="mt-2 max-w-[240px] font-body text-sm leading-relaxed text-muted-foreground">
-        Match with someone and the conversation lands here.
+        {searching
+          ? `Nothing matches “${query!.trim()}”. Try a name or a role title.`
+          : "When an employer shortlists you, or you shortlist a candidate, the chat opens here."}
       </p>
     </div>
   )
@@ -48,7 +53,7 @@ export function ChatSelectPlaceholder() {
       </div>
       <p className="font-heading text-lg font-semibold tracking-tight text-foreground">Pick a conversation</p>
       <p className="mt-1 max-w-xs font-body text-sm text-muted-foreground">
-        Your matches live in the list. Open one to keep the thread going.
+        Your chats are in the list. Open one to keep the conversation going.
       </p>
     </div>
   )

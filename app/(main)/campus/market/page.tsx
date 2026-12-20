@@ -64,7 +64,7 @@ export default async function CampusMarketPage({
         <BreakdownList title="Location" rows={snapshot.market.byLocation} />
         <BreakdownList title="Remote / hybrid / on-site" rows={snapshot.market.byWorkMode} />
       </div>
-      <DashboardPanel title="Supply vs. demand gaps" description="Majors with many students and few matching job posts.">
+      <DashboardPanel title="Supply vs. demand gaps" description="Live jobs open to each major: the job lists that programme, or lists none. Gap is students minus jobs.">
         <Table>
           <TableHeader>
             <TableRow>
@@ -155,7 +155,7 @@ export default async function CampusMarketPage({
           </TableBody>
         </Table>
       </DashboardPanel>
-      <DashboardPanel title="Partnership tiers" description="Relationship history lives on campus_employer_partners.">
+      <DashboardPanel title="Partnership tiers" description="Employers partnered with this campus, by tier.">
         {snapshot.market.partners.length ? (
           <ul className="space-y-2 text-[0.875rem]">
             {snapshot.market.partners.map((p) => (

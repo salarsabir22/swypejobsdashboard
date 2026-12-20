@@ -137,7 +137,7 @@ export function NewJobFlow() {
         <div className="grid gap-4 sm:grid-cols-2">
           <button type="button" onClick={() => setPath("manual")} className="rounded-2xl border border-border bg-card p-6 text-left transition hover:border-primary">
             <p className="font-heading text-lg font-semibold">Enter manually</p>
-            <p className="mt-2 text-sm text-muted-foreground">Guided form with company defaults. Save a draft, then publish or send to partner campuses.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Fill in the role yourself. Save it as a draft, or send it for career office review.</p>
           </button>
           <button type="button" onClick={() => setPath("ats")} className="rounded-2xl border border-border bg-card p-6 text-left transition hover:border-primary">
             <p className="font-heading text-lg font-semibold">Fetch from ATS</p>

@@ -91,7 +91,8 @@ export default async function FindPeoplePage({
     admin.from("talent_invites").select("student_id, job_id").eq("recruiter_id", user.id),
     admin
       .from("jobs")
-      .select("id, title")
+      // "*" so alumni_only is read where the column exists, without failing where it doesn't.
+      .select("*")
       .eq("recruiter_id", user.id)
       .eq("is_active", true)
       .is("deleted_at", null)
@@ -120,7 +121,11 @@ export default async function FindPeoplePage({
     list.push(r.job_id as string)
     invitesByStudent.set(r.student_id as string, list)
   }
-  const jobs = (jobsRes.data || []) as InviteJob[]
+  const jobs: InviteJob[] = ((jobsRes.data || []) as { id: string; title: string; alumni_only?: boolean | null }[]).map((job) => ({
+    id: job.id,
+    title: job.title,
+    alumniOnly: job.alumni_only === true,
+  }))
 
   const filters: FilterDef[] = [
     { key: "field", anyLabel: "Any field", options: distinct(rows.map((r) => r.degree)) },
@@ -154,6 +159,7 @@ export default async function FindPeoplePage({
     note: r.discoverable_note,
     saved: savedIds.has(r.id),
     invitedJobIds: invitesByStudent.get(r.id) || [],
+    isAlumni: r.is_alumni === true,
   }))
 
   const tab = (label: string, href: string, active: boolean) => (
@@ -176,7 +182,8 @@ export default async function FindPeoplePage({
       {header}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <PeopleFilters filters={filters} />
+        {/* A filter with no choices (city, when nobody set one) was shown empty. */}
+        <PeopleFilters filters={filters.filter((f) => f.options.length > 0)} />
         <div className="flex gap-2">
           {tab(`Everyone · ${rows.length}`, "/find-people", saved !== "1")}
           {tab(`Saved · ${savedIds.size}`, "/find-people?saved=1", saved === "1")}

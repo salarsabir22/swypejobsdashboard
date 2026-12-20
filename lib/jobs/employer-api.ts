@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { missingColumn } from "@/lib/jobs/moderation"
 import { employerCanPublish } from "@/lib/employer/verification"
 import { sameCampus } from "@/lib/jobs/curation"
+import { listActiveEmployerPartnerUniversities } from "@/lib/campus/partnership"
+import { resolveJobCurrency } from "@/lib/jobs/currency"
 import { parseCgpa } from "@/lib/jobs/targeting"
 
 /** Columns an employer may set on their own job. Ownership, review and timestamps are server-owned. */
@@ -63,7 +65,7 @@ export function pickEmployerFields(raw: Record<string, unknown>) {
   if (payload.min_cgpa !== undefined && payload.min_cgpa !== null) payload.min_cgpa = parseCgpa(String(payload.min_cgpa))
   if (typeof payload.title === "string") payload.title = payload.title.trim()
   if (typeof payload.location === "string") payload.location = payload.location.trim() || null
-  payload.salary_currency = "PKR"
+  payload.salary_currency = resolveJobCurrency(raw.is_international, raw.salary_currency)
   return payload
 }
 
@@ -137,8 +139,8 @@ export async function filterPartnerTargets(
     return null
   }
   const wanted = Array.isArray(payload.target_universities) ? (payload.target_universities as string[]).filter(Boolean) : []
-  const { data: partners } = await admin.from("campus_employer_partners").select("university").eq("recruiter_id", recruiterId)
-  const active = (partners || []).map((row) => row.university as string).filter(Boolean)
+  // Leaves out pending, declined and ended partnerships.
+  const active = await listActiveEmployerPartnerUniversities(recruiterId)
   const allowed = wanted.filter((name) => active.some((campus) => sameCampus(campus, name)))
   if (!allowed.length) return "Partner-campus listings need an active partnership with at least one of those campuses."
   payload.target_universities = allowed

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ExternalLink, Info, Mail, Phone, Plus, X } from "lucide-react"
+import { Check, ExternalLink, Info, Mail, Phone, Plus, X } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { UniversityPicker } from "@/components/profile/UniversityPicker"
@@ -95,6 +95,12 @@ export function ProfileDetailsEditor({
         : [...prev.categories, category],
     }))
 
+  const cgpaValue = details.cgpa.trim()
+  const cgpaError =
+    cgpaValue && (!/^\d(\.\d{1,2})?$/.test(cgpaValue) || Number(cgpaValue) > 4)
+      ? "Enter a CGPA from 0.00 to 4.00, e.g. 3.40."
+      : null
+
   /** Fields the account needs to stay set up. Saving without them would send the student back to onboarding. */
   const requiredGaps = (d: ProfileDetails) => {
     const gaps: string[] = []
@@ -110,6 +116,10 @@ export function ProfileDetailsEditor({
   }
 
   const save = async () => {
+    if (cgpaError) {
+      toast({ variant: "destructive", title: "Check your CGPA", description: cgpaError })
+      return
+    }
     const gaps = requiredGaps(details)
     setMissing(gaps)
     if (gaps.length) {
@@ -335,11 +345,11 @@ export function ProfileDetailsEditor({
                 inputMode="decimal"
                 placeholder="e.g. 3.40"
                 value={details.cgpa}
-                onChange={(e) => {
-                  const value = e.target.value.replace(/[^\d.]/g, "")
-                  if (value === "" || (Number(value) >= 0 && Number(value) <= 4)) set({ cgpa: value })
-                }}
+                onChange={(e) => set({ cgpa: e.target.value.replace(/[^\d.]/g, "") })}
+                aria-invalid={cgpaError ? true : undefined}
               />
+              {/* Out-of-range values were silently dropped as you typed; say why instead. */}
+              {cgpaError ? <p className="text-xs font-medium text-destructive" role="alert">{cgpaError}</p> : null}
             </div>
           </div>
         </CardContent>
@@ -435,18 +445,24 @@ export function ProfileDetailsEditor({
           <div>
             <Label className={labelClass}>Preferred job categories</Label>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {JOB_CATEGORIES.map((category) => (
-                <Button
-                  key={category}
-                  type="button"
-                  variant={details.categories.includes(category) ? "secondary" : "outline"}
-                  size="sm"
-                  className="h-auto rounded-full px-2.5 py-1 text-xs font-normal"
-                  onClick={() => toggleCategory(category)}
-                >
-                  {category}
-                </Button>
-              ))}
+              {JOB_CATEGORIES.map((category) => {
+                // Picked chips looked the same as unpicked ones: fill them and add a tick.
+                const picked = details.categories.includes(category)
+                return (
+                  <Button
+                    key={category}
+                    type="button"
+                    variant={picked ? "default" : "outline"}
+                    size="sm"
+                    aria-pressed={picked}
+                    className="h-auto gap-1 rounded-full px-2.5 py-1 text-xs font-normal"
+                    onClick={() => toggleCategory(category)}
+                  >
+                    {picked ? <Check className="h-3 w-3" aria-hidden /> : null}
+                    {category}
+                  </Button>
+                )
+              })}
             </div>
           </div>
         </CardContent>

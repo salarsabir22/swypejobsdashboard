@@ -20,10 +20,13 @@ export function AttachmentsEditor({
   value,
   onChange,
   idPrefix,
+  onPendingLinkChange,
 }: {
   value: CampusAttachment[]
   onChange: (next: CampusAttachment[]) => void
   idPrefix: string
+  /** The link typed but not added yet, so the form can stop it being dropped on publish. */
+  onPendingLinkChange?: (url: string) => void
 }) {
   const { toast } = useToast()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -40,10 +43,12 @@ export function AttachmentsEditor({
     }
     if (value.some((row) => row.url === normalized)) {
       setUrl("")
+      onPendingLinkChange?.("")
       return
     }
     onChange([...value, { kind: "link", url: normalized, label: label.trim() || labelForUrl(normalized) }])
     setUrl("")
+    onPendingLinkChange?.("")
     setLabel("")
   }
 
@@ -87,7 +92,10 @@ export function AttachmentsEditor({
         <Input
           id={`${idPrefix}-attachment-url`}
           value={url}
-          onChange={(e) => setUrl(e.target.value)}
+          onChange={(e) => {
+            setUrl(e.target.value)
+            onPendingLinkChange?.(e.target.value)
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault()

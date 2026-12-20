@@ -1,3 +1,4 @@
+import { activityLabel } from "@/lib/campus/activity-log"
 import { campusReportData } from "@/lib/campus/page-data"
 import { canCampus } from "@/lib/campus/rbac"
 import { campusQueryHref, campusReportCards } from "@/lib/campus/reports"
@@ -30,6 +31,12 @@ const TONES = {
   departments: "amber",
 } as const
 
+/** Readable page name for a saved view, instead of the raw path. */
+function pageNameFor(path: string) {
+  const segment = path.split(/[?#]/)[0].split("/").filter(Boolean)[1] || "home"
+  return segment.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase())
+}
+
 export default async function CampusReportsPage({
   searchParams,
 }: {
@@ -39,8 +46,16 @@ export default async function CampusReportsPage({
   const supabase = await createClient()
   const [{ data: audits }, { data: views }] = await Promise.all([
     supabase.from("campus_audit_log").select("action, entity, created_at").order("created_at", { ascending: false }).limit(12),
-    supabase.from("campus_saved_views").select("name, path").eq("user_id", snapshot.access.userId).order("created_at", { ascending: false }).limit(12),
+    supabase.from("campus_saved_views").select("name, path, filters").eq("user_id", snapshot.access.userId).order("created_at", { ascending: false }).limit(50),
   ])
+  // The table also stores groups and partnership records; those paths aren't pages and
+  // opened a bare 404. Only real saved views (plain filters, a campus page path) are listed.
+  const savedViews = ((views || []) as { name: string; path: string; filters: unknown }[])
+    .filter((view) => {
+      const filters = view.filters as { type?: unknown } | null
+      return view.path.startsWith("/campus") && !(filters && typeof filters === "object" && "type" in filters)
+    })
+    .slice(0, 12)
   const year = new Date().getFullYear()
   const reportHref = (template: "hec" | "nbeac", format: "pdf" | "xls") =>
     `/api/reports/accreditation?template=${template}&format=${format}&year=${year}`
@@ -143,14 +158,14 @@ export default async function CampusReportsPage({
       <div className="grid gap-4 lg:grid-cols-2">
         <DashboardPanel title="Saved views">
           <p className="mb-3 text-[0.875rem] text-muted-foreground">Directors, advisors, and deans keep their own views.</p>
-          {(views || []).length ? (
+          {savedViews.length ? (
             <ul className="mb-3 space-y-1 text-[0.875rem]">
-              {views!.map((view) => (
+              {savedViews.map((view) => (
                 <li key={`${view.name}-${view.path}`}>
                   <Link href={view.path} className="text-primary hover:underline">
                     {view.name}
                   </Link>
-                  <span className="text-muted-foreground"> · {view.path}</span>
+                  <span className="text-muted-foreground"> · {pageNameFor(view.path)}</span>
                 </li>
               ))}
             </ul>
@@ -162,7 +177,7 @@ export default async function CampusReportsPage({
             <ul className="space-y-1 text-[0.875rem]">
               {audits!.map((row, i) => (
                 <li key={`${row.created_at}-${i}`}>
-                  {row.action} · {row.entity || "record"} · {formatPkDateTime(row.created_at)}
+                  {activityLabel(row.action)} · {formatPkDateTime(row.created_at)}
                 </li>
               ))}
             </ul>

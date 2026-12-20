@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { GraduationCap } from "lucide-react"
 import { getRequestUser } from "@/lib/nav/app-shell-user"
 import { readStudentCampusMembership } from "@/lib/campus/student-campus"
+import { InternshipRecordList } from "@/components/portal/InternshipRecordList"
 import { InternshipRecordForm } from "@/components/portal/InternshipRecordForm"
 import { Button } from "@/components/ui/button"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
@@ -11,8 +12,8 @@ import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 import { reviewKey } from "@/lib/jobs/curation"
 import { jobLiveForStudent } from "@/lib/jobs/moderation"
 import { deadlinePassed } from "@/lib/jobs/deadline"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { withTimeout } from "@/lib/async"
+import { createAdminClient } from "@/lib/supabase/admin"
 
 export default async function InternshipsPage() {
   let requestUser: Awaited<ReturnType<typeof getRequestUser>>
@@ -101,21 +102,7 @@ export default async function InternshipsPage() {
             description={`You can still apply to internships. Record details could not load: ${recordsError}`}
           />
         ) : records?.length ? (
-          <ul className="space-y-2">
-            {records.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-                <div>
-                  <p className="font-medium">
-                    {row.role_title} · {row.employer_name}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <StatusBadge value={row.kind} />
-                  <StatusBadge value={row.status} />
-                </div>
-              </li>
-            ))}
-          </ul>
+          <InternshipRecordList records={records} />
         ) : (
           <p className="text-sm text-muted-foreground">No experience logged yet. Add one below after you start a role.</p>
         )}
@@ -143,14 +130,15 @@ async function loadInternshipData(
       .from("jobs")
       .select(internshipFields)
       .eq("is_active", true)
-      .eq("job_type", "internship")
+      // "Internship", "internship" and the like all count.
+      .ilike("job_type", "%intern%")
       .order("created_at", { ascending: false })
       .limit(40)
       .abortSignal(signal),
     reviewsQuery ?? Promise.resolve({ data: [], error: null }),
     supabase
       .from("experiential_records")
-      .select("id, employer_name, role_title, start_date, end_date, status, kind")
+      .select("id, employer_name, role_title, start_date, end_date, learning_objectives, status, kind")
       .eq("student_id", user.id)
       .order("created_at", { ascending: false })
       .limit(40)
@@ -165,7 +153,35 @@ async function loadInternshipData(
       .map((row) => [reviewKey(row.job_id, String(row.university)), row.status as string])
   )
 
-  const openInternships = (jobsRes.data || []).filter((job) => {
+  // Jobs the career office curated into an internship collection count too: the page said
+  // "No live internships" while the campus had 8 curated. Read with the service client,
+  // scoped to the student's own campus.
+  const jobRows = [...(jobsRes.data || [])]
+  if (university) {
+    try {
+      const admin = createAdminClient()
+      const { data: collections } = await admin
+        .from("job_collections")
+        .select("id")
+        .eq("university", university)
+        .eq("is_active", true)
+        .ilike("name", "%intern%")
+      const collectionIds = (collections || []).map((c) => c.id as string)
+      if (collectionIds.length) {
+        const { data: items } = await admin.from("job_collection_items").select("job_id").in("collection_id", collectionIds).limit(500)
+        const have = new Set(jobRows.map((job) => job.id as string))
+        const extraIds = [...new Set((items || []).map((row) => row.job_id as string))].filter((id) => !have.has(id))
+        if (extraIds.length) {
+          const { data: extra } = await admin.from("jobs").select(internshipFields).in("id", extraIds).eq("is_active", true)
+          jobRows.push(...(extra || []))
+        }
+      }
+    } catch (err) {
+      console.error("[internships] curated collections", err)
+    }
+  }
+
+  const openInternships = jobRows.filter((job) => {
     const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
     if (company && "is_approved" in company && company.is_approved === false) return false
     if (deadlinePassed(job.application_deadline)) return false

@@ -34,6 +34,7 @@ import { profileSharePath } from "@/lib/share/profile-path"
 import { publicStorageUrl, signedStorageUrl } from "@/lib/storage/signed-url"
 import { RecruiterIntegrationsCard } from "@/components/hiring/RecruiterIntegrationsCard"
 import { EmailPreferencesCard } from "@/components/profile/EmailPreferencesCard"
+import { loadEmailPreference } from "@/lib/profile/email-preference"
 import { MatchPreferencesCard } from "@/components/profile/MatchPreferencesCard"
 import type { UserRole } from "@/types"
 
@@ -51,6 +52,7 @@ export default async function ProfilePage() {
   const isRecruiter = role === "recruiter"
 
   const [
+    emailsOn,
     studentRes,
     recruiterRes,
     matchCountRes,
@@ -58,6 +60,7 @@ export default async function ProfilePage() {
     recruiterJobs,
     postsCountRes,
   ] = await Promise.all([
+    loadEmailPreference(supabase, user.id),
     isStudent
       ? supabase
           .from("student_profiles")
@@ -606,7 +609,7 @@ export default async function ProfilePage() {
               {isStudent ? (
                 <MatchPreferencesCard userId={user.id} gender={sp?.gender} department={sp?.department} locations={sp?.preferred_locations} />
               ) : null}
-              <EmailPreferencesCard userId={user.id} enabled role={isStudent ? "student" : "recruiter"} />
+              <EmailPreferencesCard userId={user.id} enabled={emailsOn} role={isStudent ? "student" : "recruiter"} />
             </section>
           ) : null}
         </div>

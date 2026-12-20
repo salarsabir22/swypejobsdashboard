@@ -3,6 +3,7 @@ import { requireCampusStaff } from "@/lib/campus/staff-api"
 import { isCampusSuperAdmin } from "@/lib/campus/staff-permissions"
 import { writeCampusAudit } from "@/lib/campus/access"
 import { jobVisibleOnCampus } from "@/lib/jobs/curation"
+import { resolveJobCurrency } from "@/lib/jobs/currency"
 import { hasJobErrors, validateJob } from "@/lib/jobs/validate"
 
 export const runtime = "nodejs"
@@ -70,6 +71,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ jo
   const payload: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(body?.payload || {})) {
     if (EDITABLE.has(key)) payload[key] = value
+  }
+  if ("salary_currency" in payload || "is_international" in payload) {
+    payload.salary_currency = resolveJobCurrency(
+      payload.is_international ?? job.is_international,
+      payload.salary_currency ?? job.salary_currency
+    )
   }
   if (typeof payload.title === "string" && !payload.title.trim()) {
     return NextResponse.json({ error: "Title is required." }, { status: 400 })

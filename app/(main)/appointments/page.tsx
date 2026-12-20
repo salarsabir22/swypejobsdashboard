@@ -14,7 +14,7 @@ import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { APPOINTMENT_TOPICS } from "@/lib/campus/appointments"
-import { formatPkDateTime } from "@/lib/datetime"
+import { APP_TIMEZONE_LABEL, formatPkDateTime, pkLocalToIso, toPkLocal } from "@/lib/datetime"
 
 type Appointment = {
   id: string
@@ -26,11 +26,15 @@ type Appointment = {
 
 type Slot = { start: string; end: string; label: string; dayLabel: string; free: number }
 
+/** Picker values are Pakistan wall-clock times (never read them in the device's zone). */
 function isFutureLocalDateTime(value: string) {
-  if (!value) return false
-  const timestamp = new Date(value).getTime()
-  return Number.isFinite(timestamp) && timestamp > Date.now()
+  const iso = pkLocalToIso(value)
+  return Boolean(iso && new Date(iso).getTime() > Date.now())
 }
+
+/** CDC advising: weekdays, 9:00 to 16:30 starts, 30-minute sessions (matches the server check). */
+const ADVISING_HOURS = [9, 10, 11, 12, 13, 14, 15, 16]
+const isWeekend = (day: Date) => day.getDay() === 0 || day.getDay() === 6
 
 export default function AppointmentsPage() {
   const { toast } = useToast()
@@ -51,12 +55,8 @@ export default function AppointmentsPage() {
   const [slot, setSlot] = useState<string | null>(null)
   const [showManual, setShowManual] = useState(false)
   const submitting = useRef(false)
-  const minDateTime = (() => {
-    const d = new Date(Date.now() + 5 * 60 * 1000)
-    d.setSeconds(0, 0)
-    const pad = (n: number) => String(n).padStart(2, "0")
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-  })()
+  // Two hours ahead, as the server requires.
+  const minDateTime = toPkLocal(Date.now() + 2 * 3600_000)
 
   const load = async () => {
     const res = await fetch("/api/appointments")
@@ -107,7 +107,7 @@ export default function AppointmentsPage() {
 
   const book = async () => {
     setAttemptedSubmit(true)
-    const chosen = useSlots ? slot : when ? new Date(when).toISOString() : null
+    const chosen = useSlots ? slot : when ? pkLocalToIso(when) : null
     if (submitting.current || !topic || !chosen || (!useSlots && !isFutureLocalDateTime(when))) {
       return
     }
@@ -263,13 +263,16 @@ export default function AppointmentsPage() {
                   setRequestSent(false)
                 }}
                 min={minDateTime}
+                minuteStep={30}
+                hours={ADVISING_HOURS}
+                isDayDisabled={isWeekend}
                 required
                 ariaInvalid={Boolean(preferredTimeError)}
                 ariaDescribedBy={preferredTimeError ? "appt-when-error" : hours ? "appt-when-hint" : undefined}
               />
               {hours ? (
                 <p id="appt-when-hint" className="text-[0.8125rem] text-muted-foreground">
-                  CDC hours: {hours}. 30-minute sessions.
+                  CDC hours: {hours}. 30-minute sessions, times in {APP_TIMEZONE_LABEL}.
                 </p>
               ) : null}
             </div>

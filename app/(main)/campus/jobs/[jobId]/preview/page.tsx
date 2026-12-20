@@ -9,8 +9,16 @@ import { StudentJobDetailView } from "@/app/(main)/jobs/[jobId]/StudentJobDetail
 import { Button } from "@/components/ui/button"
 import type { Job, RecruiterProfile } from "@/types"
 
-export default async function CampusJobPreviewPage({ params }: { params: Promise<{ jobId: string }> }) {
+export default async function CampusJobPreviewPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ jobId: string }>
+  searchParams: Promise<{ from?: string }>
+}) {
   const { jobId } = await params
+  // Back returns to where the preview was opened (Review sent you to Jobs before).
+  const { from } = await searchParams
   const access = await requireCampusCapability("view_actions")
   const { data: job } = await createAdminClient()
     .from("jobs")
@@ -31,7 +39,7 @@ export default async function CampusJobPreviewPage({ params }: { params: Promise
         job={row}
         userId={null}
         preview={{
-          backHref: `/campus/jobs#${jobId}`,
+          backHref: from === "review" ? `/campus/approvals#${jobId}` : `/campus/jobs?job=${jobId}#${jobId}`,
           banner: (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/40 px-4 py-3">
               <p className="flex items-center gap-2 text-sm">

@@ -83,6 +83,11 @@ export function NotificationBell() {
     startTransition(() => {
       void loadItems()
     })
+    // Mark all as read (or opening one) on the Notifications page updates the badge at once.
+    const refresh = () => startTransition(() => void loadItems())
+    window.addEventListener("notifications:changed", refresh)
+    return () => window.removeEventListener("notifications:changed", refresh)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useLayoutEffect(() => {

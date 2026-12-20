@@ -28,9 +28,17 @@ export function mailFrom() {
   )
 }
 
+export const PRODUCTION_DASHBOARD_URL = "https://dashboard.swypejobs.app"
+
+/**
+ * Base URL for links people receive (invites, emails). Production always uses the real
+ * dashboard domain: invite links used to point at a *.vercel.app preview address.
+ */
 export function siteUrl() {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim()
-  if (raw) return raw.replace(/\/+$/, "")
+  const raw = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim() || "").replace(/\/+$/, "")
+  const production = process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production"
+  if (raw && !(production && /\.vercel\.app$/i.test(raw))) return raw
+  if (production) return PRODUCTION_DASHBOARD_URL
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`
   return "http://localhost:3000"
 }

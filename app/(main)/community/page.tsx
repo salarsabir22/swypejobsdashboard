@@ -72,7 +72,7 @@ export default async function CommunityPage() {
         description={
           <>
             Rooms for questions and tips. Be kind, no job spam. {channelTotal} room{channelTotal !== 1 ? "s" : ""}
-            {joinedCount > 0 ? <> · {joinedCount} joined</> : null} ·{" "}
+            {" "}·{" "}
             <Link href="/feed" className="font-semibold text-sj-ink underline-offset-2 hover:underline">
               Open the feed →
             </Link>

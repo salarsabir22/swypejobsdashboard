@@ -3,6 +3,7 @@ import { requireCampusCapabilityApi } from "@/lib/campus/staff-api"
 import { canCampus } from "@/lib/campus/rbac"
 import { writeCampusAudit } from "@/lib/campus/access"
 import { pushJobToMatches } from "@/lib/jobs/push"
+import { friendlyDbError } from "@/lib/db-errors"
 
 export const runtime = "nodejs"
 
@@ -49,7 +50,11 @@ export async function POST(request: Request) {
       .from("campus_job_reviews")
       .upsert(rows.map(({ job_id, university, status: s }) => ({ job_id, university, status: s })), { onConflict: "job_id,university" }))
   }
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  if (error) {
+    // e.g. campus_job_reviews_status_check before migration 20261218 adds "held": never show raw SQL.
+    const action = status === "held" ? "put the job on hold" : status === "rejected" ? "decline the job" : "save the decision"
+    return NextResponse.json({ error: friendlyDbError(error, action) }, { status: 400 })
+  }
 
   const { data: jobs } = await staff.admin.from("jobs").select("id, title, recruiter_id").in("id", jobIds)
   for (const job of jobs || []) {

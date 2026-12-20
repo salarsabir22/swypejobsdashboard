@@ -1,3 +1,4 @@
+import { normalizeExternalUrl } from "@/lib/db-errors"
 import { NextResponse } from "next/server"
 import { requireCampusCapabilityApi } from "@/lib/campus/staff-api"
 import { isOpportunityKind } from "@/lib/campus/opportunities"
@@ -6,6 +7,13 @@ import { sameCampus } from "@/lib/jobs/curation"
 export const runtime = "nodejs"
 
 type OpportunityBody = Record<string, string | boolean | undefined | null>
+
+/** Apply and visa links must be real web addresses; "www.x.edu" gains https://. */
+function urlField(body: OpportunityBody, camel: string, snake: string): string | null | undefined | false {
+  const value = textField(body, camel, snake)
+  if (!value) return value
+  return normalizeExternalUrl(value) ?? false
+}
 
 function textField(body: OpportunityBody, camel: string, snake: string) {
   if (!(camel in body) && !(snake in body)) return undefined
@@ -25,6 +33,11 @@ export async function POST(request: Request) {
   if (!title || !isOpportunityKind(kind)) {
     return NextResponse.json({ error: "Title and kind are required." }, { status: 400 })
   }
+  const visaUrl = urlField(body || {}, "visaUrl", "visa_url")
+  const applyUrl = urlField(body || {}, "applyUrl", "apply_url")
+  if (visaUrl === false || applyUrl === false) {
+    return NextResponse.json({ error: "Enter the Apply and Visa links as web addresses, like https://university.edu/apply." }, { status: 400 })
+  }
   const payload: Record<string, unknown> = {
     kind,
     title,
@@ -32,8 +45,8 @@ export async function POST(request: Request) {
     organization: textField(body || {}, "organization", "organization") ?? null,
     summary: textField(body || {}, "summary", "summary") ?? null,
     eligibility: textField(body || {}, "eligibility", "eligibility") ?? null,
-    visa_url: textField(body || {}, "visaUrl", "visa_url") ?? null,
-    apply_url: textField(body || {}, "applyUrl", "apply_url") ?? null,
+    visa_url: visaUrl ?? null,
+    apply_url: applyUrl ?? null,
     deadline: textField(body || {}, "deadline", "deadline") ?? null,
     is_active: true,
     created_by: staff.user.id,
@@ -97,10 +110,15 @@ export async function PATCH(request: Request) {
     ["organization", "organization"],
     ["summary", "summary"],
     ["eligibility", "eligibility"],
-    ["visaUrl", "visa_url"],
-    ["applyUrl", "apply_url"],
     ["deadline", "deadline"],
   ]
+  for (const [camel, snake] of [["visaUrl", "visa_url"], ["applyUrl", "apply_url"]] as const) {
+    const value = urlField(body || {}, camel, snake)
+    if (value === false) {
+      return NextResponse.json({ error: "Enter the Apply and Visa links as web addresses, like https://university.edu/apply." }, { status: 400 })
+    }
+    if (value !== undefined) patch[snake] = value
+  }
   for (const [camel, snake] of fields) {
     const value = textField(body || {}, camel, snake)
     if (value !== undefined) patch[snake] = value

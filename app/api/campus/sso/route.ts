@@ -7,6 +7,7 @@ import {
   mergeSsoAccounts,
   overrideSsoRole,
   previewMerge,
+  resolveAccountId,
   previewRosterDeprovision,
   setSsoStatus,
   syncRoster,
@@ -44,10 +45,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, ...preview })
     }
     if (body.action === "merge_preview" && typeof body.keepUserId === "string" && typeof body.absorbUserId === "string") {
-      if (body.keepUserId === body.absorbUserId) return NextResponse.json({ error: "Pick two different accounts." }, { status: 400 })
-      const preview = await previewMerge(body.keepUserId, body.absorbUserId)
-      if (!preview.keep || !preview.absorb) return NextResponse.json({ error: "One of those user IDs does not exist." }, { status: 404 })
-      return NextResponse.json({ ok: true, ...preview })
+      // Accept an email or a user ID for each side.
+      const [keepId, absorbId] = await Promise.all([resolveAccountId(body.keepUserId), resolveAccountId(body.absorbUserId)])
+      if (!keepId || !absorbId) return NextResponse.json({ error: "No account uses one of those emails." }, { status: 404 })
+      if (keepId === absorbId) return NextResponse.json({ error: "Pick two different accounts." }, { status: 400 })
+      const preview = await previewMerge(keepId, absorbId)
+      if (!preview.keep || !preview.absorb) return NextResponse.json({ error: "One of those accounts does not exist." }, { status: 404 })
+      return NextResponse.json({ ok: true, keepUserId: keepId, absorbUserId: absorbId, ...preview })
     }
     if (body.action === "deprovision" && typeof body.userId === "string") {
       await setSsoStatus(body.userId, "deprovisioned")

@@ -1,12 +1,14 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 
 export function AnnouncementAck({ announcementId, done }: { announcementId: string; done: boolean }) {
   const { toast } = useToast()
+  const router = useRouter()
   const [acked, setAcked] = useState(done)
   const [busy, setBusy] = useState(false)
 
@@ -23,10 +25,14 @@ export function AnnouncementAck({ announcementId, done }: { announcementId: stri
     const { error } = await supabase.from("announcement_acks").insert({ announcement_id: announcementId, user_id: user.id })
     setBusy(false)
     if (error && !/duplicate|unique/i.test(error.message)) {
-      toast({ variant: "destructive", title: "Couldn’t acknowledge", description: error.message })
+      toast({ variant: "destructive", title: "Couldn’t acknowledge", description: "Try again in a moment." })
       return
     }
     setAcked(true)
+    toast({ title: "Acknowledged", description: "Your career office can see you’ve read it." })
+    // The "Needs a reply" badge and the counts are drawn on the server: redraw them now.
+    router.refresh()
+    window.dispatchEvent(new Event("notifications:changed"))
   }
 
   if (acked) return <p className="text-[0.8125rem] text-muted-foreground">Acknowledged</p>

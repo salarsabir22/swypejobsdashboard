@@ -21,12 +21,18 @@ export function NotifyChannelsPicker({
     void fetch("/api/campus/channels")
       .then((res) => (res.ok ? res.json() : null))
       .then((body: { email?: boolean; whatsapp?: boolean } | null) => {
-        if (!cancelled) setAvailable({ email: body?.email === true, whatsapp: body?.whatsapp === true })
+        if (cancelled) return
+        const next = { email: body?.email === true, whatsapp: body?.whatsapp === true }
+        setAvailable(next)
+        // Once we know a channel is set up, tick email by default; never tick one that isn't.
+        onChange({ email: next.email, whatsapp: value.whatsapp && next.whatsapp })
       })
       .catch(() => undefined)
     return () => {
       cancelled = true
     }
+    // Runs once on mount; value/onChange are read at that moment on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const rows = [
@@ -34,7 +40,10 @@ export function NotifyChannelsPicker({
       id: "email" as const,
       label: "Email",
       icon: Mail,
-      hint: available && !available.email ? "Email sending isn’t configured yet — nothing will be sent." : "Sends to each recipient’s account email (respects opt-outs).",
+      hint:
+        available && !available.email
+          ? "Email isn’t set up yet, so it can’t be sent. Ask an admin to add the email keys."
+          : "Sends to each recipient’s account email (respects opt-outs).",
     },
     {
       id: "whatsapp" as const,
@@ -53,7 +62,7 @@ export function NotifyChannelsPicker({
       <p className="text-[0.8125rem] text-muted-foreground">Everyone in the audience gets an in-app notification. Also send by:</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {rows.map((row) => {
-          const disabled = row.id === "whatsapp" && available !== null && !available.whatsapp
+          const disabled = available === null || !available[row.id]
           return (
             <label
               key={row.id}

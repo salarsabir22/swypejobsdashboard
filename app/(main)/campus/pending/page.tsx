@@ -1,26 +1,25 @@
 import Link from "next/link"
 import { loadCampusPage } from "@/lib/campus/page-data"
 import { createClient } from "@/lib/supabase/server"
+import { countPendingApprovals } from "@/lib/campus/approval-queue"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { Button } from "@/components/ui/button"
 
 export default async function CampusPendingPage({ searchParams }: { searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string }> }) {
-  const { snapshot, params } = await loadCampusPage(searchParams, "view_actions")
+  const { snapshot } = await loadCampusPage(searchParams, "view_actions")
   const university = snapshot.access.university
   const supabase = await createClient()
 
-  const [{ data: reviews }, { data: invites }, { data: rsvps }] = await Promise.all([
-    supabase.from("campus_job_reviews").select("job_id, university, status").limit(200),
+  const [pendingJobs, { data: invites }, { data: rsvps }] = await Promise.all([
+    // Same queue and rule as Review's Pending tab, so both pages show one number.
+    countPendingApprovals(university),
     university
       ? supabase.from("employer_invitations").select("id, status").eq("university", university).eq("status", "pending")
       : supabase.from("employer_invitations").select("id, status").eq("status", "pending").limit(80),
     supabase.from("campus_event_rsvps").select("event_id").limit(1),
   ])
 
-  const pendingJobs = (reviews || []).filter(
-    (row) => (!university || row.university === university) && (row.status === "pending" || !row.status || row.status === "held")
-  ).length
   const pendingEmployers = (invites || []).length
   const attention = snapshot.kpis.needingAttention.value ?? snapshot.attention.length
   const atRisk = snapshot.engagement.atRiskDepartments.length

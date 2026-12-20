@@ -19,6 +19,8 @@ import { InterviewInviteDialog, type InterviewInviteTarget } from "@/components/
 import { undoCandidateSwipe } from "@/lib/swipe/undo"
 import { isUniqueViolation } from "@/lib/swipe/errors"
 import { Download, Sparkles } from "lucide-react"
+import { PIPELINE_LABEL, effectiveStage } from "@/lib/match/fit"
+import { friendlyDbError } from "@/lib/db-errors"
 
 interface CandidateItem {
   id: string
@@ -35,6 +37,8 @@ interface CandidateItem {
   github_url: string | null
   portfolio_url: string | null
   decision: "right" | "left" | null
+  /** Pipeline stage when a chat is open: wins over the old Shortlist/Pass decision. */
+  stage: string | null
   cgpa: number | null
   tags: string[]
 }
@@ -107,6 +111,8 @@ export function InterestedCandidatesPanel({
   const [provider, setProvider] = useState<string | null>(null)
   const [picksLoading, setPicksLoading] = useState(true)
   const [sortBy, setSortBy] = useState<"recent" | "name" | "cgpa">("recent")
+  // Tags need the recruiter_tags column; hide them rather than offer chips that fail.
+  const [tagsAvailable, setTagsAvailable] = useState(true)
   const tagChoices = ["Strong fit", "Interview", "Hold"]
 
   useEffect(() => {
@@ -120,6 +126,7 @@ export function InterestedCandidatesPanel({
         .eq("direction", "right")
         .order("created_at", { ascending: false })
         .limit(80)
+      setTagsAvailable(!applicationsQuery.error)
       const applications = applicationsQuery.error
         ? (
             await supabase
@@ -140,7 +147,7 @@ export function InterestedCandidatesPanel({
         return
       }
 
-      const [{ data: profiles }, { data: studentProfiles }, { data: decisions }] = await Promise.all([
+      const [{ data: profiles }, { data: studentProfiles }, { data: decisions }, { data: matchRows }] = await Promise.all([
         supabase.from("profiles").select("id, full_name, avatar_url, bio").in("id", studentIds),
         // Explicit columns only (never phone or personal email). Older databases lack cgpa.
         supabase
@@ -161,7 +168,21 @@ export function InterestedCandidatesPanel({
           .eq("recruiter_id", recruiterId)
           .eq("job_id", jobId)
           .in("student_id", studentIds),
+        // The Pipeline's stage for each person, so this page and Pipeline never disagree
+        // (it showed people as Passed here and Hired there).
+        supabase
+          .from("matches")
+          .select("student_id, pipeline_status, is_shortlisted")
+          .eq("recruiter_id", recruiterId)
+          .eq("job_id", jobId)
+          .in("student_id", studentIds),
       ])
+      const stageMap = new Map(
+        ((matchRows || []) as { student_id: string; pipeline_status: string | null; is_shortlisted: boolean | null }[]).map((m) => [
+          m.student_id,
+          effectiveStage(m),
+        ])
+      )
 
       const profileRows = (profiles || []) as ProfileRow[]
       const studentProfileRows = (studentProfiles || []) as StudentProfileRow[]
@@ -192,6 +213,7 @@ export function InterestedCandidatesPanel({
             cgpa: sp?.cgpa ?? null,
             tags: a.recruiter_tags || [],
             decision: decisionMap.get(a.student_id) ?? null,
+            stage: stageMap.get(a.student_id) ?? null,
           } as CandidateItem
         })
       )
@@ -278,7 +300,7 @@ export function InterestedCandidatesPanel({
     }
 
     if (error) {
-      toast({ title: "Could not update candidate", description: error.message })
+      toast({ title: "Could not update candidate", description: friendlyDbError(error, "update this candidate") })
       setBusyId(null)
       setBusyDirection(null)
       return
@@ -321,7 +343,8 @@ export function InterestedCandidatesPanel({
     const tags = current.tags.includes(tag) ? current.tags.filter((item) => item !== tag) : [...current.tags, tag]
     const { error } = await supabase.from("job_swipes").update({ recruiter_tags: tags }).eq("job_id", jobId).eq("student_id", studentId).eq("direction", "right")
     if (error) {
-      toast({ variant: "destructive", title: "Couldn’t tag", description: /recruiter_tags/i.test(error.message) ? "Tags aren’t available on this workspace yet." : error.message })
+      if (/recruiter_tags/i.test(error.message)) setTagsAvailable(false)
+      toast({ variant: "destructive", title: "Couldn’t tag", description: /recruiter_tags/i.test(error.message) ? "Tags aren’t available on this workspace yet." : friendlyDbError(error, "tag this candidate") })
       return
     }
     setItems((prev) => prev.map((item) => (item.id === studentId ? { ...item, tags } : item)))
@@ -384,7 +407,7 @@ export function InterestedCandidatesPanel({
                   {schoolLine ? (
                     <p className="mt-0.5 truncate font-body text-[11px] text-muted-foreground">{schoolLine}</p>
                   ) : null}
-                  <div className="mt-2 flex flex-wrap gap-1">
+                  <div className={tagsAvailable ? "mt-2 flex flex-wrap gap-1" : "hidden"}>
                     {tagChoices.map((tag) => (
                       <button
                         key={tag}
@@ -463,9 +486,13 @@ export function InterestedCandidatesPanel({
             </Button>
           </div>
 
-          {item.decision ? (
+          {item.stage || item.decision ? (
             <p className="mt-2 font-body text-[11px] text-muted-foreground">
-              {item.decision === "right" ? "Shortlisted" : "Passed"}
+              {item.stage
+                ? `In your pipeline: ${PIPELINE_LABEL[item.stage as keyof typeof PIPELINE_LABEL] || item.stage}`
+                : item.decision === "right"
+                  ? "Shortlisted"
+                  : "Passed"}
             </p>
           ) : null}
         </CardContent>
@@ -481,12 +508,12 @@ export function InterestedCandidatesPanel({
         <CardDescription>
           {items.length > 0 && pickSource === "ai"
             ? provider === "groq"
-              ? "Groq ranked the top 10 people who applied to this listing."
+              ? `Groq ranked the top ${top.length || Math.min(10, items.length)} people who applied to this listing.`
               : ranker?.startsWith("grok")
-                ? "Grok ranked the top 10 people who applied to this listing."
-                : "AI ranked the top 10 people who applied to this listing."
+                ? `Grok ranked the top ${top.length || Math.min(10, items.length)} people who applied to this listing.`
+                : `AI ranked the top ${top.length || Math.min(10, items.length)} people who applied to this listing.`
             : items.length > 0 && picks.length > 0
-              ? "Top 10 are ranked from skills, resume, and application answers."
+              ? `The top ${top.length} are ranked from skills, resume, and application answers.`
               : "Students who applied to this listing."}
         </CardDescription>
         </div>
@@ -509,7 +536,7 @@ export function InterestedCandidatesPanel({
             <section id="top-picks" className="space-y-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-primary" strokeWidth={1.75} />
-                <h3 className="font-heading text-sm font-semibold">Top 10 picks</h3>
+                <h3 className="font-heading text-sm font-semibold">Top {top.length || Math.min(10, items.length)} picks</h3>
               </div>
               {picksLoading ? (
                 <p className="font-body text-sm text-muted-foreground">Ranking applicants…</p>

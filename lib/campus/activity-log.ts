@@ -31,14 +31,37 @@ const LABELS: Record<string, string> = {
   "campus_communication.viewed": "Viewed student–employer chats",
   "alumni_referral.status": "Updated an alumni referral",
   announcement_create: "Published an announcement",
+  announcement_edit: "Edited an announcement",
+  announcement_update: "Changed an announcement's end date",
+  announcement_end: "Ended an announcement",
+  announcement_delete: "Deleted an announcement",
+  campus_nudge: "Sent a nudge",
+  "campus_staff.invited": "Invited a staff member",
+  "campus_staff.removed": "Removed a staff member",
+  directory_graduate: "Marked students as graduated",
+  directory_group_create: "Created a group",
+  directory_group_delete: "Deleted a group",
+  directory_message: "Messaged people from the directory",
+  event_create: "Created an event",
+  event_update: "Edited an event",
+  event_cancel: "Cancelled an event",
+  directory_partnership_approve: "Accepted a partnership request",
+  directory_partnership_decline: "Declined a partnership request",
+  collection_rename: "Renamed a job collection",
+  collection_delete: "Deleted a job collection",
+  student_cv_view: "Opened a student's CV",
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** Raw IDs mean nothing to staff: show them only when they're a readable name. */
+const readableId = (entityId: string | null) => (entityId && !UUID.test(entityId) ? entityId.replace(/_/g, " ") : null)
 
 export function activityLabel(action: string) {
   return LABELS[action] || action.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase())
 }
 
 function describe(action: string, meta: Record<string, unknown> | null, entityId: string | null) {
-  if (!meta) return entityId
+  if (!meta) return readableId(entityId)
   const parts: string[] = []
   if (typeof meta.title === "string") parts.push(`“${meta.title}”`)
   if (typeof meta.email === "string") parts.push(meta.email)
@@ -51,7 +74,9 @@ function describe(action: string, meta: Record<string, unknown> | null, entityId
   if (Array.isArray(meta.fields) && meta.fields.length) parts.push(`Fields: ${meta.fields.join(", ")}`)
   const grants = Array.isArray(meta.grants) ? meta.grants : Array.isArray(meta.permissions) ? meta.permissions : null
   if (grants) parts.push(`Access: ${(grants as string[]).join(", ") || "none"}`)
-  return parts.join(" · ") || entityId
+  if (Array.isArray(meta.fields) === false && typeof meta.threads === "number") parts.push(`${meta.threads} threads`)
+  if (typeof meta.notified === "number" && meta.notified) parts.push(`${meta.notified} notified`)
+  return parts.join(" · ") || readableId(entityId)
 }
 
 /**

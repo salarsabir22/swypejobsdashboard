@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { interviewFormatFromNote, interviewFormatLabel } from "@/lib/hiring/interview-invite"
 import { Button } from "@/components/ui/button"
-import { APP_TIMEZONE } from "@/lib/datetime"
+import { APP_TIMEZONE_LABEL, formatPkDateTime } from "@/lib/datetime"
 
 type Proposal = {
   id: string
@@ -17,18 +17,29 @@ type Proposal = {
   status: string
 }
 
+type Action = "accepted" | "declined" | "cancelled"
+
+/**
+ * The live interview for this chat: the invitee accepts or declines, the proposer cancels
+ * (after a confirm). `refreshKey` changes when a new message arrives, so a proposal sent from
+ * this chat, or answered on the other side, shows without a reload.
+ */
 export function InterviewRsvpBanner({
   conversationId,
   currentUserId,
-  matchId,
+  refreshKey,
+  onChanged,
 }: {
   conversationId: string
   currentUserId: string
   matchId?: string | null
+  refreshKey?: number
+  onChanged?: () => void
 }) {
   const { toast } = useToast()
   const [proposal, setProposal] = useState<Proposal | null>(null)
-  const [busy, setBusy] = useState<"accepted" | "declined" | "cancelled" | null>(null)
+  const [busy, setBusy] = useState<Action | null>(null)
+  const [confirmCancel, setConfirmCancel] = useState(false)
 
   useEffect(() => {
     const supabase = createClient()
@@ -37,7 +48,8 @@ export function InterviewRsvpBanner({
       .from("interview_proposals")
       .select("id, proposed_by, proposed_at, location_or_link, note, status")
       .eq("conversation_id", conversationId)
-      .eq("status", "pending")
+      .in("status", ["pending", "accepted"])
+      .gte("proposed_at", new Date(Date.now() - 2 * 3600_000).toISOString())
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle()
@@ -47,60 +59,70 @@ export function InterviewRsvpBanner({
     return () => {
       cancelled = true
     }
-  }, [conversationId])
+  }, [conversationId, refreshKey])
 
   if (!proposal) return null
 
-  const when = new Date(proposal.proposed_at).toLocaleString("en-GB", { timeZone: APP_TIMEZONE,
-    dateStyle: "medium",
-    timeStyle: "short",
-  })
+  const when = `${formatPkDateTime(proposal.proposed_at)} (${APP_TIMEZONE_LABEL})`
   const formatLabel = interviewFormatLabel(interviewFormatFromNote(proposal.note))
   const mine = proposal.proposed_by === currentUserId
+  const accepted = proposal.status === "accepted"
 
-  const setStatus = async (status: "accepted" | "declined" | "cancelled") => {
+  const act = async (status: Action) => {
     setBusy(status)
-    const supabase = createClient()
-    const { error } = await supabase.from("interview_proposals").update({ status }).eq("id", proposal.id)
-    if (error) {
-      toast({ variant: "destructive", title: "Could not update", description: error.message })
-      setBusy(null)
+    const res = await fetch(`/api/interviews/${proposal.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }).catch(() => null)
+    const body = (await res?.json().catch(() => null)) as { error?: string } | null
+    setBusy(null)
+    setConfirmCancel(false)
+    if (!res?.ok) {
+      toast({ variant: "destructive", title: "Couldn’t update the interview", description: body?.error || "Check your connection and try again." })
       return
     }
-    if (status === "declined" && matchId) {
-      await supabase.from("matches").update({ pipeline_status: "chatting" }).eq("id", matchId)
-    }
-    if (status === "accepted" && matchId) {
-      await supabase.from("matches").update({ pipeline_status: "interview" }).eq("id", matchId)
-    }
-    setProposal(null)
+    setProposal(status === "accepted" ? { ...proposal, status } : null)
     toast({
       title: status === "accepted" ? "Interview accepted" : status === "declined" ? "Interview declined" : "Interview cancelled",
+      description: status === "cancelled" ? "They’ve been told in this chat." : undefined,
     })
-    setBusy(null)
+    onChanged?.()
   }
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
       <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
       <p className="min-w-0 flex-1 font-body text-xs text-foreground">
-        {mine ? "Interview proposed" : "Interview request"} · {when}
+        {accepted ? "Interview confirmed" : mine ? "Interview proposed, waiting for a reply" : "Interview request"} · {when}
         {formatLabel ? ` · ${formatLabel}` : ""}
         {proposal.location_or_link ? ` · ${proposal.location_or_link}` : ""}
       </p>
       {mine ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 rounded-full"
-          loading={busy === "cancelled"}
-          loadingText="Cancelling…"
-          onClick={() => void setStatus("cancelled")}
-        >
-          Cancel
-        </Button>
-      ) : (
+        confirmCancel ? (
+          <>
+            <span className="text-xs text-muted-foreground">Cancel this interview?</span>
+            <Button type="button" size="sm" variant="ghost" className="h-8 rounded-full" onClick={() => setConfirmCancel(false)}>
+              Keep it
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              className="h-8 rounded-full"
+              loading={busy === "cancelled"}
+              loadingText="Cancelling…"
+              onClick={() => void act("cancelled")}
+            >
+              Cancel interview
+            </Button>
+          </>
+        ) : (
+          <Button type="button" size="sm" variant="outline" className="h-8 rounded-full" onClick={() => setConfirmCancel(true)}>
+            Cancel
+          </Button>
+        )
+      ) : accepted ? null : (
         <>
           <Button
             type="button"
@@ -110,7 +132,7 @@ export function InterviewRsvpBanner({
             disabled={busy !== null}
             loading={busy === "declined"}
             loadingText="Declining…"
-            onClick={() => void setStatus("declined")}
+            onClick={() => void act("declined")}
           >
             Decline
           </Button>
@@ -121,7 +143,7 @@ export function InterviewRsvpBanner({
             disabled={busy !== null}
             loading={busy === "accepted"}
             loadingText="Accepting…"
-            onClick={() => void setStatus("accepted")}
+            onClick={() => void act("accepted")}
           >
             Accept
           </Button>

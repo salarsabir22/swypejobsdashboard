@@ -19,8 +19,12 @@ export function draftCoverLetter(opts: {
     .map((s) => s.name)
     .filter(Boolean)
     .slice(0, 6)
-  const company = opts.company?.trim() || "your team"
-  const role = opts.role?.trim() || "this role"
+  const companyName = opts.company?.trim() || ""
+  const roleName = opts.role?.trim() || ""
+  // Neutral wording when Role or Company is empty: never "Dear your team hiring team" or "the this role role".
+  const greeting = companyName ? `${companyName} hiring team` : "Hiring team"
+  const roleText = roleName ? `the ${roleName} role` : "this role"
+  const atCompany = companyName ? ` at ${companyName}` : ""
   const who = [degree, school ? `student at ${school}` : null].filter(Boolean).join(" ")
   const skillLine = skills.length ? ` I work with ${skills.join(", ")}.` : ""
   const about = summary ? ` ${summary.replace(/\s+/g, " ")}` : ""
@@ -29,9 +33,9 @@ export function draftCoverLetter(opts: {
   const text =
     tone === "short"
       ? [
-          `Hello ${company} team,`,
+          companyName ? `Hello ${companyName} team,` : "Hello,",
           "",
-          `I'd like to apply for the ${role}.${who ? ` I'm a ${who}.` : ""}${skillLine}`,
+          `I'd like to apply for ${roleText}.${who ? ` I'm a ${who}.` : ""}${skillLine}`,
           "",
           "Happy to share more on a call.",
           "",
@@ -39,9 +43,9 @@ export function draftCoverLetter(opts: {
         ].join("\n")
       : tone === "campus"
         ? [
-            `Dear ${company} recruiting team,`,
+            companyName ? `Dear ${companyName} recruiting team,` : "Dear recruiting team,",
             "",
-            `I'm writing from ${school || "campus"} to apply for the ${role}.${who ? ` I am a ${who}.` : ""}${about}`,
+            `I'm writing from ${school || "campus"} to apply for ${roleText}.${who ? ` I am a ${who}.` : ""}${about}`,
             "",
             `This is a role I would take. Chat on swypejobs is enough for a first conversation — a mutual match already means I want this job.${skillLine}`,
             "",
@@ -51,9 +55,9 @@ export function draftCoverLetter(opts: {
             name,
           ].join("\n")
         : [
-            `Dear ${company} hiring team,`,
+            `Dear ${greeting},`,
             "",
-            `I am writing to apply for the ${role} role at ${company}.${who ? ` I am a ${who}.` : ""}${about}${skillLine}`,
+            `I am writing to apply for ${roleText}${atCompany}.${who ? ` I am a ${who}.` : ""}${about}${skillLine}`,
             "",
             "I would welcome the chance to contribute and would be glad to share more in an interview.",
             "",

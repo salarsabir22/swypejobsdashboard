@@ -12,7 +12,9 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { AnnouncementRowActions } from "@/components/campus/AnnouncementRowActions"
 import { formatPkDate, formatPkDateTime } from "@/lib/datetime"
-import { isScheduledForLater } from "@/lib/campus/scheduled-announcements"
+import { announcementLiveAt, isScheduledForLater } from "@/lib/campus/scheduled-announcements"
+import { isStaleForReply } from "@/lib/campus/announcement-inbox"
+import { AnnouncementEditButton } from "@/components/campus/AnnouncementEditButton"
 
 function isExpired(value: string | null | undefined, now = Date.now()) {
   return Boolean(value && new Date(value).getTime() <= now)
@@ -55,16 +57,19 @@ export default async function CampusAnnouncementsPage({ searchParams }: { search
         ) : (
           <ul className="space-y-2">
             {rows.map((row) => {
-              const { attachments } = parseAnnouncementBody(row.body)
+              const { text, attachments } = parseAnnouncementBody(row.body)
+              // Ended (or 30-day-old, open-ended) notices no longer ask anyone for a reply.
+              const replyOpen = row.requires_ack && !isExpired(row.expires_at) && !(!row.expires_at && isStaleForReply(announcementLiveAt(row)))
               return (
                 <li key={row.id} className="space-y-2 rounded-2xl border border-border px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium">{row.title}</p>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <AnnouncementAudienceBadges audience={row.audience} />
-                      {row.requires_ack ? <Badge variant="secondary">Needs a reply</Badge> : null}
+                      {replyOpen ? <Badge variant="secondary">Needs a reply</Badge> : null}
                       {isScheduledForLater(row) ? <Badge variant="outline">Scheduled</Badge> : null}
                       {isExpired(row.expires_at) ? <Badge variant="outline">Ended</Badge> : null}
+                      <AnnouncementEditButton id={row.id} title={row.title} text={text} />
                       <AnnouncementRowActions id={row.id} title={row.title} expired={isExpired(row.expires_at)} />
                     </div>
                   </div>

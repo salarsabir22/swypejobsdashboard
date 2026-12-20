@@ -19,6 +19,9 @@ const JOB_TYPE_LABEL: Record<string, string> = {
   full_time: "Full-time",
   part_time: "Part-time",
   contract: "Contract",
+  fellowship: "Fellowship",
+  freelance: "Freelance",
+  project: "Project",
 }
 
 type JobRow = Omit<Job, "recruiter_profiles"> & { recruiter_profiles: RecruiterProfile | null }
@@ -28,10 +31,13 @@ export function StudentJobDetailView({
   userId,
   preview,
   profileIncomplete = false,
+  canApply = true,
 }: {
   job: JobRow
   userId: string | null
   profileIncomplete?: boolean
+  /** False for employers and career office staff: they see the listing, not Apply/Save/Pass. */
+  canApply?: boolean
   /** CDC preview: render exactly what students see, without tracking or apply actions. */
   preview?: { backHref: string; banner?: React.ReactNode }
 }) {
@@ -240,6 +246,8 @@ export function StudentJobDetailView({
             <Button type="button" className="w-full rounded-full" disabled>
               Apply (preview)
             </Button>
+          ) : userId && !canApply ? (
+            <p className="font-body text-sm text-muted-foreground">Only students can apply to this role.</p>
           ) : userId ? (
             <StudentJobActions
               userId={userId}

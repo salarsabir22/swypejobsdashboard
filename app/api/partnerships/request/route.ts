@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { requestCampusPartnership } from "@/lib/campus/partnership"
 
 export const runtime = "nodejs"
 
 /**
- * An employer asks a campus career office to list them as a partner. Written with the
- * service role after checking the session: the browser insert failed on a column the table
- * doesn't have (company_name; the company comes from recruiter_id) and on row-level policy.
- * A repeat request for a campus they're already listed with is a no-op, not a duplicate row.
+ * An employer asks a campus career office to list them as a partner. It stays pending until the
+ * career office accepts it. A repeat request for the same campus changes nothing.
  */
 export async function POST(request: Request) {
   const supabase = await createClient()
@@ -28,23 +27,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Only employer accounts can request a campus partnership." }, { status: 403 })
   }
 
-  const { data: existing } = await admin
-    .from("campus_employer_partners")
-    .select("id")
-    .eq("university", university)
-    .eq("recruiter_id", user.id)
-    .maybeSingle()
-  if (existing?.id) return NextResponse.json({ ok: true, already: true })
-
-  const { error } = await admin.from("campus_employer_partners").insert({
-    university,
-    recruiter_id: user.id,
-    tier: "standard",
-    notes: notes || "Partnership request from employer",
-  })
-  if (error) {
-    console.error("[partnerships/request] insert failed", error.message)
+  try {
+    const { already } = await requestCampusPartnership({ university, employerId: user.id, message: notes || null })
+    return NextResponse.json({ ok: true, already })
+  } catch (error) {
+    console.error("[partnerships/request] failed", error instanceof Error ? error.message : error)
     return NextResponse.json({ error: "Couldn't send the request right now. Try again in a minute." }, { status: 500 })
   }
-  return NextResponse.json({ ok: true })
 }

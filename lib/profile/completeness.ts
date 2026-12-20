@@ -208,7 +208,8 @@ export function postAuthRedirect(opts: {
   if (role === "student") {
     if (!opts.studentReady) return next || "/onboarding"
     if (next && next !== "/onboarding") return next
-    return "/dashboard"
+    // Students start on Discover, as in the redesign (the old activity page was the landing).
+    return "/discover"
   }
   return "/onboarding"
 }

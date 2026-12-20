@@ -41,15 +41,17 @@ export function PartnershipRequestForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ university: university.trim(), notes }),
     }).catch(() => null)
-    const json = (await res?.json().catch(() => null)) as { error?: string; already?: boolean } | null
+    const json = (await res?.json().catch(() => null)) as { error?: string; already?: "active" | "pending" | null } | null
     setBusy(false)
     if (!res?.ok) {
       toast({ variant: "destructive", title: "Couldn’t send request", description: json?.error || "Check your connection and try again." })
       return
     }
     toast(
-      json?.already
-        ? { title: "Already listed", description: `You’re already on ${university.trim()}’s partner list.` }
+      json?.already === "pending"
+        ? { title: "Already requested", description: `${university.trim()} is still reviewing your request.` }
+        : json?.already
+        ? { title: "Already partners", description: `You’re already on ${university.trim()}’s partner list.` }
         : { title: "Request sent", description: "The career office will review it." }
     )
     setNotes("")

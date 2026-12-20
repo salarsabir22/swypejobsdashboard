@@ -489,6 +489,26 @@ export async function previewRosterDeprovision(entries: Array<{ email?: string; 
 }
 
 /** Who a merge would keep and disable, so the Super Admin can check before acting. */
+/**
+ * An account by email or user ID. Staff type emails; merging used to need raw user IDs.
+ * Pages through auth users (enough for one campus tenant).
+ */
+export async function resolveAccountId(value: string): Promise<string | null> {
+  const input = value.trim()
+  if (!input) return null
+  if (!input.includes("@")) return input
+  const email = input.toLowerCase()
+  const client = admin()
+  for (let page = 1; page <= 20; page += 1) {
+    const { data, error } = await client.auth.admin.listUsers({ page, perPage: 1000 })
+    if (error) return null
+    const hit = data.users.find((u) => (u.email || "").toLowerCase() === email)
+    if (hit) return hit.id
+    if (data.users.length < 1000) break
+  }
+  return null
+}
+
 export async function previewMerge(keepUserId: string, absorbUserId: string) {
   const client = admin()
   const [keep, absorb] = await Promise.all([

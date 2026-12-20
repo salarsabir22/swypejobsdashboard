@@ -24,9 +24,9 @@ export default async function CampusEngagementPage({
       description={`Who is on the platform, who is complete, and where the class drops off between signup and offer · ${snapshot.period.label.toLowerCase()}.`}
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <DashboardKpiCard icon={Users} label="Registered" value={snapshot.engagement.registered} />
-        <DashboardKpiCard icon={UserCheck} label="Active this week" value={snapshot.engagement.activeWeek} hint={`${snapshot.engagement.activeMonth} this month`} tone="teal" />
-        <DashboardKpiCard icon={Sparkles} label="Inactive" value={snapshot.engagement.inactive} tone="amber" />
+        <DashboardKpiCard icon={Users} label="Registered" value={snapshot.engagement.registered} hint="Current students, alumni not included" />
+        <DashboardKpiCard icon={UserCheck} label="Active this week" value={snapshot.engagement.activeWeek} hint={`Swiped or applied · ${snapshot.period.label.toLowerCase()}: ${snapshot.engagement.activeMonth}`} tone="teal" />
+        <DashboardKpiCard icon={Sparkles} label="Inactive" value={snapshot.engagement.inactive} hint={`No swipe or application · ${snapshot.period.label.toLowerCase()}`} tone="amber" />
         <DashboardKpiCard icon={FileText} label="Profile complete" value={fmtSourced(snapshot.engagement.profileComplete, "pct")} />
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -39,7 +39,7 @@ export default async function CampusEngagementPage({
           hint={`${snapshot.engagement.appsPerStudent} apps · ${snapshot.engagement.interviewsPerStudent} interviews`}
         />
       </div>
-      <DashboardFunnel title="Drop-off: signup → offer" stages={snapshot.engagement.funnel} />
+      <DashboardFunnel title="Drop-off since signup, all dates" stages={snapshot.engagement.funnel} />
       <div className="grid gap-4 lg:grid-cols-3">
         <BreakdownList title="Registered by class year" rows={snapshot.engagement.byYear} />
         <BreakdownList title="Registered by major" rows={snapshot.engagement.byMajor} />

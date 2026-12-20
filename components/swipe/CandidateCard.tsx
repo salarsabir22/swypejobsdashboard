@@ -1,3 +1,4 @@
+import { realProfileLink } from "@/lib/profile/real-link"
 import { cn, getInitials } from "@/lib/utils"
 import { skillOverlap } from "@/lib/match/fit"
 import type { Profile, StudentProfile } from "@/types"
@@ -24,9 +25,10 @@ export function CandidateCard({
   onOpenProfile,
 }: CandidateCardProps) {
   const links = [
-    { href: studentProfile.linkedin_url, label: "LinkedIn" },
-    { href: studentProfile.github_url, label: "GitHub" },
-    { href: studentProfile.portfolio_url, label: "Portfolio" },
+    // Placeholder links ("your-name") are hidden rather than shown as real.
+    { href: realProfileLink(studentProfile.linkedin_url), label: "LinkedIn" },
+    { href: realProfileLink(studentProfile.github_url), label: "GitHub" },
+    { href: realProfileLink(studentProfile.portfolio_url), label: "Portfolio" },
     { href: studentProfile.resume_url, label: "Resume" },
   ].filter((l): l is { href: string; label: string } => Boolean(l.href))
 
@@ -40,11 +42,13 @@ export function CandidateCard({
 
   const avatar = publicBucketUrl("avatars", profile.avatar_url)
   const asked = (jobSkills || []).slice(0, 6)
+  // Empty facts are left out instead of showing "—".
+  const cgpa = studentProfile.cgpa != null && Number(studentProfile.cgpa) > 0 ? Number(studentProfile.cgpa).toFixed(2) : null
   const facts = [
-    { label: "CGPA", value: studentProfile.cgpa != null ? Number(studentProfile.cgpa).toFixed(2) : "—" },
-    { label: "Graduates", value: studentProfile.graduation_year ? String(studentProfile.graduation_year) : "—" },
+    cgpa ? { label: "CGPA", value: cgpa } : null,
+    studentProfile.graduation_year ? { label: "Graduates", value: String(studentProfile.graduation_year) } : null,
     { label: "Status", value: applied ? "Applied" : "Open to work" },
-  ]
+  ].filter((fact): fact is { label: string; value: string } => fact !== null)
 
   return (
     <article
@@ -73,7 +77,7 @@ export function CandidateCard({
         ) : null}
       </div>
 
-      <dl className="grid grid-cols-3 gap-2">
+      <dl className={cn("grid gap-2", facts.length === 3 ? "grid-cols-3" : facts.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
         {facts.map((f) => (
           <div key={f.label} className="min-w-0 rounded-xl bg-sj-sand px-3 py-2.5">
             <dt className="text-xs text-sj-muted">{f.label}</dt>

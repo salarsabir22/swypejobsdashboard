@@ -36,6 +36,7 @@ import {
   type ResumeProfileSeed,
 } from "@/lib/resume/from-profile"
 import { downloadPdfBytes, renderCoverLetterPdf, renderResumePdf, resumePdfFilename, slugName } from "@/lib/resume/pdf"
+import { htmlToPlain } from "@/lib/resume/html"
 import { downloadCoverLetterWord, downloadResumeWord } from "@/lib/resume/word"
 import { saveResumeDocuments, uploadResumePdf } from "@/lib/resume/persist"
 import {
@@ -187,6 +188,22 @@ export function ResumeStudio({
   const [busy, setBusy] = useState<string | null>(null)
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
   const [pendingDelete, setPendingDelete] = useState<{ kind: "resume" | "letter"; id: string } | null>(null)
+  // The dialog's words are fixed when it opens, so they don't flip while it animates closed.
+  const [deleteCopy, setDeleteCopy] = useState({ kind: "resume" as "resume" | "letter", title: "", isProfile: false })
+  const askDelete = (target: { kind: "resume" | "letter"; id: string }) => {
+    const doc = target.kind === "resume" ? documents.find((row) => row.id === target.id) : null
+    setDeleteCopy({
+      kind: target.kind,
+      title:
+        target.kind === "resume"
+          ? doc?.title || "this resume"
+          : letters.find((item) => item.id === target.id)?.title || "this letter",
+      isProfile: Boolean(doc?.isProfile),
+    })
+    setPendingDelete(target)
+  }
+  // "Rewrite from profile" replaced a letter's edits without asking.
+  const [confirmRewrite, setConfirmRewrite] = useState(false)
   const [jobId, setJobId] = useState(targetJobs[0]?.id || "")
   const [jobText, setJobText] = useState(targetJobs[0] ? `${targetJobs[0].title}\n${targetJobs[0].description || ""}` : "")
   const [letterTone, setLetterTone] = useState<LetterTone>("standard")
@@ -201,6 +218,9 @@ export function ResumeStudio({
   const selectedJob = targetJobs.find((job) => job.id === jobId)
   const ats = record ? analyzeResume(resume) : null
   const fit = record ? matchToJob(resume, jobText, selectedJob?.skills) : null
+  // Skills are only added when the student says they have them; nothing is ticked for them.
+  const [claimedSkills, setClaimedSkills] = useState<string[]>([])
+  const pickedSkills = fit ? fit.missing.filter((skill) => claimedSkills.includes(skill)) : []
 
   const setResume = (updater: (prev: JsonResume) => JsonResume) => {
     if (!record) return
@@ -424,10 +444,6 @@ export function ResumeStudio({
     setPendingDelete(null)
   }
 
-  const pendingTitle =
-    pendingDelete?.kind === "resume"
-      ? documents.find((doc) => doc.id === pendingDelete.id)?.title || "this resume"
-      : letters.find((item) => item.id === pendingDelete?.id)?.title || "this letter"
 
   const saveLabel =
     saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : saveState === "error" ? "Couldn’t save" : "Edits autosave"
@@ -474,7 +490,7 @@ export function ResumeStudio({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuItem onSelect={() => void downloadResume()}>PDF</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => downloadResumeDoc()}>Word (.doc)</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => downloadResumeDoc()}>Word (.docx)</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button
@@ -521,7 +537,7 @@ export function ResumeStudio({
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
                     disabled={!record}
-                    onSelect={() => record && setPendingDelete({ kind: "resume", id: record.id })}
+                    onSelect={() => record && askDelete({ kind: "resume", id: record.id })}
                   >
                     <Trash2 />
                     Delete resume
@@ -558,7 +574,7 @@ export function ResumeStudio({
                       downloadCoverLetterWord(letter, resume.basics.name)
                     }}
                   >
-                    Word (.doc)
+                    Word (.docx)
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -674,17 +690,44 @@ export function ResumeStudio({
                       <div className="space-y-2 text-[0.8125rem]">
                         <p className="text-muted-foreground">{fit.coverage}% of the listed requirements show up on this resume.</p>
                         {fit.matched.length ? <p>You already have: {fit.matched.join(", ")}.</p> : null}
-                        {fit.missing.length ? <p>Not on this version: {fit.missing.join(", ")}.</p> : null}
+                        {fit.missing.length ? (
+                          <div className="space-y-2">
+                            <p id="missing-skills">Not on this version. Tick only the ones you really have:</p>
+                            <div role="group" aria-labelledby="missing-skills" className="flex flex-wrap gap-1.5">
+                              {fit.missing.map((skill) => {
+                                const on = claimedSkills.includes(skill)
+                                return (
+                                  <Button
+                                    key={skill}
+                                    type="button"
+                                    size="sm"
+                                    variant={on ? "default" : "outline"}
+                                    aria-pressed={on}
+                                    className="rounded-full"
+                                    onClick={() =>
+                                      setClaimedSkills((prev) => (on ? prev.filter((s) => s !== skill) : [...prev, skill]))
+                                    }
+                                  >
+                                    {skill}
+                                  </Button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ) : null}
                         <div className="flex flex-wrap gap-2 pt-1">
                           <Button
                             type="button"
                             size="sm"
                             variant="outline"
                             className="rounded-full"
-                            disabled={!fit.missing.length}
-                            onClick={() => setResume((prev) => tailorResume(prev, { missing: fit.missing }))}
+                            disabled={!pickedSkills.length}
+                            onClick={() => {
+                              setResume((prev) => tailorResume(prev, { missing: pickedSkills }))
+                              setClaimedSkills([])
+                            }}
                           >
-                            Add missing skills
+                            {pickedSkills.length ? `Add ${pickedSkills.length} skill${pickedSkills.length === 1 ? "" : "s"}` : "Add ticked skills"}
                           </Button>
                           <Button
                             type="button"
@@ -699,7 +742,7 @@ export function ResumeStudio({
                               const job = selectedJob
                               const copy = newResumeRecord(
                                 tailorResume(resume, {
-                                  missing: fit.missing,
+                                  missing: pickedSkills,
                                   role: job?.title || prefillRole,
                                   company: job?.company || prefillCompany,
                                 }),
@@ -707,6 +750,7 @@ export function ResumeStudio({
                               )
                               setDocuments((prev) => [copy, ...prev])
                               setActiveResumeId(copy.id)
+                              setClaimedSkills([])
                             }}
                           >
                             Make a tailored copy
@@ -1180,6 +1224,8 @@ export function ResumeStudio({
                 </div>
                 <div className="min-w-0 xl:sticky xl:top-24">
                   <ResumePreview
+                    // Remount per version: inline link fields kept the previous version's LinkedIn.
+                    key={record?.id || "preview"}
                     resume={resume}
                     onEditSection={focusSection}
                     onPatchBasics={patchBasics}
@@ -1279,16 +1325,15 @@ export function ResumeStudio({
                       variant="outline"
                       size="sm"
                       className="rounded-full"
-                      onClick={() =>
+                      onClick={() => {
+                        if (htmlToPlain(letter.body || "").trim()) {
+                          setConfirmRewrite(true)
+                          return
+                        }
                         updateLetter({
-                          body: draftCoverLetter({
-                            resume,
-                            company: letter.company,
-                            role: letter.role,
-                            tone: letterTone,
-                          }),
+                          body: draftCoverLetter({ resume, company: letter.company, role: letter.role, tone: letterTone }),
                         })
-                      }
+                      }}
                     >
                       <Sparkles className="h-4 w-4" />
                       Rewrite from profile
@@ -1298,7 +1343,7 @@ export function ResumeStudio({
                       variant="ghost"
                       size="sm"
                       className="rounded-full text-destructive"
-                      onClick={() => setPendingDelete({ kind: "letter", id: letter.id })}
+                      onClick={() => askDelete({ kind: "letter", id: letter.id })}
                     >
                       <Trash2 className="h-4 w-4" />
                       Delete letter
@@ -1334,15 +1379,40 @@ export function ResumeStudio({
         </TabsContent>
       </Tabs>
 
+      <Dialog open={confirmRewrite} onOpenChange={setConfirmRewrite}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Replace this letter?</DialogTitle>
+            <DialogDescription>A new draft from your profile replaces what you’ve written, including your edits.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" className="rounded-full" onClick={() => setConfirmRewrite(false)}>
+              Keep my letter
+            </Button>
+            <Button
+              type="button"
+              className="rounded-full"
+              onClick={() => {
+                if (letter) {
+                  updateLetter({
+                    body: draftCoverLetter({ resume, company: letter.company, role: letter.role, tone: letterTone }),
+                  })
+                }
+                setConfirmRewrite(false)
+              }}
+            >
+              Replace
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={Boolean(pendingDelete)} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {pendingDelete?.kind === "letter" ? "cover letter" : "resume"}?</DialogTitle>
+            <DialogTitle>Delete {deleteCopy.kind === "letter" ? "cover letter" : "resume"}?</DialogTitle>
             <DialogDescription>
-              {pendingTitle} will be removed
-              {pendingDelete?.kind === "resume" && documents.find((doc) => doc.id === pendingDelete.id)?.isProfile
-                ? ", including the CV on your profile."
-                : "."}{" "}
+              {deleteCopy.title} will be removed
+              {deleteCopy.kind === "resume" && deleteCopy.isProfile ? ", including the CV on your profile." : "."}{" "}
               This cannot be undone.
             </DialogDescription>
           </DialogHeader>

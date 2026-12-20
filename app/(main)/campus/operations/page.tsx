@@ -1,7 +1,8 @@
 import { campusReportData } from "@/lib/campus/page-data"
 import { canCampus } from "@/lib/campus/rbac"
 import { CampusFrame } from "@/components/campus/CampusFrame"
-import { EventForm } from "@/components/campus/CampusActions"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
 import { DashboardKpiCard } from "@/components/dashboard/DashboardKpiCard"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { fmtSourced } from "@/lib/campus/format"
@@ -14,7 +15,6 @@ export default async function CampusOperationsPage({
   searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string }>
 }) {
   const snapshot = await campusReportData(searchParams)
-  const university = snapshot.access.university || "Campus"
   const alerts = departmentAlerts(snapshot.attention)
 
   return (
@@ -60,9 +60,10 @@ export default async function CampusOperationsPage({
           <p className="mb-4 text-[0.875rem] text-muted-foreground">No events yet. Create one to start RSVP tracking.</p>
         )}
         {canCampus(snapshot.access, "mutate") ? (
-          <div className="mt-4 max-w-lg">
-            <EventForm university={university} />
-          </div>
+          // One place to create events (a second form here offered channels Notices said weren't set up).
+          <Button asChild variant="outline" className="mt-4 rounded-full">
+            <Link href="/campus/events">Create an event</Link>
+          </Button>
         ) : null}
       </DashboardPanel>
       <DashboardPanel title="ROI per program" badge={`${fmtSourced(snapshot.operations.programRoi)} hires / event`}>

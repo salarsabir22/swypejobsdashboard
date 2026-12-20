@@ -266,9 +266,9 @@ export function StudentMatchesView({ userId }: { userId: string }) {
             return [
               { n: appliedCount, label: "Applied", hint: "Employer has your profile" },
               { n: viewed, label: "Viewed", hint: "They opened it" },
-              { n: shortlisted, label: "Shortlisted", hint: "It is a match: chat is open" },
+              { n: shortlisted, label: "Shortlisted", hint: "They want to talk: chat is open" },
               { n: interview, label: "Interview", hint: "A time is booked" },
-              { n: offer, label: "Offer", hint: "You got the job" },
+              { n: offer, label: "Offer", hint: "They made you an offer" },
             ]
           })().map((step) => (
             <li key={step.label} className="border-b border-r border-sj-line p-4 last:border-r-0 sm:border-b-0">
@@ -285,7 +285,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
           <CardHeader>
             <CardTitle>No applications yet</CardTitle>
             <CardDescription className="mx-auto max-w-md">
-              A match happens when you apply and the recruiter returns interest. Strong profiles get there faster.
+              Jobs you apply to show up here, with their stage. When an employer shortlists you, a chat with them opens.
             </CardDescription>
           </CardHeader>
           <CardContent>

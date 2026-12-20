@@ -1,5 +1,6 @@
 "use client"
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -66,6 +67,29 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
   const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState(false)
   const [extraError, setExtraError] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<{ label: string; userId?: string; email?: string } | null>(null)
+  const [removeBusy, setRemoveBusy] = useState(false)
+
+  const confirmRemove = async () => {
+    if (!removing) return
+    setRemoveBusy(true)
+    const res = await fetch("/api/company/members", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: removing.userId, email: removing.email }),
+    }).catch(() => null)
+    const json = (await res?.json().catch(() => null)) as { error?: string } | null
+    setRemoveBusy(false)
+    const label = removing.label
+    const wasInvite = Boolean(removing.email)
+    setRemoving(null)
+    if (!res?.ok) {
+      toast({ variant: "destructive", title: "Couldn’t remove", description: json?.error || "Check your connection and try again." })
+      return
+    }
+    toast({ title: wasInvite ? "Invite withdrawn" : "Recruiter removed", description: wasInvite ? undefined : `${label} keeps their account and their own jobs.` })
+    router.refresh()
+  }
   const isOwner = role === "owner"
   const canEdit = !company || isOwner
 
@@ -302,7 +326,20 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
                         {member.full_name || "Recruiter"}
                         {member.hiring_area ? <span className="text-muted-foreground"> · {member.hiring_area}</span> : null}
                       </span>
-                      <Badge variant="outline">{member.role === "owner" ? "Owner" : "Own portal"}</Badge>
+                      <span className="flex items-center gap-1.5">
+                        <Badge variant="outline">{member.role === "owner" ? "Owner" : "Recruiter"}</Badge>
+                        {isOwner && member.role !== "owner" ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-8 rounded-full px-2.5 text-xs text-destructive hover:text-destructive"
+                            onClick={() => setRemoving({ label: member.full_name || "This recruiter", userId: member.user_id })}
+                          >
+                            Remove
+                          </Button>
+                        ) : null}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -336,8 +373,22 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
                   <p className="text-sm font-medium">Waiting to sign up</p>
                   <ul className="space-y-1 text-sm text-muted-foreground">
                     {invites.map((invite) => (
-                      <li key={invite.email}>
-                        {[invite.full_name, invite.email, invite.hiring_area].filter(Boolean).join(" · ")}
+                      <li key={invite.email} className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate">
+                          {[invite.full_name, invite.email, invite.hiring_area].filter(Boolean).join(" · ")}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1.5">
+                          <Badge variant="secondary">Invited</Badge>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-8 rounded-full px-2.5 text-xs text-destructive hover:text-destructive"
+                            onClick={() => setRemoving({ label: invite.full_name || invite.email, email: invite.email })}
+                          >
+                            Withdraw
+                          </Button>
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -347,6 +398,19 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
           </Card>
         </div>
       </div>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => !open && !removeBusy && setRemoving(null)}
+        title={removing?.email ? `Withdraw the invite to ${removing.label}?` : `Remove ${removing?.label || "this recruiter"}?`}
+        description={
+          removing?.email
+            ? "They won’t join your company when they sign up with this email."
+            : "They leave your company team. Their account, jobs and applicants stay in their own portal."
+        }
+        confirmLabel={removing?.email ? "Withdraw" : "Remove"}
+        destructive
+        onConfirm={() => confirmRemove()}
+      />
     </div>
   )
 }

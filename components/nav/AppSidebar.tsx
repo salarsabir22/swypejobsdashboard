@@ -10,6 +10,7 @@ import { isNavPathActive } from "@/components/nav/NavGroupMenu"
 import { NavUnreadBadge } from "@/components/nav/NavUnreadBadge"
 import { useChatUnread } from "@/lib/hooks/use-chat-unread"
 import { useAnnouncementUnread } from "@/lib/hooks/use-announcement-unread"
+import { usePendingApprovals } from "@/lib/hooks/use-pending-approvals"
 import type { SidebarItem, SidebarSection } from "@/components/nav/sidebar-sections"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -35,6 +36,7 @@ function NavLink({
   collapsed,
   chatUnread,
   announcementUnread,
+  pendingApprovals,
   onNavigate,
   compact,
 }: {
@@ -45,10 +47,16 @@ function NavLink({
   compact?: boolean
   chatUnread: number
   announcementUnread: number
+  pendingApprovals: number
   onNavigate?: () => void
 }) {
   const Icon = item.icon
-  const badgeCount = item.href === "/chat" ? chatUnread : item.href === "/announcements" ? announcementUnread : 0
+  const badges: Record<string, number> = {
+    "/chat": chatUnread,
+    "/announcements": announcementUnread,
+    "/campus/approvals": pendingApprovals,
+  }
+  const badgeCount = badges[item.href] || 0
   const link = (
     <Link
       href={href}
@@ -119,6 +127,9 @@ function AppSidebarNav({
   const search = params.toString()
   const chatUnread = useChatUnread()
   const announcementUnread = useAnnouncementUnread()
+  const pendingApprovals = usePendingApprovals(
+    sections.some((section) => section.items.some((item) => item.href === "/campus/approvals"))
+  )
   const [open, setOpen] = useState<Record<string, boolean>>({})
 
   return (
@@ -146,6 +157,7 @@ function AppSidebarNav({
                     collapsed={collapsed}
                     chatUnread={chatUnread}
                     announcementUnread={announcementUnread}
+                    pendingApprovals={pendingApprovals}
                     onNavigate={onNavigate}
                     compact={compact}
                   />

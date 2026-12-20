@@ -24,6 +24,8 @@ type ChatChannelHeaderProps = {
   onToggleMute?: () => void
   matchId?: string | null
   conversationId?: string
+  onUnblocked?: () => void
+  onInterviewSent?: (text: string) => void
 }
 
 export function ChatChannelHeader({
@@ -38,6 +40,8 @@ export function ChatChannelHeader({
   onToggleMute,
   matchId,
   conversationId,
+  onUnblocked,
+  onInterviewSent,
 }: ChatChannelHeaderProps) {
   const { toast } = useToast()
   const [interviewOpen, setInterviewOpen] = useState(false)
@@ -46,7 +50,8 @@ export function ChatChannelHeader({
   const title = (
     <p className="truncate font-heading text-sm font-semibold tracking-tight text-foreground">{name}</p>
   )
-  const canInterview = Boolean(currentUserId && matchId && conversationId)
+  const peerIsCandidate = Boolean(profileHref?.startsWith("/candidates/"))
+  const canInterview = Boolean(currentUserId && matchId && conversationId && peerIsCandidate)
 
   return (
     <header className="relative flex shrink-0 items-center gap-2 border-b border-border bg-card/70 px-2 py-2.5 backdrop-blur-xl sm:gap-3 sm:px-3 sm:py-3">
@@ -103,6 +108,7 @@ export function ChatChannelHeader({
           peerId={peer.id}
           peerName={name}
           onBlocked={onBlocked}
+          onUnblocked={onUnblocked}
           extraItems={
             <>
               {canInterview ? (
@@ -115,7 +121,13 @@ export function ChatChannelHeader({
                 <DropdownMenuItem
                   onSelect={() => {
                     void shareOrCopyLink({ path: profileHref, title: name }).then((result) => {
-                      if (result === "copied") toast({ title: "Link copied", description: "Anyone with the link can open this profile." })
+                      if (result === "copied")
+                        toast({
+                          title: "Link copied",
+                          description: peerIsCandidate
+                            ? "Only signed-in employers and their career office can open this profile."
+                            : "Anyone with the link can see this company page.",
+                        })
                       if (result === "failed") toast({ variant: "destructive", title: "Could not copy link" })
                     })
                   }}
@@ -142,6 +154,7 @@ export function ChatChannelHeader({
           currentUserId={currentUserId}
           peerId={peer.id}
           trigger="none"
+          onSent={onInterviewSent}
           open={interviewOpen}
           onOpenChange={setInterviewOpen}
         />

@@ -11,6 +11,10 @@ describe("postAuthRedirect", () => {
       })
     ).toBe("/campus/cdc-advising?date=upcoming")
   })
+
+  it("lands a ready student on Discover", () => {
+    expect(postAuthRedirect({ role: "student", studentReady: true })).toBe("/discover")
+  })
 })
 
 describe("studentCompleteness", () => {

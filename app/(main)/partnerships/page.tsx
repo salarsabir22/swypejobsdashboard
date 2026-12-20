@@ -5,6 +5,14 @@ import { PartnershipRequestForm } from "@/components/portal/PartnershipRequestFo
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { listEmployerPartnerships } from "@/lib/campus/partnership"
+
+const STATUS_NOTE = {
+  active: "You can post jobs to this campus.",
+  pending: "The career office is reviewing your request.",
+  declined: "The career office declined this request. You can ask again.",
+  disconnected: "The career office ended this partnership. You can ask again.",
+} as const
 
 export default async function PartnershipsPage() {
   const { supabase, user } = await getRequestUser()
@@ -13,11 +21,7 @@ export default async function PartnershipsPage() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
   if (profile?.role !== "recruiter") redirect("/discover")
 
-  const { data: rows, error } = await supabase
-    .from("campus_employer_partners")
-    .select("id, university, tier, notes, created_at")
-    .eq("recruiter_id", user.id)
-    .order("created_at", { ascending: false })
+  const rows = await listEmployerPartnerships(user.id).catch(() => null)
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -25,7 +29,7 @@ export default async function PartnershipsPage() {
         title="Campus partnerships"
         description="Partner schools approve your jobs and share them with their students. A pending request does not unlock student records."
       />
-      {error ? (
+      {!rows ? (
         <DashboardEmptyState
           icon={Handshake}
           title="Partnerships aren’t available yet"
@@ -34,7 +38,7 @@ export default async function PartnershipsPage() {
         />
       ) : (
         <>
-          {!rows?.length ? (
+          {!rows.length ? (
             <DashboardEmptyState
               icon={Handshake}
               title="No campus requests yet"
@@ -43,14 +47,14 @@ export default async function PartnershipsPage() {
           ) : (
             <ul className="space-y-2">
               {rows.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+                <li key={row.university} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
                   <div>
                     <p className="font-medium">{row.university}</p>
-                    {row.notes ? <p className="text-sm text-muted-foreground">{row.notes}</p> : null}
+                    <p className="text-sm text-muted-foreground">{STATUS_NOTE[row.status]}</p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <StatusBadge value="active" />
-                    {row.tier ? <StatusBadge value={row.tier} /> : null}
+                    <StatusBadge value={row.status} />
+                    {row.status === "active" && row.tier ? <StatusBadge value={row.tier} /> : null}
                   </div>
                 </li>
               ))}

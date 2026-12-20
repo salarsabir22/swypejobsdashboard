@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Search } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { ChatChannelPreview } from "@/components/chat/ChatChannelPreview"
@@ -21,12 +21,11 @@ export function ChatInboxClient({ currentUserId }: { currentUserId: string }) {
   const [query, setQuery] = useState("")
   const [activeId, setActiveId] = useState<string | null>(null)
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     const rows = await loadInbox(supabase, currentUserId)
     setConversations(rows)
     setLoading(false)
-    return rows
-  }
+  }, [supabase, currentUserId])
 
   useEffect(() => {
     void refresh()
@@ -41,7 +40,7 @@ export function ChatInboxClient({ currentUserId }: { currentUserId: string }) {
     return () => {
       void supabase.removeChannel(channel)
     }
-  }, [currentUserId, supabase])
+  }, [currentUserId, supabase, refresh])
 
   useEffect(() => {
     if (isDesktop && !activeId && conversations[0]) setActiveId(conversations[0].id)
@@ -99,7 +98,7 @@ export function ChatInboxClient({ currentUserId }: { currentUserId: string }) {
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
           {filtered.length === 0 ? (
-            <ChatInboxEmpty />
+            <ChatInboxEmpty query={query} />
           ) : (
             filtered.map((conversation) => (
               <ChatChannelPreview
@@ -123,6 +122,7 @@ export function ChatInboxClient({ currentUserId }: { currentUserId: string }) {
             jobTitle={active.jobTitle}
             matchId={active.matchId}
             onBack={() => setActiveId(null)}
+            onActivity={refresh}
             onMuteChange={(muted) =>
               setConversations((prev) =>
                 prev.map((c) =>

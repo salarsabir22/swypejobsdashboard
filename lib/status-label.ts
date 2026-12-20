@@ -9,7 +9,11 @@ const LABELS: Record<string, string> = {
   active: "Active",
   declined: "Declined",
   approved: "Approved",
-  rejected: "Held",
+  // "rejected" is a decline everywhere; it used to read "Held", so declined jobs showed as held.
+  rejected: "Declined",
+  held: "On hold",
+  live: "Live",
+  awaiting_review: "Waiting for review",
   requested: "Requested",
   booked: "Requested",
   confirmed: "Confirmed",
@@ -54,6 +58,7 @@ export function humanLabel(value: string | null | undefined, fallback = "Unknown
 export function statusTone(value: string | null | undefined): "default" | "secondary" | "outline" | "success" | "destructive" {
   switch (value) {
     case "active":
+    case "live":
     case "approved":
     case "accepted":
     case "going":
@@ -68,6 +73,8 @@ export function statusTone(value: string | null | undefined): "default" | "secon
     case "no_show":
       return "destructive"
     case "pending":
+    case "awaiting_review":
+    case "held":
     case "requested":
     case "booked":
     case "shortlisted":

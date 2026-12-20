@@ -38,7 +38,7 @@ export function DiscoverableCard({
       .eq("id", userId)
     setBusy(false)
     if (error) {
-      toast({ variant: "destructive", title: "Couldn’t save this setting", description: error.message })
+      toast({ variant: "destructive", title: "Couldn’t save this setting", description: "Try again in a moment." })
       return false
     }
     return true
@@ -80,7 +80,9 @@ export function DiscoverableCard({
             <h2 className="font-display text-lg font-bold text-sj-ink">Let employers find me</h2>
             <p className="mt-0.5 text-sm text-sj-muted">
               Verified employers can see your name, degree, school, skills and the line below, and invite you to apply.
-              Off by default.
+              {/* Said "Off by default" even while it was on. */}
+              {" "}
+              {on ? "On: employers can find you." : "Off: only employers you apply to can see you."}
             </p>
           </div>
         </div>

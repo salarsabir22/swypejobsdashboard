@@ -64,6 +64,7 @@ export function ChatThread({
   onBack,
   matchId: matchIdProp,
   onMuteChange,
+  onActivity,
 }: {
   conversationId: string
   currentUserId: string
@@ -73,11 +74,17 @@ export function ChatThread({
   onBack?: () => void
   matchId?: string | null
   onMuteChange?: (muted: boolean) => void
+  /** Called when the newest saved message changes, so the inbox preview stays current. */
+  onActivity?: () => void
 }) {
   const supabase = createClient()
   const { toast } = useToast()
   const [messages, setMessages] = useState<ChatMessageRow[]>([])
   const [draft, setDraft] = useState("")
+  const newestId = messages[messages.length - 1]?.id
+  useEffect(() => {
+    if (newestId && !newestId.startsWith("optimistic-")) onActivity?.()
+  }, [newestId, onActivity])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -630,9 +637,30 @@ export function ChatThread({
         onToggleMute={() => void toggleMute()}
         matchId={matchId}
         conversationId={conversationId}
+        onUnblocked={() => setBlocked(false)}
+        onInterviewSent={(text) =>
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `optimistic-${Date.now()}`,
+              conversation_id: conversationId,
+              sender_id: currentUserId,
+              content: text,
+              is_read: false,
+              created_at: new Date().toISOString(),
+              message_type: "text",
+              _status: "sending",
+            },
+          ])
+        }
       />
       {matchId ? (
-        <InterviewRsvpBanner conversationId={conversationId} currentUserId={currentUserId} matchId={matchId} />
+        <InterviewRsvpBanner
+          conversationId={conversationId}
+          currentUserId={currentUserId}
+          matchId={matchId}
+          refreshKey={messages.length}
+        />
       ) : null}
 
       <div className="jm-chat-thread min-h-0 flex-1 overflow-y-auto px-2 py-3 sm:px-4">

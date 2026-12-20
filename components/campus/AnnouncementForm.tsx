@@ -25,7 +25,8 @@ export function AnnouncementForm({ university }: { university: string }) {
   const [groups, setGroups] = useState<AnnouncementAudienceGroup[]>(["students"])
   const [requiresAck, setRequiresAck] = useState(false)
   const [attachments, setAttachments] = useState<CampusAttachment[]>([])
-  const [channels, setChannels] = useState<NotifyChannels>({ email: true, whatsapp: false })
+  const [pendingLink, setPendingLink] = useState("")
+  const [channels, setChannels] = useState<NotifyChannels>({ email: false, whatsapp: false })
   const [busy, setBusy] = useState(false)
   const [expiresOn, setExpiresOn] = useState("")
   const [publishOn, setPublishOn] = useState("")
@@ -66,6 +67,12 @@ export function AnnouncementForm({ university }: { university: string }) {
     }
     if (groups.length === 0) {
       toast({ variant: "destructive", title: "Pick an audience", description: "Select at least one group." })
+      return
+    }
+    // A link typed but not added used to vanish on publish without a word.
+    if (pendingLink.trim()) {
+      toast({ variant: "destructive", title: "Add or clear the link", description: "You typed a link but didn’t press Add." })
+      document.getElementById("announcement-attachment-url")?.focus()
       return
     }
     setBusy(true)
@@ -221,7 +228,7 @@ export function AnnouncementForm({ university }: { university: string }) {
           ))}
         </div>
       </div>
-      <AttachmentsEditor value={attachments} onChange={setAttachments} idPrefix="announcement" />
+      <AttachmentsEditor value={attachments} onChange={setAttachments} idPrefix="announcement" onPendingLinkChange={setPendingLink} />
       <NotifyChannelsPicker value={channels} onChange={setChannels} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={requiresAck} onChange={(e) => setRequiresAck(e.target.checked)} />

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronsUpDown, LogOut, Menu, MessageSquareText, Plus, UserRound } from "lucide-react"
+import { ChevronsUpDown, LogOut, Menu, MessageSquareText, Plus, Settings, UserRound } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { Logo } from "@/components/brand/Logo"
 import { CampusSearch } from "@/components/campus/CampusSearch"
@@ -92,7 +92,17 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
         }
       }
     }
-    document.title = best ? `${best.label} · SwypeJobs` : "SwypeJobs Dashboard"
+    // Pages outside the sidebar keep the title from their own metadata.
+    if (!best) return
+    const wanted = `${best.label} · SwypeJobs`
+    document.title = wanted
+    // A save, filter change or router.refresh() re-applies the layout's default title while the
+    // path stays the same, so this effect doesn't re-run: put the page title back when that happens.
+    const observer = new MutationObserver(() => {
+      if (document.title === "SwypeJobs Dashboard" && wanted !== document.title) document.title = wanted
+    })
+    observer.observe(document.head, { subtree: true, childList: true, characterData: true })
+    return () => observer.disconnect()
   }, [sections, pathname])
 
   const signOut = async () => {
@@ -191,6 +201,12 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
                     {user.role === "recruiter" ? "Company profile" : "Profile"}
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={user.role === "recruiter" ? "/account" : "/profile/details#account"} onClick={onNavigate}>
+                    <Settings />
+                    Account settings
+                  </Link>
+                </DropdownMenuItem>
                 {sharePath ? <ShareProfileMenuItem path={sharePath} title={shareTitle} /> : null}
                 <DropdownMenuItem asChild>
                   <Link href="/feedback" onClick={onNavigate}>
@@ -200,7 +216,18 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </>
-            ) : null}
+            ) : (
+              <>
+                {/* Career office and admin accounts had only Sign out: no way to edit their own name. */}
+                <DropdownMenuItem asChild>
+                  <Link href="/account" onClick={onNavigate}>
+                    <UserRound />
+                    My account
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOut />
               Sign out

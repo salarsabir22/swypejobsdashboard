@@ -18,8 +18,32 @@ import type { ReferralStatus } from "@/lib/campus/referrals"
 import { formatPkDate } from "@/lib/datetime"
 
 const PAGE_SIZE = 25
+// Enough for any one campus; the table pages through them 25 at a time.
+const MAX_LISTINGS = 1000
 
-export default async function CampusJobsPage({ searchParams }: { searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string; page?: string }> }) {
+type ListingStatus = "live" | "awaiting_review" | "held" | "rejected" | "archived"
+const STATUS_FILTERS: { id: ListingStatus | "all"; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "live", label: "Live" },
+  { id: "awaiting_review", label: "Waiting for review" },
+  { id: "held", label: "On hold" },
+  { id: "rejected", label: "Declined" },
+  { id: "archived", label: "Archived" },
+]
+
+/**
+ * One status per listing. Pending and held jobs used to wear a green "Active" badge
+ * because only is_active was checked.
+ */
+function listingStatus(isActive: boolean | null, review: string | undefined, hasCampus: boolean): ListingStatus {
+  if (!isActive) return "archived"
+  if (review === "rejected") return "rejected"
+  if (review === "held") return "held"
+  if (review === "approved" || !hasCampus) return "live"
+  return "awaiting_review"
+}
+
+export default async function CampusJobsPage({ searchParams }: { searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string; page?: string; status?: string; q?: string; job?: string }> }) {
   const params = await searchParams
   const { snapshot } = await loadCampusPage(searchParams, "view_actions")
   const university = snapshot.access.university
@@ -30,7 +54,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
     .from("jobs")
     .select("id, title, job_type, is_active, created_at, location, recruiter_profiles(company_name)")
     .order("created_at", { ascending: false })
-    .limit(80)
+    .limit(MAX_LISTINGS)
   const { data: reviews } = await supabase.from("campus_job_reviews").select("job_id, university, status")
   // Counts come from this campus's students only, with the service client (RLS hides other
   // people's applications). Applied = applications, not matches (QA DATA-5).
@@ -92,20 +116,29 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
     byJob.set(match.job_id, bucket)
   }
 
-  const rows = (jobs || []).map((job) => {
+  const allRows = (jobs || []).map((job) => {
     const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
-    const listing = job.is_active ? "active" : "archived"
     const pipeline = byJob.get(job.id) || { applied: 0, shortlisted: 0, interview: 0, hired: 0 }
     return {
       id: job.id,
       title: job.title,
       company: company?.company_name || "Employer",
       type: humanLabel(job.job_type, "Role"),
-      listing,
-      review: reviewMap.get(job.id) || "unreviewed",
+      status: listingStatus(job.is_active, reviewMap.get(job.id), Boolean(university)),
       ...pipeline,
     }
   })
+  const statusCounts = new Map<string, number>([["all", allRows.length]])
+  for (const row of allRows) statusCounts.set(row.status, (statusCounts.get(row.status) || 0) + 1)
+
+  // Filters: status chips and a title/company search (the list had none).
+  const statusFilter = STATUS_FILTERS.some((f) => f.id === params.status) ? (params.status as ListingStatus | "all") : "all"
+  const search = (params.q || "").trim().toLowerCase()
+  const rows = allRows.filter(
+    (row) =>
+      (statusFilter === "all" || row.status === statusFilter) &&
+      (!search || row.title.toLowerCase().includes(search) || row.company.toLowerCase().includes(search))
+  )
 
   const listedIds = new Set(rows.map((row) => row.id))
   const listedMatches = matches.filter((match) => listedIds.has(match.job_id))
@@ -131,13 +164,17 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
 
   // Show 25 listings at a time; the stage totals above still cover all of them.
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
-  const page = Math.min(totalPages, Math.max(1, Number.parseInt(params.page || "1", 10) || 1))
+  // Global search links here with ?job=: open the page that holds that job.
+  const jobIndex = params.job ? rows.findIndex((row) => row.id === params.job) : -1
+  const requestedPage = jobIndex >= 0 ? Math.floor(jobIndex / PAGE_SIZE) + 1 : Number.parseInt(params.page || "1", 10) || 1
+  const page = Math.min(totalPages, Math.max(1, requestedPage))
   const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const pageHref = (n: number) => {
+  const pageHref = (n: number, status: string = statusFilter) => {
     const qs = new URLSearchParams()
-    for (const key of ["campus", "range", "from", "to"] as const) {
+    for (const key of ["campus", "range", "from", "to", "q"] as const) {
       if (params[key]) qs.set(key, params[key] as string)
     }
+    if (status !== "all") qs.set("status", status)
     if (n > 1) qs.set("page", String(n))
     const q = qs.toString()
     return `/campus/jobs${q ? `?${q}` : ""}#listings`
@@ -168,7 +205,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
     >
       <DashboardPanel
         title="Hiring stages for listings below"
-        description={`Totals for the ${rows.length} roles in this table (latest 80), not the whole campus history.`}
+        description={`Totals for the ${rows.length} ${rows.length === 1 ? "role" : "roles"} in the table below${statusFilter !== "all" || search ? " (filtered)" : ""}.`}
       >
         <div className="flex flex-wrap gap-3 text-sm">
           {stageCounts.map((row) => (
@@ -217,12 +254,46 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
         title="Listings"
         description={rows.length > PAGE_SIZE ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + pageRows.length} of ${rows.length}` : undefined}
       >
-        <div className="mb-4">
-          <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
-            <Link href="/campus/approvals">Review pending jobs</Link>
-          </Button>
+        <div className="mb-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <form action="/campus/jobs" method="get" className="flex min-w-[14rem] flex-1 gap-2" role="search">
+              {(["campus", "range", "from", "to"] as const).map((key) =>
+                params[key] ? <input key={key} type="hidden" name={key} value={params[key] as string} /> : null
+              )}
+              {statusFilter !== "all" ? <input type="hidden" name="status" value={statusFilter} /> : null}
+              <input
+                type="search"
+                name="q"
+                defaultValue={params.q || ""}
+                placeholder="Search role or company"
+                aria-label="Search listings"
+                className="h-11 w-full rounded-full border border-border bg-background px-4 text-sm sm:h-9"
+              />
+              <Button type="submit" size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+                Search
+              </Button>
+            </form>
+            <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+              <Link href="/campus/approvals">Review pending jobs</Link>
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-1.5" aria-label="Filter by status">
+            {STATUS_FILTERS.map((f) => (
+              <Link
+                key={f.id}
+                href={pageHref(1, f.id)}
+                aria-current={statusFilter === f.id ? "page" : undefined}
+                className={`rounded-full border px-3 py-1 text-[0.8125rem] ${statusFilter === f.id ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+              >
+                {f.label} · {statusCounts.get(f.id) || 0}
+              </Link>
+            ))}
+          </div>
         </div>
         {!rows.length ? (
+          statusFilter !== "all" || search ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No listings match these filters.</p>
+          ) :
           <DashboardEmptyState
             icon={Briefcase}
             title="No jobs yet"
@@ -238,8 +309,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
                   {row.company} · {row.type}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  <StatusBadge value={row.listing} />
-                  <StatusBadge value={row.review} />
+                  <StatusBadge value={row.status} />
                 </div>
                 {/* One line of counts: four boxes of zeros made every card twice as tall. */}
                 <p className="mt-2 text-[0.8125rem] tabular-nums text-muted-foreground">
@@ -264,7 +334,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
             </TableHeader>
             <TableBody>
               {pageRows.map((row) => (
-                <TableRow key={row.id} id={row.id}>
+                <TableRow key={row.id} id={row.id} className={row.id === params.job ? "bg-primary/5" : undefined}>
                   <TableCell>
                     <p className="font-medium">{row.title}</p>
                     <p className="text-muted-foreground">
@@ -272,10 +342,7 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
                     </p>
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap gap-1.5">
-                      <StatusBadge value={row.listing} />
-                      <StatusBadge value={row.review} />
-                    </div>
+                    <StatusBadge value={row.status} />
                   </TableCell>
                   <TableCell>{row.applied}</TableCell>
                   <TableCell>{row.shortlisted}</TableCell>

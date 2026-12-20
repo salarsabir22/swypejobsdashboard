@@ -2,11 +2,11 @@ import { NextResponse } from "next/server"
 import { requireCampusCapabilityApi } from "@/lib/campus/staff-api"
 import { writeCampusAudit } from "@/lib/campus/access"
 import { directoryUniversity } from "@/lib/campus/directory"
-import { setCampusPartnershipStatus } from "@/lib/campus/partnership"
+import { getCampusPartnership, setCampusPartnershipStatus } from "@/lib/campus/partnership"
 
 export const runtime = "nodejs"
 
-type Action = "suspend" | "restore" | "message"
+type Action = "suspend" | "restore" | "message" | "approve" | "decline"
 
 export async function POST(request: Request) {
   const staff = await requireCampusCapabilityApi("mutate")
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
   const action = body?.action
   const employerId = body?.employerId?.trim()
-  if (!action || !employerId || !["suspend", "restore", "message"].includes(action)) {
+  if (!action || !employerId || !["suspend", "restore", "message", "approve", "decline"].includes(action)) {
     return NextResponse.json({ error: "action and employerId are required." }, { status: 400 })
   }
   if (employerId.startsWith("partner:")) {
@@ -34,6 +34,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Campus not set." }, { status: 403 })
   }
   const campus = university || ""
+
+  if (action === "approve" || action === "decline") {
+    const current = await getCampusPartnership({ university: campus, subject: "employer", userId: employerId })
+    if (current?.status !== "pending") {
+      return NextResponse.json({ error: "This request was already handled. Refresh to see the current list." }, { status: 409 })
+    }
+    try {
+      await setCampusPartnershipStatus({
+        university: campus,
+        subject: "employer",
+        userId: employerId,
+        status: action === "approve" ? "active" : "declined",
+        actorId: staff.user.id,
+      })
+    } catch (error) {
+      console.error("[campus/employers] partnership decision failed", error instanceof Error ? error.message : error)
+      return NextResponse.json({ error: "Could not save your decision. Try again." }, { status: 500 })
+    }
+    await staff.admin.from("notifications").insert({
+      user_id: employerId,
+      type: "campus_account",
+      title: action === "approve" ? "Campus partnership accepted" : "Campus partnership declined",
+      body:
+        action === "approve"
+          ? `${campus} accepted your request. You can now post jobs to this campus.`
+          : `${campus} declined your partnership request. Your public jobs are not affected.`,
+      data: { university: campus, href: "/partnerships", partnership: action === "approve" ? "active" : "declined" },
+    })
+    await writeCampusAudit(staff.user.id, `directory_partnership_${action}`, "employer", employerId, { university: campus })
+    return NextResponse.json({ ok: true })
+  }
 
   const { data: partner } = await staff.admin
     .from("campus_employer_partners")

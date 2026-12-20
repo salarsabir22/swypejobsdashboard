@@ -16,12 +16,17 @@ import {
   workMode,
 } from "@/lib/campus/helpers"
 import { inCampusRange, inCampusRangeTail, parseCampusRange, type CampusRangeBounds } from "@/lib/campus/range"
+import { onePlacementPerStudent } from "@/lib/campus/placements"
 import { suppressSmallCells } from "@/lib/campus/privacy"
 import { programLabel } from "@/lib/campus/programs"
 import { sameCampus } from "@/lib/jobs/curation"
+import { withCampusMatch } from "@/lib/campus/directory"
+import { degreeMatchesPrograms, parseDegreePrograms, studentIsAlumni } from "@/lib/jobs/targeting"
 
 const LIMIT = 400
-const IN_CAP = 300
+const PAGE = 1000
+const MAX_ROWS = 20000
+const ID_CHUNK = 150
 const OFFER = new Set(["offer", "hired"])
 const INTERVIEW = new Set(["interview", "offer", "hired"])
 const SNAPSHOT_REVALIDATE_SECONDS = 60
@@ -36,7 +41,9 @@ type StudentRow = {
   preferred_job_categories: string[] | null
   resume_url: string | null
   created_at: string
-  updated_at?: string
+  college?: string | null
+  still_enrolled?: boolean | null
+  is_alumni?: boolean | null
   profiles?: { full_name?: string | null; created_at?: string | null; updated_at?: string | null } | null
 }
 
@@ -58,6 +65,7 @@ type JobRow = {
   is_remote: boolean | null
   is_active: boolean | null
   required_skills: string[] | null
+  degree_programs?: string[] | null
   created_at: string
 }
 type RecruiterRow = {
@@ -71,6 +79,34 @@ type RecruiterRow = {
 
 function emptySlice(checkpoint: OutcomeSlice["checkpoint"], source: OutcomeSlice["source"]): OutcomeSlice {
   return { checkpoint, employed: 0, gradSchool: 0, stillSeeking: 0, notSeeking: 0, unknown: 0, n: 0, source }
+}
+
+type PageResult = { data: unknown; error: { message: string } | null }
+
+/** Every row of a query, a page at a time. A flat 400-row limit made busy campuses under-count. */
+async function allRows<T>(run: (from: number, to: number) => PromiseLike<PageResult>): Promise<{ data: T[]; error: string | null }> {
+  const rows: T[] = []
+  for (let from = 0; from < MAX_ROWS; from += PAGE) {
+    const { data, error } = await run(from, from + PAGE - 1)
+    if (error) return { data: rows, error: error.message }
+    const page = (data || []) as T[]
+    rows.push(...page)
+    if (page.length < PAGE) break
+  }
+  return { data: rows, error: null }
+}
+
+/** The same, for rows belonging to a list of students (ids go in the URL, so they are sent in chunks). */
+async function rowsForStudents<T>(
+  ids: string[],
+  run: (chunk: string[], from: number, to: number) => PromiseLike<PageResult>,
+  onError: () => void
+): Promise<T[]> {
+  const chunks: string[][] = []
+  for (let i = 0; i < ids.length; i += ID_CHUNK) chunks.push(ids.slice(i, i + ID_CHUNK))
+  const results = await Promise.all(chunks.map((chunk) => allRows<T>((from, to) => run(chunk, from, to))))
+  if (results.some((result) => result.error)) onError()
+  return results.flatMap((result) => result.data)
 }
 
 function sourced(value: number | null, n: number, source: CampusSnapshot["kpis"]["placementRate"]["source"], note?: string) {
@@ -88,7 +124,6 @@ async function buildCampusSnapshot(
   const missingTables: string[] = []
 
   const uni = university || ""
-  const emptyId = "00000000-0000-0000-0000-000000000000"
 
   async function optional<T>(table: string, exec: () => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
     const { data, error } = await exec()
@@ -99,24 +134,39 @@ async function buildCampusSnapshot(
     return data || []
   }
 
-  let studentsQuery = supabase
-    .from("student_profiles")
-    .select("id, university, degree, graduation_year, institution_type, skills, preferred_job_categories, resume_url, created_at, updated_at, profiles(full_name, created_at, updated_at)")
-    .limit(LIMIT)
-  if (university) studentsQuery = studentsQuery.eq("university", university)
+  // Same campus spellings and student-role rule as the People directory, so the two totals match.
+  const studentColumns =
+    "id, university, degree, college, graduation_year, institution_type, skills, preferred_job_categories, resume_url, still_enrolled, created_at, profiles!inner(role, full_name, created_at, updated_at)"
+  const loadStudents = async () => {
+    const run = (columns: string) =>
+      allRows<StudentRow>((from, to) => {
+        const query = supabase.from("student_profiles").select(columns).eq("profiles.role", "student").order("id").range(from, to)
+        return university ? withCampusMatch(query, university) : query
+      })
+    const full = await run(`is_alumni, ${studentColumns}`)
+    return full.error ? run(studentColumns) : full
+  }
+  const jobColumns = "id, recruiter_id, title, job_type, category, location, is_remote, is_active, required_skills, created_at"
+  const loadJobs = async () => {
+    const run = (columns: string) =>
+      allRows<JobRow>((from, to) =>
+        supabase.from("jobs").select(columns).order("created_at", { ascending: false }).order("id").range(from, to)
+      )
+    const full = await run(`${jobColumns}, degree_programs`)
+    return full.error ? run(jobColumns) : full
+  }
 
   const [studentsRes, jobsRes, recruitersRes, outcomes, events, appointments, reviews, surveys, partners, opportunities] = await Promise.all([
-    studentsQuery,
-    supabase
-      .from("jobs")
-      .select("id, recruiter_id, title, job_type, category, location, is_remote, is_active, required_skills, created_at")
-      .order("created_at", { ascending: false })
-      .limit(LIMIT),
-    supabase
-      .from("recruiter_profiles")
-      .select("id, company_name, employee_count, industry, is_approved, created_at")
-      .eq("is_approved", true)
-      .limit(LIMIT),
+    loadStudents(),
+    loadJobs(),
+    allRows<RecruiterRow>((from, to) =>
+      supabase
+        .from("recruiter_profiles")
+        .select("id, company_name, employee_count, industry, is_approved, created_at")
+        .eq("is_approved", true)
+        .order("id")
+        .range(from, to)
+    ),
     optional("campus_outcomes", () => {
       let q = supabase
         .from("campus_outcomes")
@@ -162,32 +212,48 @@ async function buildCampusSnapshot(
     }),
   ])
 
-  let students = (studentsRes.data || []) as StudentRow[]
-  if (university && students.length === 0) {
-    const retry = await supabase
-      .from("student_profiles")
-      .select("id, university, degree, graduation_year, institution_type, skills, preferred_job_categories, resume_url, created_at, updated_at, profiles(full_name, created_at, updated_at)")
-      .limit(LIMIT)
-    students = ((retry.data || []) as StudentRow[]).filter((row) => sameCampus(row.university, university))
-  }
-  const studentIds = students.map((s) => s.id)
-  const studentMap = new Map(students.map((s) => [s.id, s]))
-  const scopedIds = studentIds.length ? studentIds.slice(0, IN_CAP) : [emptyId]
+  if (studentsRes.error) missingTables.push("student_profiles")
+  if (jobsRes.error) missingTables.push("jobs")
+  if (recruitersRes.error) missingTables.push("recruiter_profiles")
+
+  // Outcomes cover students and alumni. Registration and engagement cover current students only,
+  // the same people the Students tab lists (QA: 118 on Today, 64 in People).
+  const everyone = studentsRes.data
+  const students = everyone.filter((s) => !studentIsAlumni(s))
+  const currentIds = new Set(students.map((s) => s.id))
+  const everyoneIds = everyone.map((s) => s.id)
+  const studentMap = new Map(everyone.map((s) => [s.id, s]))
   const eventIds = events.map((e) => (e as { id: string }).id).filter(Boolean).slice(0, 80)
 
-  const [swipesRes, matchesRes, demographics, rsvps] = await Promise.all([
-    studentIds.length
-      ? supabase.from("job_swipes").select("student_id, job_id, direction, created_at").in("student_id", scopedIds).limit(LIMIT)
-      : Promise.resolve({ data: [] as SwipeRow[] }),
-    studentIds.length
-      ? supabase.from("matches").select("student_id, recruiter_id, job_id, pipeline_status, created_at").in("student_id", scopedIds).limit(LIMIT)
-      : Promise.resolve({ data: [] as MatchRow[] }),
-    optional("campus_demographics", () =>
+  const [swipes, everyMatch, demographics, rsvps] = await Promise.all([
+    rowsForStudents<SwipeRow>([...currentIds], (chunk, from, to) =>
+      supabase
+        .from("job_swipes")
+        .select("student_id, job_id, direction, created_at")
+        .in("student_id", chunk)
+        .order("created_at")
+        .order("job_id")
+        .order("student_id")
+        .range(from, to),
+      () => missingTables.push("job_swipes")
+    ),
+    rowsForStudents<MatchRow>(everyoneIds, (chunk, from, to) =>
+      supabase
+        .from("matches")
+        .select("student_id, recruiter_id, job_id, pipeline_status, created_at")
+        .in("student_id", chunk)
+        .order("id")
+        .range(from, to),
+      () => missingTables.push("matches")
+    ),
+    rowsForStudents<Record<string, unknown>>([...currentIds], (chunk, from, to) =>
       supabase
         .from("campus_demographics")
         .select("student_id, consent_at, first_gen, disability, pell_or_low_income, international, gender, race_ethnicity, work_auth, veteran, transfer_student")
-        .in("student_id", scopedIds)
-        .limit(LIMIT)
+        .in("student_id", chunk)
+        .order("student_id")
+        .range(from, to),
+      () => missingTables.push("campus_demographics")
     ),
     optional("campus_event_rsvps", () =>
       eventIds.length
@@ -196,10 +262,9 @@ async function buildCampusSnapshot(
     ),
   ])
 
-  const swipes = (swipesRes.data || []) as SwipeRow[]
-  const matches = (matchesRes.data || []) as MatchRow[]
-  const jobs = (jobsRes.data || []) as JobRow[]
-  const recruiters = (recruitersRes.data || []) as RecruiterRow[]
+  const matches = everyMatch.filter((m) => currentIds.has(m.student_id))
+  const jobs = jobsRes.data
+  const recruiters = recruitersRes.data
   const jobMap = new Map(jobs.map((j) => [j.id, j]))
   const recruiterMap = new Map(recruiters.map((r) => [r.id, r]))
   const activeJobs = jobs.filter((j) => j.is_active)
@@ -209,7 +274,7 @@ async function buildCampusSnapshot(
   const apps = swipes.filter((s) => s.direction === "right")
   const interviews = matches.filter((m) => INTERVIEW.has(m.pipeline_status || ""))
   const offers = matches.filter((m) => OFFER.has(m.pipeline_status || ""))
-  const hired = matches.filter((m) => m.pipeline_status === "hired")
+  const hired = everyMatch.filter((m) => m.pipeline_status === "hired")
 
   const swipesByStudent = new Map<string, SwipeRow[]>()
   for (const s of swipes) {
@@ -218,12 +283,13 @@ async function buildCampusSnapshot(
     swipesByStudent.set(s.student_id, list)
   }
 
-  const lastActivity = (id: string) => {
-    const list = swipesByStudent.get(id) || []
-    const latest = list.reduce((m, row) => (row.created_at > m ? row.created_at : m), "")
-    const stu = studentMap.get(id)
-    return latest || stu?.updated_at || stu?.profiles?.updated_at || stu?.created_at || ""
+  // Activity = the last job a student swiped, saved or applied to. Profile "updated" dates also move on
+  // imports and admin edits, which reported a whole idle class as "active this week".
+  const lastActivityById = new Map<string, string>()
+  for (const row of swipes) {
+    if (row.created_at > (lastActivityById.get(row.student_id) || "")) lastActivityById.set(row.student_id, row.created_at)
   }
+  const lastActivity = (id: string) => lastActivityById.get(id) || ""
 
   const activeMonth = students.filter((s) => inCampusRange(lastActivity(s.id), period)).length
   const activeWeek = students.filter((s) => inCampusRangeTail(lastActivity(s.id), period, 7)).length
@@ -322,7 +388,7 @@ async function buildCampusSnapshot(
   const applicantsByStudent = new Set(appsInRange.map((a) => a.student_id))
   const deptBuckets = new Map<string, StudentRow[]>()
   for (const student of students) {
-    const department = programLabel(student.degree) || student.institution_type?.trim() || "Undeclared"
+    const department = programLabel(student.degree) || "Undeclared"
     const list = deptBuckets.get(department) || []
     list.push(student)
     deptBuckets.set(department, list)
@@ -356,7 +422,7 @@ async function buildCampusSnapshot(
     if (!rows.length) {
       if (checkpoint !== "graduation") return emptySlice(checkpoint, "survey")
       const proxy = emptySlice("graduation", "platform")
-      proxy.employed = hired.length
+      proxy.employed = seniors.filter((s) => hired.some((h) => h.student_id === s.id)).length
       proxy.stillSeeking = Math.max(0, seniors.filter((s) => apps.some((a) => a.student_id === s.id) && !hired.some((h) => h.student_id === s.id)).length)
       proxy.notSeeking = seniors.filter((s) => !swipesByStudent.has(s.id)).length
       proxy.unknown = Math.max(0, seniors.length - proxy.employed - proxy.stillSeeking - proxy.notSeeking)
@@ -460,10 +526,12 @@ async function buildCampusSnapshot(
   }))
 
   const studentsByMajor = countBy(students.map((s) => programLabel(s.degree)))
-  const jobsByMajorProxy = countBy(activeJobs.map((j) => j.category))
-  const jobMajorMap = new Map(jobsByMajorProxy.map((r) => [r.label.toLowerCase(), r.value]))
+  // Live jobs a student of this programme may apply to: it is on the job's programme list, or the job has no list.
   const supplyGaps = studentsByMajor.slice(0, 12).map((row) => {
-    const jobsFor = jobMajorMap.get((row.label || "").toLowerCase()) || 0
+    const jobsFor = activeJobs.filter((j) => {
+      const programs = parseDegreePrograms(j.degree_programs)
+      return degreeMatchesPrograms(row.label, programs) || programs.some((p) => programLabel(p) === row.label)
+    }).length
     return { major: row.label, students: row.value, jobs: jobsFor, gap: row.value - jobsFor }
   })
 
@@ -605,6 +673,7 @@ async function buildCampusSnapshot(
       location: job?.location ?? null,
       date: m.created_at || null,
       source: "platform" as const,
+      otherRecords: 0,
     }
   })
   const surveyPlacements: CampusSnapshot["outcomes"]["placements"] = outcomes
@@ -625,21 +694,10 @@ async function buildCampusSnapshot(
         location: o.location || null,
         date: null,
         source: "survey" as const,
+        otherRecords: 0,
       }
     })
-  const placementKeys = new Set<string>()
-  const placements = [...platformPlacements, ...surveyPlacements]
-    .filter((row) => {
-      const key = `${row.studentId}|${row.employer}|${row.role || ""}`
-      if (placementKeys.has(key)) return false
-      placementKeys.add(key)
-      return true
-    })
-    .sort((a, b) => {
-      if (a.date && b.date && a.date !== b.date) return a.date < b.date ? 1 : -1
-      return a.student.localeCompare(b.student)
-    })
-    .slice(0, 100)
+  const placements = onePlacementPerStudent([...platformPlacements, ...surveyPlacements]).slice(0, 100)
 
   const alerts = [
     quietSeniors.length
@@ -750,7 +808,7 @@ async function buildCampusSnapshot(
       }),
       salariesByCollege: salaryGroup((o) => {
         const stu = studentMap.get(String(o.student_id))
-        return stu?.institution_type || stu?.university || "Unknown college"
+        return stu?.college || stu?.university || "Unknown college"
       }),
       salariesByDegree: salaryGroup((o) => degreeLevel(studentMap.get(String(o.student_id))?.degree)),
       cohorts,
@@ -793,10 +851,10 @@ async function buildCampusSnapshot(
       zeroActivityTotal,
       byYear: countBy(students.map((s) => (s.graduation_year ? String(s.graduation_year) : null))),
       byMajor: studentsByMajor.slice(0, 12),
-      byCollege: countBy(students.map((s) => s.institution_type || s.university)),
+      byCollege: countBy(students.map((s) => s.college || s.university)),
       activeByYear: countBy(activeStudents.map((s) => (s.graduation_year ? String(s.graduation_year) : null))).slice(0, 12),
       activeByMajor: countBy(activeStudents.map((s) => programLabel(s.degree))).slice(0, 12),
-      activeByCollege: countBy(activeStudents.map((s) => s.institution_type || s.university)).slice(0, 12),
+      activeByCollege: countBy(activeStudents.map((s) => s.college || s.university)).slice(0, 12),
       funnel: [
         { label: "Signup", value: signup },
         { label: "Profile", value: profileDone },
@@ -823,6 +881,7 @@ async function buildCampusSnapshot(
     market: {
       activeEmployers: employersActive,
       jobPostsInRange: jobsInRange.length,
+      totalEmployers: new Set([...recruiters.map((r) => r.id), ...partnerIds]).size,
       newEmployers: recruiters.filter((r) => inCampusRange(r.created_at, period)).length,
       openJobs: activeJobs.filter((j) => j.job_type !== "internship").length,
       internships: internships.length,
@@ -854,7 +913,11 @@ async function buildCampusSnapshot(
       })),
       appToInterview: sourced(pct(interviews.length, apps.length), interviews.length, "platform"),
       interviewToOffer: sourced(pct(offers.length, interviews.length), offers.length, "platform"),
-      offerAccept: sourced(pct(hired.length, offers.length), hired.length, "platform"),
+      offerAccept: sourced(
+        pct(offers.filter((m) => m.pipeline_status === "hired").length, offers.length),
+        offers.filter((m) => m.pipeline_status === "hired").length,
+        "platform"
+      ),
       declineReasons: [],
     },
     equity: {
@@ -918,7 +981,7 @@ export const loadCampusSnapshot = cache(async (
   const university = universityFilter ?? access.university
   const period = parseCampusRange(rangeId, bounds || undefined)
   const cacheKey = [
-    "campus-snapshot-v4", // v4: market.jobPostsInRange, outcomes.placedStudents/hiredStudents (QA DATA-5)
+    "campus-snapshot-v5", // v5: current students only, swipe-based activity, one placement per student
     university || "all",
     access.staffRole,
     period.id,

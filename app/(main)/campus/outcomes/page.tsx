@@ -71,8 +71,8 @@ export default async function CampusOutcomesPage({
       <div id="placements">
         <DashboardPanel
           title="Placements"
-          description="Who was placed, with which employer, in what role. Platform rows come from matches marked hired; survey rows come from first-destination records."
-          badge={`${snapshot.outcomes.placements.length}${snapshot.outcomes.placements.length >= 100 ? " (top 100)" : ""}`}
+          description="One row per student, newest placement first, for all dates. Platform rows come from matches marked hired; survey rows come from first-destination records."
+          badge={`${snapshot.outcomes.placedStudents}${snapshot.outcomes.placedStudents > snapshot.outcomes.placements.length ? ` (first ${snapshot.outcomes.placements.length})` : ""}`}
         >
           {snapshot.outcomes.placements.length ? (
             <Table>
@@ -100,7 +100,14 @@ export default async function CampusOutcomesPage({
                     <TableCell className="text-muted-foreground">
                       {[row.major, row.year].filter(Boolean).join(" · ") || "—"}
                     </TableCell>
-                    <TableCell>{row.employer}</TableCell>
+                    <TableCell>
+                      {row.employer}
+                      {row.otherRecords ? (
+                        <span className="block text-xs text-muted-foreground">
+                          +{row.otherRecords} other record{row.otherRecords === 1 ? "" : "s"}
+                        </span>
+                      ) : null}
+                    </TableCell>
                     <TableCell className="text-muted-foreground">{row.role || "—"}</TableCell>
                     <TableCell className="text-muted-foreground">{row.location || "—"}</TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">

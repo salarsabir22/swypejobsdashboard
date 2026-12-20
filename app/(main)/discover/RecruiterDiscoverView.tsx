@@ -407,7 +407,7 @@ export function RecruiterDiscoverView({
     return (
       <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto max-lg:pb-[calc(var(--discover-filters-fab)+1.5rem)] lg:h-auto lg:overflow-visible">
         <DiscoverHeader
-          title="Shortlist candidates"
+          title="Applicants"
           description="Discover is tied to an open job so a shortlist actually maps to a role."
         />
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-8 text-center lg:min-h-[40vh] lg:py-14">
@@ -504,7 +504,8 @@ export function RecruiterDiscoverView({
   )
 
   const sessionLine = [
-    remaining ? `${remaining} left` : null,
+    // "1 of 40" sat next to "40 left": count the people after this card, like the progress bar.
+    remaining > 1 ? `${remaining - 1} more after this one` : null,
     sessionShortlisted ? `${sessionShortlisted} shortlisted` : null,
   ]
     .filter(Boolean)
@@ -514,7 +515,7 @@ export function RecruiterDiscoverView({
     <div className="space-y-1.5 lg:space-y-3">
       <DiscoverHeader
         className="hidden lg:flex"
-        title="Shortlist candidates"
+        title="Applicants"
         description={
           selectedTitle
             ? `Review people for ${selectedTitle}. Applicants appear first. Shortlist can open chat.`
@@ -553,7 +554,7 @@ export function RecruiterDiscoverView({
   const emptyChrome = (
     <div className="space-y-3">
       <DiscoverHeader
-        title="Shortlist candidates"
+        title="Applicants"
         description={
           selectedTitle
             ? `Review people for ${selectedTitle}. Applicants appear first. Shortlist opens chat; pass hides them from this role.`

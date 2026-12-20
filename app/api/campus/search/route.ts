@@ -91,7 +91,7 @@ export async function GET(request: Request) {
     .slice(0, 8)
     .map((job) => {
       const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
-      return hit(job.id, `/campus/jobs#${job.id}`, job.title, company?.company_name)
+      return hit(job.id, `/campus/jobs?job=${job.id}#${job.id}`, job.title, company?.company_name)
     })
 
   const employers = (recruitersRes.data || []).map((row) =>

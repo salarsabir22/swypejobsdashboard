@@ -37,9 +37,13 @@ export function jobMatchesKeyword(job: SearchableJob, query: string) {
   return tokens.every((t) => text.includes(t))
 }
 
-/** True when the job's pay range reaches at least `min` (jobs without pay info are excluded when min is set). */
-export function jobMeetsMinSalary(job: Pick<Job, "salary_min" | "salary_max">, min: number | null) {
+/**
+ * True when the job's pay range reaches at least `min` PKR (jobs without pay info are excluded when min is set).
+ * Pay in another currency can't be compared with a PKR minimum, so those jobs stay in the list.
+ */
+export function jobMeetsMinSalary(job: Pick<Job, "salary_min" | "salary_max" | "salary_currency">, min: number | null) {
   if (!min) return true
+  if (job.salary_currency && job.salary_currency !== "PKR") return true
   const top = job.salary_max ?? job.salary_min ?? null
   return top !== null && top >= min
 }

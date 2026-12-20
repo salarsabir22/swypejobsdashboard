@@ -3,11 +3,12 @@ import { canCampus, requireCampusCapability, scopedCampus } from "@/lib/campus/r
 import { createAdminClient } from "@/lib/supabase/admin"
 import { AttentionStudentList } from "@/components/campus/AttentionStudentList"
 import { CampusFrame } from "@/components/campus/CampusFrame"
-import { EventForm, NudgeForm } from "@/components/campus/CampusActions"
+import { NudgeForm } from "@/components/campus/CampusActions"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { loadCampusActivity } from "@/lib/campus/activity-log"
 import { formatPkDateTime } from "@/lib/datetime"
 import Link from "next/link"
+import { Button } from "@/components/ui/button"
 
 export default async function CampusActionsPage({
   searchParams,
@@ -35,6 +36,27 @@ export default async function CampusActionsPage({
   const list = segment === "quiet" ? quiet : segment === "zero" ? zero : segment === "seniors" ? seniors : snapshot.attention
 
 
+  const SEGMENTS: Record<string, { title: string; description: string }> = {
+    seniors: { title: "Seniors with no applications", description: "Nudge this cohort before graduation." },
+    quiet: { title: "Students going quiet", description: "No swipe activity in 14 days." },
+    zero: { title: "Registered with zero activity", description: "Priority outreach list." },
+  }
+  const segmentInfo = segment ? SEGMENTS[segment] : undefined
+  const segmentPanel = (
+    <DashboardPanel
+      title={segmentInfo?.title || "Students needing attention"}
+      description={segmentInfo?.description || "Seniors with no applications, quiet accounts, zero activity. Open a profile to review."}
+      badge={`${list.length.toLocaleString()} ${list.length === 1 ? "student" : "students"}`}
+    >
+      <div className="mb-4 max-h-80 overflow-auto">
+        <AttentionStudentList students={list} empty="No one in this segment right now." />
+      </div>
+      {canMutate ? (
+        <NudgeForm university={university} students={list} defaultTitle="Your career office wants you back on swypejobs" />
+      ) : null}
+    </DashboardPanel>
+  )
+
   const demandEmployers = snapshot.market.supplyGaps
     .filter((g) => g.gap > 0)
     .slice(0, 8)
@@ -45,9 +67,15 @@ export default async function CampusActionsPage({
       showRange={false}
       showSources
       exportDataset="departments"
-      title="Activity log"
-      description="Who did what, and when: approvals, holds, role changes, merges, roster syncs, exports and equity views."
+      title={segmentInfo ? segmentInfo.title : "Activity log"}
+      description={
+        segmentInfo
+          ? "Review the list and send a nudge. The activity log is further down."
+          : "Who did what, and when: approvals, holds, role changes, merges, roster syncs, exports and equity views."
+      }
     >
+      {/* "Quiet seniors" and "Message segment" landed on the log; show their list first. */}
+      {segmentInfo ? segmentPanel : null}
       <DashboardPanel title="Recent activity" badge={`${activity.rows.length} entries`}>
         {activity.missingTable ? (
           <p className="text-sm text-muted-foreground">The activity log table isn&apos;t set up in this database yet.</p>
@@ -105,14 +133,7 @@ export default async function CampusActionsPage({
         )}
       </DashboardPanel>
 
-      <DashboardPanel title="Students needing attention" description="Seniors with no applications, quiet accounts, zero activity. Open a profile to review.">
-        <div className="mb-4 max-h-80 overflow-auto">
-          <AttentionStudentList students={list} empty="No one in this segment right now." />
-        </div>
-        {canMutate ? (
-          <NudgeForm university={university} students={list} defaultTitle="Your career office wants you back on swypejobs" />
-        ) : null}
-      </DashboardPanel>
+      {segmentInfo ? null : segmentPanel}
 
       <DashboardPanel title="Employer outreach from demand gaps">
         {demandEmployers.length ? (
@@ -130,7 +151,13 @@ export default async function CampusActionsPage({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <DashboardPanel title="Create and promote an event">
-          {canMutate ? <EventForm university={university} /> : null}
+          {canMutate ? (
+            <Button asChild variant="outline" className="rounded-full">
+              <Link href="/campus/events">Create an event</Link>
+            </Button>
+          ) : (
+            <p className="text-[0.875rem] text-muted-foreground">Events are created from the Events page.</p>
+          )}
         </DashboardPanel>
         <DashboardPanel title="Alumni and mentorship">
           {snapshot.alumni.length ? (

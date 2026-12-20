@@ -9,9 +9,11 @@ import {
   toAppointmentView,
   appointmentState,
   appointmentUiStatus,
+  canRescheduleAppointment,
+  parseFutureAppointmentTime,
   type AppointmentRecord,
 } from "@/lib/campus/appointments"
-import { createCalendarEvent } from "@/lib/hiring/google-calendar"
+import { calendarEventId, createCalendarEvent, deleteCalendarEvent, moveCalendarEvent } from "@/lib/hiring/google-calendar"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { sameCampus } from "@/lib/jobs/curation"
 
@@ -29,6 +31,31 @@ async function campusAdvisors(admin: SupabaseClient, university: string | null) 
   return (profiles || [])
     .map((p) => ({ id: p.id as string, name: (p.full_name as string | null)?.trim() || "Staff member" }))
     .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+type CalendarResult = { added: boolean; meetLink: string | null; error?: string }
+
+/** Put a confirmed session on an advisor's Google Calendar (if connected) and invite the student. */
+async function addToCalendar(admin: SupabaseClient, row: AppointmentRecord, advisorId: string): Promise<CalendarResult> {
+  if (!row.starts_at || !row.student_id) return { added: false, meetLink: null }
+  try {
+    const [{ data: authUser }, { data: student }] = await Promise.all([
+      admin.auth.admin.getUserById(row.student_id),
+      admin.from("profiles").select("full_name").eq("id", row.student_id).maybeSingle(),
+    ])
+    const result = await createCalendarEvent({
+      recruiterId: advisorId,
+      eventId: calendarEventId(row.id),
+      title: `CDC advising · ${appointmentTopic(row.kind)} · ${student?.full_name || "Student"}`,
+      start: row.starts_at,
+      description: [appointmentNote(row.kind), "Booked through SwypeJobs CDC advising."].filter(Boolean).join(" · "),
+      virtual: true,
+      attendeeEmails: authUser?.user?.email ? [authUser.user.email] : [],
+    })
+    return { added: result.created, meetLink: result.hangoutLink }
+  } catch (error) {
+    return { added: false, meetLink: null, error: error instanceof Error ? error.message : "Calendar error" }
+  }
 }
 
 export async function GET() {
@@ -64,9 +91,15 @@ export async function PATCH(request: Request) {
   const staff = await requireCampusCapabilityApi("mutate")
   if ("error" in staff) return staff.error
 
-  const body = (await request.json().catch(() => null)) as { id?: string; status?: string; advisorId?: string } | null
-  const reassign = Boolean(body?.id && !body?.status && body?.advisorId)
-  if (!body?.id || (!reassign && !STATUSES.includes(body.status as (typeof STATUSES)[number]))) {
+  const body = (await request.json().catch(() => null)) as {
+    id?: string
+    status?: string
+    advisorId?: string
+    startsAt?: string
+  } | null
+  const reschedule = Boolean(body?.id && !body?.status && body?.startsAt)
+  const reassign = Boolean(body?.id && !body?.status && !reschedule && body?.advisorId)
+  if (!body?.id || (!reassign && !reschedule && !STATUSES.includes(body.status as (typeof STATUSES)[number]))) {
     return NextResponse.json({ error: "id and status are required." }, { status: 400 })
   }
   const { data: existing } = await staff.admin
@@ -89,6 +122,42 @@ export async function PATCH(request: Request) {
     advisorId = body.advisorId
   }
 
+  if (reschedule) {
+    const startsAt = parseFutureAppointmentTime(body.startsAt)
+    if (!startsAt) return NextResponse.json({ error: "Pick a time in the future." }, { status: 400 })
+    const ui = appointmentState(appointmentUiStatus(row.status, row.advisor_id), row.starts_at)
+    if (!canRescheduleAppointment(ui.display)) {
+      return NextResponse.json({ error: "Only open requests and upcoming sessions can be moved." }, { status: 409 })
+    }
+    const iso = startsAt.toISOString()
+    if (row.starts_at && new Date(row.starts_at).toISOString() === iso) return NextResponse.json({ ok: true })
+    if (row.advisor_id) {
+      const { data: clash } = await staff.admin
+        .from("campus_appointments")
+        .select("id")
+        .eq("advisor_id", row.advisor_id)
+        .eq("status", "booked")
+        .eq("starts_at", iso)
+        .neq("id", row.id)
+        .limit(1)
+      if (clash?.length) return NextResponse.json({ error: "The advisor already has a session at that time." }, { status: 409 })
+    }
+    const { error } = await staff.admin.from("campus_appointments").update({ starts_at: iso }).eq("id", row.id)
+    if (error) return NextResponse.json({ error: "Could not move the session. Try again." }, { status: 500 })
+    if (row.student_id) {
+      await staff.admin.from("notifications").insert({
+        user_id: row.student_id,
+        type: "appointment",
+        title: "Advising appointment moved",
+        body: `${appointmentTopic(row.kind)} is now on ${formatPkDateTime(iso)}.`,
+        data: { appointment_id: row.id, href: "/appointments" },
+      })
+    }
+    if (ui.display !== "confirmed" || !row.advisor_id) return NextResponse.json({ ok: true })
+    const moved = await moveCalendarEvent({ recruiterId: row.advisor_id, eventId: calendarEventId(row.id), start: iso }).catch(() => false)
+    return NextResponse.json({ ok: true, moveCalendarEvent: !moved })
+  }
+
   if (reassign) {
     const ui = appointmentState(appointmentUiStatus(row.status, row.advisor_id), row.starts_at)
     if (ui.display !== "confirmed") {
@@ -97,6 +166,9 @@ export async function PATCH(request: Request) {
     if (advisorId === row.advisor_id) return NextResponse.json({ ok: true })
     const { error } = await staff.admin.from("campus_appointments").update({ advisor_id: advisorId }).eq("id", row.id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    // Off the old advisor's calendar, then onto the new one's.
+    if (row.advisor_id) await deleteCalendarEvent({ recruiterId: row.advisor_id, eventId: calendarEventId(row.id) }).catch(() => false)
+    await addToCalendar(staff.admin, row, advisorId)
     if (advisorId !== staff.user.id) {
       await staff.admin.from("notifications").insert({
         user_id: advisorId,
@@ -121,28 +193,21 @@ export async function PATCH(request: Request) {
     .update({ status: nextStatus, advisor_id: advisorId })
     .eq("id", body.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  let calendar: { added: boolean; meetLink: string | null; error?: string } = { added: false, meetLink: null }
+  if (body.status === "cancelled" && row.student_id) {
+    await staff.admin.from("notifications").insert({
+      user_id: row.student_id,
+      type: "appointment",
+      title: "Advising appointment cancelled",
+      body: `${appointmentTopic(row.kind)}${row.starts_at ? ` on ${formatPkDateTime(row.starts_at)}` : ""} was cancelled by the career office. You can book another time.`,
+      data: { appointment_id: row.id, href: "/appointments" },
+    })
+  }
+  if (body.status === "cancelled" && row.advisor_id) {
+    await deleteCalendarEvent({ recruiterId: row.advisor_id, eventId: calendarEventId(row.id) }).catch(() => false)
+  }
+  let calendar: CalendarResult = { added: false, meetLink: null }
   if (body.status === "confirmed") {
-    // Put the session on the confirming advisor's Google Calendar (if connected) and invite the student.
-    if (row.starts_at && row.student_id) {
-      try {
-        const [{ data: authUser }, { data: student }] = await Promise.all([
-          staff.admin.auth.admin.getUserById(row.student_id),
-          staff.admin.from("profiles").select("full_name").eq("id", row.student_id).maybeSingle(),
-        ])
-        const result = await createCalendarEvent({
-          recruiterId: advisorId,
-          title: `CDC advising · ${appointmentTopic(row.kind)} · ${student?.full_name || "Student"}`,
-          start: row.starts_at,
-          description: [appointmentNote(row.kind), "Booked through SwypeJobs CDC advising."].filter(Boolean).join(" · "),
-          virtual: true,
-          attendeeEmails: authUser?.user?.email ? [authUser.user.email] : [],
-        })
-        calendar = { added: result.created, meetLink: result.hangoutLink }
-      } catch (error) {
-        calendar = { added: false, meetLink: null, error: error instanceof Error ? error.message : "Calendar error" }
-      }
-    }
+    calendar = await addToCalendar(staff.admin, row, advisorId)
     const when = row.starts_at
       ? new Date(row.starts_at).toLocaleString("en-GB", {
           weekday: "short",

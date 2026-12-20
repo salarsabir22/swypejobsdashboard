@@ -4,9 +4,13 @@ import { useEffect, useState } from "react"
 import { Calendar } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
+import { DateTimePicker } from "@/components/ui/date-picker"
+import { Label } from "@/components/ui/label"
+import { useToast } from "@/lib/hooks/use-toast"
+import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
-import { formatPkDateTime } from "@/lib/datetime"
-import { APPOINTMENT_ACTION_LABEL, appointmentState } from "@/lib/campus/appointments"
+import { APP_TIMEZONE_LABEL, formatPkDateTime, pkLocalToIso, toPkLocal } from "@/lib/datetime"
+import { APPOINTMENT_ACTION_LABEL, appointmentState, canRescheduleAppointment } from "@/lib/campus/appointments"
 
 type Row = {
   id: string
@@ -22,6 +26,13 @@ type Row = {
 
 type Advisor = { id: string; name: string }
 
+const DONE_TITLE: Record<string, string> = {
+  confirmed: "Session confirmed",
+  completed: "Marked as completed",
+  no_show: "Marked as a no-show",
+  cancelled: "Session cancelled",
+}
+
 export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
   const [rows, setRows] = useState<Row[]>([])
   const [advisors, setAdvisors] = useState<Advisor[]>([])
@@ -29,13 +40,19 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
   // Advisor picked for a request before it's confirmed (defaults to me).
   const [picked, setPicked] = useState<Record<string, string>>({})
   const [error, setError] = useState("")
+  const { toast } = useToast()
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [mountedAt] = useState(() => Date.now())
+  const [moving, setMoving] = useState<{ id: string; at: string } | null>(null)
 
   const load = async () => {
-    const res = await fetch("/api/campus/appointments")
-    const body = (await res.json().catch(() => null)) as
+    const res = await fetch("/api/campus/appointments").catch(() => null)
+    const body = (await res?.json().catch(() => null)) as
       | { appointments?: Row[]; advisors?: Advisor[]; me?: string; error?: string }
       | null
-    if (!res.ok) {
+    setLoading(false)
+    if (!res?.ok) {
       setError(body?.error || "Couldn’t load appointments")
       return
     }
@@ -50,18 +67,39 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
     return () => clearTimeout(timer)
   }, [])
 
-  const patch = async (payload: { id: string; status?: string; advisorId?: string }) => {
+  const patch = async (payload: { id: string; status?: string; advisorId?: string; startsAt?: string }) => {
+    setBusyId(payload.id)
     const res = await fetch("/api/campus/appointments", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+    }).catch(() => null)
+    const body = (await res?.json().catch(() => null)) as { error?: string; moveCalendarEvent?: boolean } | null
+    setBusyId(null)
+    if (!res?.ok) {
+      toast({ variant: "destructive", title: "Couldn’t update the session", description: body?.error || "Check your connection and try again." })
+      return false
+    }
+    toast({
+      title: payload.startsAt ? "Session moved" : payload.status ? DONE_TITLE[payload.status] || "Session updated" : "Advisor changed",
+      description: payload.startsAt
+        ? `The student has been told.${body?.moveCalendarEvent ? " If it’s on Google Calendar, move it there too." : ""}`
+        : payload.status === "confirmed" || payload.status === "cancelled"
+          ? "The student has been told."
+          : undefined,
     })
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as { error?: string } | null
-      setError(body?.error || "Couldn’t update")
+    void load()
+    return true
+  }
+
+  const saveMove = async () => {
+    if (!moving) return
+    const startsAt = moving.at ? pkLocalToIso(moving.at) : null
+    if (!startsAt) {
+      toast({ variant: "destructive", title: "Pick a new time" })
       return
     }
-    void load()
+    if (await patch({ id: moving.id, startsAt })) setMoving(null)
   }
 
   return (
@@ -113,6 +151,7 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
                     size="sm"
                     variant="outline"
                     className="rounded-full"
+                    disabled={busyId === row.id}
                     onClick={() =>
                       void patch({
                         id: row.id,
@@ -124,12 +163,43 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
                     {APPOINTMENT_ACTION_LABEL[action]}
                   </Button>
                 ))}
+                {canRescheduleAppointment(state.display) && moving?.id !== row.id ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full"
+                    onClick={() => setMoving({ id: row.id, at: row.starts_at ? toPkLocal(row.starts_at) : "" })}
+                  >
+                    Change time
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+            {canMutate && moving?.id === row.id ? (
+              <div className="space-y-2 rounded-xl border border-border p-3">
+                <Label htmlFor={`move-${row.id}`}>New time ({APP_TIMEZONE_LABEL})</Label>
+                <DateTimePicker id={`move-${row.id}`} value={moving.at} onChange={(at) => setMoving({ id: row.id, at })} min={toPkLocal(mountedAt)} minuteStep={15} />
+                <div className="flex gap-2">
+                  <Button type="button" size="sm" loading={busyId === row.id} onClick={() => void saveMove()}>
+                    Save new time
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setMoving(null)}>
+                    Keep current time
+                  </Button>
+                </div>
               </div>
             ) : null}
           </li>
           )
         })}
-        {!rows.length && !error ? (
+        {loading ? (
+          <li role="status" aria-label="Loading advising requests" className="space-y-3">
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-24 w-full rounded-2xl" />
+          </li>
+        ) : null}
+        {!loading && !rows.length && !error ? (
           <li>
             <DashboardEmptyState
               icon={Calendar}

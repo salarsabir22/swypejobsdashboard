@@ -4,7 +4,7 @@ export function degreeLevel(degree?: string | null) {
   const d = (degree || "").toLowerCase()
   if (/ph\.?d|doctoral|dphil/.test(d)) return "Doctoral"
   if (/m\.?\s*s|m\.?\s*sc|master|mba|mphil|ll\.?m/.test(d)) return "Master's"
-  if (/b\.?\s*s|b\.?\s*sc|b\.?\s*e|bachelor|ll\.?b|associate/.test(d)) return "Bachelor's"
+  if (/\bb\.?\s*b\.?\s*a\b|b\.?\s*s|b\.?\s*sc|b\.?\s*e|bachelor|ll\.?b|associate/.test(d)) return "Bachelor's"
   return degree?.trim() ? "Other" : "Unknown"
 }
 
@@ -76,7 +76,7 @@ export function nextCampusEvent<T extends { starts_at?: string | null }>(events:
     const bt = b.starts_at ? new Date(b.starts_at).getTime() : Number.POSITIVE_INFINITY
     return at - bt
   })
-  return byStart.find((row) => !row.starts_at || new Date(row.starts_at).getTime() >= cutoff) || events[0]
+  return byStart.find((row) => !row.starts_at || new Date(row.starts_at).getTime() >= cutoff)
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]

@@ -308,8 +308,18 @@ function applySqlFilters(
   }
 ) {
   let next = builder
-  if (opts.kind === "alumni") next = next.eq("is_alumni", true)
-  else if (opts.kind === "students") next = next.or("is_alumni.is.null,is_alumni.eq.false")
+  // Same rule as studentIsAlumni(), in SQL, so the total and the rows agree: flagged alumni, or a past
+  // graduation year without "still enrolled".
+  const year = new Date().getFullYear()
+  if (opts.kind === "alumni") {
+    next = next.or(
+      `is_alumni.eq.true,and(graduation_year.gt.0,graduation_year.lt.${year},or(still_enrolled.is.null,still_enrolled.eq.false))`
+    )
+  } else if (opts.kind === "students") {
+    next = next
+      .or("is_alumni.is.null,is_alumni.eq.false")
+      .or(`still_enrolled.eq.true,graduation_year.is.null,graduation_year.lte.0,graduation_year.gte.${year}`)
+  }
 
   if (opts.searchIds?.length) next = next.in("id", opts.searchIds.slice(0, 400))
   if (opts.filters.college) next = next.eq("college", opts.filters.college)

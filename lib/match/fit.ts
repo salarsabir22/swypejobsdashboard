@@ -208,3 +208,13 @@ export function applicationStatus(opts: {
   if (opts.viewed) return "Viewed"
   return "Applied"
 }
+
+/**
+ * The stage a candidate is shown in. A starred candidate still chatting counts as Shortlisted,
+ * so the star, the Shortlisted column and the "shortlisted" count always agree (QA, Dec 16).
+ */
+export function effectiveStage(match: { pipeline_status?: string | null; is_shortlisted?: boolean | null }): PipelineStatus {
+  const raw = (match.pipeline_status || "chatting") as PipelineStatus
+  if (raw === "chatting" && match.is_shortlisted) return "shortlisted"
+  return (PIPELINE_STATUSES as readonly string[]).includes(raw) ? raw : "chatting"
+}

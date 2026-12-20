@@ -44,18 +44,22 @@ export function ReportBlockMenu({
   peerId,
   peerName,
   onBlocked,
+  onUnblocked,
   extraItems,
 }: {
   currentUserId: string
   peerId: string
   peerName?: string | null
   onBlocked?: () => void
+  onUnblocked?: () => void
   extraItems?: ReactNode
 }) {
   const { toast } = useToast()
   const [blockedByMe, setBlockedByMe] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
-  const [reason, setReason] = useState("spam")
+  const [confirmBlock, setConfirmBlock] = useState(false)
+  // No reason picked in advance: "Spam or scam" was preselected, so reports came in mislabelled.
+  const [reason, setReason] = useState("")
   const [details, setDetails] = useState("")
   const [busy, setBusy] = useState(false)
 
@@ -82,6 +86,7 @@ export function ReportBlockMenu({
       } else {
         setBlockedByMe(false)
         toast({ title: "Unblocked" })
+        onUnblocked?.()
       }
     } else {
       const { error } = await supabase.from("blocks").insert({
@@ -114,6 +119,7 @@ export function ReportBlockMenu({
       toast({ title: "Report sent", description: "Thanks — we’ll review it." })
       setReportOpen(false)
       setDetails("")
+      setReason("")
     }
     setBusy(false)
   }
@@ -137,12 +143,37 @@ export function ReportBlockMenu({
             <Flag />
             Report
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={busy} onSelect={() => void toggleBlock()}>
+          <DropdownMenuItem disabled={busy} onSelect={() => (blockedByMe ? void toggleBlock() : setConfirmBlock(true))}>
             <Ban />
             {blockedByMe ? "Unblock" : "Block"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <Dialog open={confirmBlock} onOpenChange={setConfirmBlock}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Block {peerName || "this person"}?</DialogTitle>
+            <DialogDescription>
+              They won’t be able to message you, and they disappear from your Discover and Messages. You can unblock them from this menu later.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmBlock(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              loading={busy}
+              loadingText="Blocking…"
+              onClick={() => void toggleBlock().then(() => setConfirmBlock(false))}
+            >
+              Block
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={reportOpen} onOpenChange={setReportOpen}>
         <DialogContent>
@@ -155,7 +186,7 @@ export function ReportBlockMenu({
               <Label htmlFor="report-reason">Reason</Label>
               <Select value={reason} onValueChange={setReason}>
                 <SelectTrigger id="report-reason" className="w-full">
-                  <SelectValue />
+                  <SelectValue placeholder="Choose a reason" />
                 </SelectTrigger>
                 <SelectContent>
                   {REPORT_REASONS.map((item) => (
@@ -181,7 +212,7 @@ export function ReportBlockMenu({
             <Button type="button" variant="outline" onClick={() => setReportOpen(false)}>
               Cancel
             </Button>
-            <Button type="button" loading={busy} loadingText="Sending…" onClick={() => void submitReport()}>
+            <Button type="button" disabled={!reason} loading={busy} loadingText="Sending…" onClick={() => void submitReport()}>
               Send report
             </Button>
           </DialogFooter>

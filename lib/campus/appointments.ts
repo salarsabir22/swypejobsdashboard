@@ -89,6 +89,11 @@ export const APPOINTMENT_ACTION_LABEL: Record<AppointmentAction, string> = {
   cancelled: "Cancel",
 }
 
+/** Open requests (even ones whose time passed) and upcoming sessions can be given a new time. */
+export function canRescheduleAppointment(display: string) {
+  return display === "requested" || display === "expired" || display === "confirmed"
+}
+
 /**
  * Only the moves that make sense from a status (QA FEAT-6). A confirmed session whose
  * time has passed shows as "needs_outcome" and can only be completed or marked no-show.

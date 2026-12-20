@@ -28,6 +28,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { APP_TIMEZONE } from "@/lib/datetime"
+import { listPartnershipRequests } from "@/lib/campus/partnership"
+import { countPendingApprovals } from "@/lib/campus/approval-queue"
 
 const PANEL = "campus-raised border-0"
 
@@ -72,13 +74,12 @@ export default async function CampusHomePage({
   const uni = scopedCampus(access, params.campus)
   const admin = createAdminClient()
 
-  const [snapshot, reviewsRes, invitesRes, meRes] = await Promise.all([
+  const [snapshot, reviewsRes, partnerRequests, meRes] = await Promise.all([
     loadCampusSnapshot(access, uni, params.range, { from: params.from, to: params.to }),
-    (uni ? admin.from("campus_job_reviews").select("job_id", { count: "exact", head: true }).eq("university", uni) : admin.from("campus_job_reviews").select("job_id", { count: "exact", head: true }))
-      .or("status.is.null,status.in.(pending,held)"),
-    uni
-      ? admin.from("employer_invitations").select("id, status").eq("university", uni).eq("status", "pending")
-      : admin.from("employer_invitations").select("id, status").eq("status", "pending").limit(80),
+    // Same queue and rule as Review's Pending tab and Pending items.
+    countPendingApprovals(uni),
+    // Employers who asked this campus, not the invites staff sent out.
+    listPartnershipRequests(uni || null),
     admin.from("profiles").select("full_name").eq("id", access.userId).maybeSingle(),
   ])
   const firstName = (meRes.data?.full_name || "").trim().split(/\s+/)[0] || ""
@@ -90,12 +91,11 @@ export default async function CampusHomePage({
     day: "numeric",
     month: "long",
   })
-  const invites = invitesRes.data
   const canExport = canCampus(snapshot.access, "export")
   const canAct = canCampus(snapshot.access, "view_actions")
 
-  const pendingJobs = reviewsRes.count || 0
-  const pendingEmployers = (invites || []).length
+  const pendingJobs = reviewsRes
+  const pendingEmployers = partnerRequests.length
   const atRisk = snapshot.engagement.atRiskDepartments.length
   const jobPosts = snapshot.market.jobPostsInRange
   // Shared definition (QA DATA-5): distinct students placed by survey or hired on the platform.
@@ -142,14 +142,15 @@ export default async function CampusHomePage({
       icon: Users,
     },
     {
-      href: "/campus/employers",
-      title: "Employer verifications",
+      href: "/campus/employers#requests",
+      title: "Partnership requests",
       count: pendingEmployers,
       hint: "Partners waiting on CDC review",
       icon: Building2,
     },
     {
-      href: "/campus/departments",
+      // The zero-activity list itself, not the departments overview.
+      href: "/campus/actions?segment=zero",
       // Same unit as the Departments page headline: students, not departments.
       title: "Students who haven't started",
       count: snapshot.engagement.zeroActivityTotal,
@@ -160,7 +161,7 @@ export default async function CampusHomePage({
       href: "/campus/approvals",
       title: "Job approvals",
       count: pendingJobs,
-      hint: "Held or pending review",
+      hint: "Waiting for your first review",
       icon: ClipboardCheck,
     },
     {
@@ -184,11 +185,11 @@ export default async function CampusHomePage({
       href: "/campus/approvals",
       count: pendingJobs,
       title: "Jobs waiting for approval",
-      hint: "Held or pending review by the career center",
+      hint: "Waiting for your first review",
       cta: "Review",
     },
     {
-      href: "/campus/employers",
+      href: "/campus/employers#requests",
       count: pendingEmployers,
       title: "Employers asking to partner",
       hint: "Partner requests waiting on your review",
@@ -202,7 +203,8 @@ export default async function CampusHomePage({
       cta: "Open",
     },
     {
-      href: "/campus/departments",
+      // The zero-activity list itself, not the departments overview.
+      href: "/campus/actions?segment=zero",
       count: snapshot.engagement.zeroActivityTotal,
       title: "Students who haven't started",
       hint: `Never applied, saved or swiped${atRisk ? ` · ${atRisk} programme${atRisk === 1 ? "" : "s"} with low activity` : ""}`,
@@ -224,7 +226,8 @@ export default async function CampusHomePage({
   const insights = [
     {
       icon: TrendingUp,
-      href: "/campus/people",
+      // Who applied, not the whole People list.
+      href: "/campus/applications",
       value: snapshot.engagement.registered
         ? `${Math.round((snapshot.engagement.applicants / snapshot.engagement.registered) * 100)}%`
         : "—",
@@ -308,7 +311,7 @@ export default async function CampusHomePage({
           icon={Users}
           label="Active employers"
           value={fmtNum(snapshot.market.activeEmployers)}
-          detail={`Posted or got applications in ${windowLabel} · ${fmtNum(snapshot.market.newEmployers)} new`}
+          detail={`Of ${fmtNum(snapshot.market.totalEmployers)} employers, posted or got applications in ${windowLabel} · ${fmtNum(snapshot.market.newEmployers)} new`}
           tone="white"
         />
         <CampusHomeKpi

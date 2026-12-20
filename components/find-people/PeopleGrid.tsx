@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 import Link from "next/link"
 import { Bookmark, BookmarkCheck, Check, Send } from "lucide-react"
@@ -23,9 +24,10 @@ export type FindPerson = {
   note: string | null
   saved: boolean
   invitedJobIds: string[]
+  isAlumni?: boolean
 }
 
-export type InviteJob = { id: string; title: string }
+export type InviteJob = { id: string; title: string; alumniOnly?: boolean }
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -42,17 +44,23 @@ async function post(body: Record<string, string>) {
   if (!res.ok) throw new Error(json.error || "Something went wrong. Try again.")
 }
 
-function PersonCard({ person, jobs }: { person: FindPerson; jobs: InviteJob[] }) {
+function PersonCard({ person, jobs: allJobs }: { person: FindPerson; jobs: InviteJob[] }) {
   const { toast } = useToast()
+  const router = useRouter()
+  // Alumni-only roles were offered for current students too.
+  const jobs = allJobs.filter((job) => !job.alumniOnly || person.isAlumni)
   const [saved, setSaved] = useState(person.saved)
   const [invited, setInvited] = useState<string[]>(person.invitedJobIds)
   const [busy, setBusy] = useState(false)
+  const invitedHere = jobs.filter((job) => invited.includes(job.id)).length
 
   const toggleSave = async () => {
     const next = !saved
     setSaved(next)
     try {
       await post({ action: next ? "save" : "unsave", studentId: person.id })
+      // The "Saved · N" tab is drawn on the server: refresh it.
+      router.refresh()
     } catch (e) {
       setSaved(!next)
       toast({ variant: "destructive", title: "Couldn’t update saved people", description: (e as Error).message })
@@ -105,7 +113,20 @@ function PersonCard({ person, jobs }: { person: FindPerson; jobs: InviteJob[] })
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" className="flex-1" disabled={busy || jobs.length === 0}>
-              <Send className="h-3.5 w-3.5" /> Invite to apply
+              {/* Show the invite on the card, not only inside the menu. */}
+              {invitedHere && invitedHere >= jobs.length ? (
+                <>
+                  <Check className="h-3.5 w-3.5" /> Invited
+                </>
+              ) : invitedHere ? (
+                <>
+                  <Check className="h-3.5 w-3.5" /> Invited to {invitedHere} of {jobs.length}
+                </>
+              ) : (
+                <>
+                  <Send className="h-3.5 w-3.5" /> Invite to apply
+                </>
+              )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-64">

@@ -51,8 +51,9 @@ export default async function JobInsightsPage() {
     jobs.map((j) => j.id)
   )
   const activeJobs = jobs.filter((j) => j.is_active && !j.closed_at).length
-  const matchRate = totals.applications ? Math.round((totals.matches / totals.applications) * 100) : null
-  const funnelMax = Math.max(totals.applications, totals.reviewed, totals.matches, 1)
+  // Funnel and rates count applicants only, so each step is a subset of the one before.
+  const matchRate = totals.applications ? Math.round((totals.matchedApplicants / totals.applications) * 100) : null
+  const funnelMax = Math.max(totals.applications, 1)
   const stageList = PIPELINE_STATUSES.filter((s) => s !== "passed")
   const stageMax = Math.max(1, ...stageList.map((s) => stages[s] || 0))
 
@@ -85,12 +86,12 @@ export default async function JobInsightsPage() {
             columns={4}
             caption="Across all roles, all time"
             items={[
-              { label: "Active listings", value: activeJobs },
+              { label: "Open listings", value: activeJobs },
               { label: "Applications", value: totals.applications },
-              { label: "Candidates reviewed", value: totals.reviewed },
+              { label: "Applicants reviewed", value: totals.reviewedApplicants },
               {
-                label: "Matches",
-                value: totals.matches,
+                label: "Applicants in chat",
+                value: totals.matchedApplicants,
                 sub: matchRate != null ? `${matchRate}% of applications` : undefined,
               },
             ]}
@@ -103,8 +104,13 @@ export default async function JobInsightsPage() {
               </CardHeader>
               <CardContent className="space-y-4 pt-0">
                 <Bar label="Applications received" value={totals.applications} max={funnelMax} />
-                <Bar label="Candidates reviewed" value={totals.reviewed} max={funnelMax} />
-                <Bar label="Mutual matches" value={totals.matches} max={funnelMax} />
+                <Bar label="Applicants reviewed" value={totals.reviewedApplicants} max={funnelMax} />
+                <Bar label="Applicants in chat" value={totals.matchedApplicants} max={funnelMax} />
+                {totals.matches > totals.matchedApplicants ? (
+                  <p className="pt-1 text-xs text-muted-foreground">
+                    Plus {totals.matches - totals.matchedApplicants} people you reached out to who didn’t apply.
+                  </p>
+                ) : null}
               </CardContent>
             </Card>
 
@@ -130,7 +136,7 @@ export default async function JobInsightsPage() {
                   <TableHead className="w-[40%]">Role</TableHead>
                   <TableHead className="text-right">Applications</TableHead>
                   <TableHead className="text-right">Reviewed</TableHead>
-                  <TableHead className="text-right">Matches</TableHead>
+                  <TableHead className="text-right">In chat</TableHead>
                   <TableHead className="text-right">Match rate</TableHead>
                 </TableRow>
               </TableHeader>
@@ -146,10 +152,10 @@ export default async function JobInsightsPage() {
                       ) : null}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{stats.applications}</TableCell>
-                    <TableCell className="text-right tabular-nums">{stats.views}</TableCell>
-                    <TableCell className="text-right tabular-nums">{stats.matches}</TableCell>
+                    <TableCell className="text-right tabular-nums">{stats.reviewedApplicants}</TableCell>
+                    <TableCell className="text-right tabular-nums">{stats.matchedApplicants}</TableCell>
                     <TableCell className="text-right tabular-nums text-sj-ink-2">
-                      {stats.applications ? `${Math.round((stats.matches / stats.applications) * 100)}%` : "—"}
+                      {stats.applications ? `${Math.round((stats.matchedApplicants / stats.applications) * 100)}%` : "—"}
                     </TableCell>
                   </TableRow>
                 ))}

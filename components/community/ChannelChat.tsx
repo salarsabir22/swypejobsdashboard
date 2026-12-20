@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { useToast } from "@/lib/hooks/use-toast"
 import { Send, Loader2, Zap } from "lucide-react"
 import { formatTime, getInitials, cn } from "@/lib/utils"
 import type { ChannelMessage } from "@/types"
@@ -22,6 +24,44 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
   const [loading, setLoading] = useState(true)
   const bottomRef = useRef<HTMLDivElement>(null)
   const supabase = createClient()
+  const { toast } = useToast()
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const request = async (id: string, init: RequestInit, failed: string) => {
+    setBusy(true)
+    const res = await fetch(`/api/community/messages/${id}`, init).catch(() => null)
+    const json = (await res?.json().catch(() => null)) as { error?: string } | null
+    setBusy(false)
+    if (res?.ok) return true
+    toast({ variant: "destructive", title: failed, description: json?.error || "Check your connection and try again." })
+    return false
+  }
+
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editing || busy) return
+    const { id } = editing
+    const content = editing.text.trim()
+    if (!content) return
+    const ok = await request(
+      id,
+      { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }) },
+      "Couldn’t save the message"
+    )
+    if (!ok) return
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, content } : m)))
+    setEditing(null)
+  }
+
+  const confirmDelete = async () => {
+    if (!deletingId || busy) return
+    const id = deletingId
+    if (!(await request(id, { method: "DELETE" }, "Couldn’t delete the message"))) return
+    setMessages((prev) => prev.filter((m) => m.id !== id))
+    setDeletingId(null)
+  }
 
   async function loadMessages() {
     const { data } = await supabase
@@ -63,15 +103,32 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
           }
         }
       )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "channel_messages", filter: `channel_id=eq.${channelId}` },
+        (payload) => {
+          const row = payload.new as { id: string; content: string }
+          setMessages((prev) => prev.map((m) => (m.id === row.id ? { ...m, content: row.content } : m)))
+        }
+      )
+      // Delete events carry only the row id, so they can't be filtered by channel.
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "channel_messages" }, (payload) => {
+        const id = (payload.old as { id?: string }).id
+        if (id) setMessages((prev) => (prev.some((m) => m.id === id) ? prev.filter((m) => m.id !== id) : prev))
+      })
       .subscribe()
     return () => {
       void supabase.removeChannel(channel)
     }
   }, [channelId])
 
+  // Follow new messages only: editing or deleting an older one must not jump to the bottom.
+  const newestAt = messages[messages.length - 1]?.created_at || ""
+  const seenNewest = useRef("")
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [messages])
+    if (newestAt > seenNewest.current) bottomRef.current?.scrollIntoView({ behavior: "smooth" })
+    seenNewest.current = newestAt
+  }, [newestAt])
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -144,17 +201,57 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
                       {sender?.full_name}
                     </span>
                   )}
-                  <div
-                    className={cn(
-                      "rounded-2xl px-4 py-2.5 font-body text-sm leading-relaxed",
-                      isOwn
-                        ? "bg-primary text-primary-foreground rounded-br-md shadow-sm"
-                        : "rounded-bl-md border border-border bg-card text-foreground shadow-sm"
-                    )}
-                  >
-                    {msg.content}
-                  </div>
-                  <span className="font-data px-1 text-[10px] text-muted-foreground">{formatTime(msg.created_at)}</span>
+                  {editing?.id === msg.id ? (
+                    <form onSubmit={saveEdit} className="flex w-full flex-wrap justify-end gap-2">
+                      <Input
+                        autoFocus
+                        aria-label="Edit message"
+                        value={editing.text}
+                        maxLength={4000}
+                        onChange={(e) => setEditing({ id: msg.id, text: e.target.value })}
+                        onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
+                        className="h-10 min-w-[12rem] flex-1 rounded-full px-4"
+                      />
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" size="sm" disabled={busy || !editing.text.trim()}>
+                        Save
+                      </Button>
+                    </form>
+                  ) : (
+                    <div
+                      className={cn(
+                        "break-words rounded-2xl px-4 py-2.5 font-body text-sm leading-relaxed",
+                        isOwn
+                          ? "bg-primary text-primary-foreground rounded-br-md shadow-sm"
+                          : "rounded-bl-md border border-border bg-card text-foreground shadow-sm"
+                      )}
+                    >
+                      {msg.content}
+                    </div>
+                  )}
+                  <span className="font-data flex items-center gap-2 px-1 text-[10px] text-muted-foreground">
+                    {formatTime(msg.created_at)}
+                    {isOwn && editing?.id !== msg.id && !msg.id.startsWith("optimistic-") ? (
+                      <>
+                        <button
+                          type="button"
+                          className="py-1 text-xs underline-offset-2 hover:text-foreground hover:underline"
+                          onClick={() => setEditing({ id: msg.id, text: msg.content })}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="py-1 text-xs underline-offset-2 hover:text-destructive hover:underline"
+                          onClick={() => setDeletingId(msg.id)}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    ) : null}
+                  </span>
                 </div>
               </div>
             )
@@ -181,6 +278,23 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </form>
+
+      <Dialog open={Boolean(deletingId)} onOpenChange={(open) => !open && !busy && setDeletingId(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete this message?</DialogTitle>
+            <DialogDescription>It is removed for everyone in the channel. This can’t be undone.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setDeletingId(null)}>
+              Keep message
+            </Button>
+            <Button type="button" variant="destructive" loading={busy} onClick={() => void confirmDelete()}>
+              Delete message
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

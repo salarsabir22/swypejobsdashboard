@@ -55,6 +55,11 @@ export async function resolveNotificationPath(
     return `/jobs/${jobId}`
   }
 
+  // Most server-written notifications carry the page to open in data.href (job reviews,
+  // appointments, events, referrals). It was ignored, so a click only marked them read.
+  const href = typeof payload.href === "string" ? payload.href.trim() : ""
+  if (href.startsWith("/") && !href.startsWith("//")) return href
+
   if (n.type === "new_jobs_digest") return "/discover"
   if (n.type === "profile_opened" || n.type === "profile_views_milestone") return "/dashboard"
   if (jobId) return `/jobs/${jobId}`

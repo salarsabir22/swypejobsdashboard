@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { APP_TIMEZONE_LABEL, pkLocalToIso, toPkLocal } from "@/lib/datetime"
 
 type CalendarStatus = { configured: boolean; connected: boolean; email: string | null }
 type GroupOption = { id: string; name: string; kind: string; memberCount: number }
@@ -43,10 +44,11 @@ export function EventCreateForm({ university }: { university: string }) {
   const [calendar, setCalendar] = useState<CalendarStatus | null>(null)
   const [addToCalendar, setAddToCalendar] = useState(true)
   const [attachments, setAttachments] = useState<CampusAttachment[]>([])
+  const [pendingLink, setPendingLink] = useState("")
   const [registrationRequired, setRegistrationRequired] = useState(true)
   const [capacity, setCapacity] = useState("")
   const [closesAt, setClosesAt] = useState("")
-  const [channels, setChannels] = useState<NotifyChannels>({ email: true, whatsapp: false })
+  const [channels, setChannels] = useState<NotifyChannels>({ email: false, whatsapp: false })
   const [busy, setBusy] = useState(false)
 
   const allSelected = audiences.length === ANNOUNCEMENT_AUDIENCE_GROUPS.length
@@ -116,17 +118,34 @@ export function EventCreateForm({ university }: { university: string }) {
     })
   }
 
+  // Picker values are Pakistan wall-clock times; convert with pkLocalToIso, never new Date(value)
+  // (9:00 AM picked was saved as 2:00 PM on a device set to UTC).
+  const startsIso = pkLocalToIso(starts)
+  const endsIso = ends ? pkLocalToIso(ends) : null
+  const closesIso = closesAt ? pkLocalToIso(closesAt) : null
+  const [mountedAt] = useState(() => Date.now())
+  const nowLocal = toPkLocal(mountedAt)
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title.trim() || !starts) {
+    if (!title.trim() || !starts || !startsIso) {
       toast({ variant: "destructive", title: "Add a title and date/time" })
+      return
+    }
+    if (pendingLink.trim()) {
+      toast({ variant: "destructive", title: "Add or clear the link", description: "You typed a link but didn’t press Add." })
+      document.getElementById("event-attachment-url")?.focus()
       return
     }
     if (format === "onsite" && !venue.trim()) {
       toast({ variant: "destructive", title: "Add a venue for on-site events" })
       return
     }
-    if (ends && new Date(ends).getTime() <= new Date(starts).getTime()) {
+    if (new Date(startsIso).getTime() < Date.now()) {
+      toast({ variant: "destructive", title: "Pick a start time in the future" })
+      return
+    }
+    if (endsIso && new Date(endsIso).getTime() <= new Date(startsIso).getTime()) {
       toast({ variant: "destructive", title: "End time must be after the start time" })
       return
     }
@@ -135,7 +154,7 @@ export function EventCreateForm({ university }: { university: string }) {
       toast({ variant: "destructive", title: "Capacity must be a whole number above 0" })
       return
     }
-    if (closesAt && new Date(closesAt).getTime() > new Date(starts).getTime()) {
+    if (closesIso && new Date(closesIso).getTime() > new Date(startsIso).getTime()) {
       toast({ variant: "destructive", title: "Registration must close before the event starts" })
       return
     }
@@ -155,8 +174,8 @@ export function EventCreateForm({ university }: { university: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
-          start: new Date(starts).toISOString(),
-          end: ends ? new Date(ends).toISOString() : undefined,
+          start: startsIso,
+          end: endsIso || undefined,
           description: description.trim() || undefined,
           virtual: true,
         }),
@@ -187,8 +206,8 @@ export function EventCreateForm({ university }: { university: string }) {
         university,
         title: title.trim(),
         kind,
-        starts_at: new Date(starts).toISOString(),
-        ends_at: ends ? new Date(ends).toISOString() : null,
+        starts_at: startsIso,
+        ends_at: endsIso,
         location,
         description,
         channels,
@@ -203,7 +222,7 @@ export function EventCreateForm({ university }: { university: string }) {
           registration: {
             required: registrationRequired,
             capacity: seats,
-            closesAt: closesAt ? new Date(closesAt).toISOString() : null,
+            closesAt: closesIso,
           },
         },
       }),
@@ -273,8 +292,8 @@ export function EventCreateForm({ university }: { university: string }) {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="event-starts">Starts</Label>
-          <DateTimePicker id="event-starts" value={starts} onChange={setStarts} />
+          <Label htmlFor="event-starts">Starts ({APP_TIMEZONE_LABEL})</Label>
+          <DateTimePicker id="event-starts" value={starts} onChange={setStarts} min={nowLocal} minuteStep={15} />
         </div>
       </div>
 
@@ -282,7 +301,7 @@ export function EventCreateForm({ university }: { university: string }) {
         <Label htmlFor="event-ends">
           Ends <span className="font-normal text-muted-foreground">(optional — shows the full block on the calendar)</span>
         </Label>
-        <DateTimePicker id="event-ends" value={ends} onChange={setEnds} min={starts || undefined} />
+        <DateTimePicker id="event-ends" value={ends} onChange={setEnds} min={starts || nowLocal} minuteStep={15} />
       </div>
 
       <div className="space-y-1.5">
@@ -361,7 +380,7 @@ export function EventCreateForm({ university }: { university: string }) {
         />
       </div>
 
-      <AttachmentsEditor value={attachments} onChange={setAttachments} idPrefix="event" />
+      <AttachmentsEditor value={attachments} onChange={setAttachments} idPrefix="event" onPendingLinkChange={setPendingLink} />
 
       <div className="space-y-3 rounded-2xl border border-border p-3">
         <label className="flex cursor-pointer items-start gap-3 text-sm">
@@ -397,7 +416,7 @@ export function EventCreateForm({ university }: { university: string }) {
             <Label htmlFor="event-closes">
               Registration closes <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
-            <DateTimePicker id="event-closes" value={closesAt} onChange={setClosesAt} max={starts || undefined} />
+            <DateTimePicker id="event-closes" value={closesAt} onChange={setClosesAt} min={nowLocal} max={starts || undefined} minuteStep={15} />
           </div>
         </div>
       </div>
@@ -454,7 +473,7 @@ export function EventCreateForm({ university }: { university: string }) {
                 <span>
                   <span className="font-medium">{group.name}</span>
                   <span className="block text-[0.8125rem] text-muted-foreground">
-                    {group.kind} · {group.memberCount} members
+                    {group.kind} · {group.memberCount} {group.memberCount === 1 ? "member" : "members"}
                   </span>
                 </span>
               </label>

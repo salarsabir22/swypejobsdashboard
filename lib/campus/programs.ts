@@ -5,8 +5,10 @@
 const KNOWN: [RegExp, string][] = [
   [/\bbachelor(s)? of business administration\b|\bb\.?\s?b\.?\s?a\b/i, "BBA"],
   [/\bmaster(s)? of business administration\b|\bm\.?\s?b\.?\s?a\b/i, "MBA"],
-  [/\bbachelor(s)? of science in computer science\b|\bbs\s?cs\b/i, "BSCS"],
-  [/\bbachelor(s)? of science in accounting (and|&) finance\b|\bbs\s?af\b/i, "BSAF"],
+  [/\b(bachelor(s)? of science|b\.?\s?s\.?c?\.?)(\s(in|of))?\s(\(?)computer sciences?\b|\bbs\s?cs\b/i, "BSCS"],
+  [/\b(bachelor(s)? of science|b\.?\s?s\.?c?\.?)(\s(in|of))?\saccounting\s?(and|&)\s?finance\b|\bbs\s?af\b/i, "BSAF"],
+  [/\b(bachelor(s)? of science|b\.?\s?s\.?c?\.?)(\s(in|of))?\ssoftware engineering\b|\bbs\s?se\b/i, "BSSE"],
+  [/\b(master(s)? of science|m\.?\s?s\.?c?\.?)(\s(in|of))?\scomputer sciences?\b|\bms\s?cs\b/i, "MSCS"],
 ]
 
 export function programLabel(raw: string | null | undefined): string | null {

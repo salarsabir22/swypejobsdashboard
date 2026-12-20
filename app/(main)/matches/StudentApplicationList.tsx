@@ -28,14 +28,14 @@ const STATUS_TONE: Record<string, string> = {
 }
 
 const NEXT_STEP: Record<string, string> = {
-  Applied: "Wait for the employer",
-  Viewed: "They are deciding",
+  Applied: "Waiting for them to review it",
+  Viewed: "Viewed, waiting for a decision",
   Chatting: "Reply in messages",
-  Shortlisted: "Reply in messages",
-  Interview: "Get ready for your interview",
-  Offer: "Respond to the offer",
-  Hired: "Congratulations",
-  Closed: "Keep swiping",
+  Shortlisted: "Say hello in messages",
+  Interview: "Check the interview time in messages",
+  Offer: "Reply to the offer in messages",
+  Hired: "You got the job",
+  Closed: "Not moving forward. Browse similar jobs",
 }
 
 export function StudentApplicationList({ items }: { items: StudentApplicationItem[] }) {

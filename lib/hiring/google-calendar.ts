@@ -214,8 +214,43 @@ export async function fetchUpcomingEvents(recruiterId: string, from: Date, to: D
   return { email: auth.email, events }
 }
 
+/** Google accepts our own event id (a-v, 0-9), so a session's id finds its event again without storing anything. */
+export function calendarEventId(uuid: string) {
+  return uuid.toLowerCase().replace(/-/g, "")
+}
+
+/** False when there is no such event (made before ids were set) or the calendar isn't connected. */
+async function changeCalendarEvent(recruiterId: string, eventId: string, init: { method: "PATCH" | "DELETE"; body?: string }) {
+  const auth = await accessTokenFor(recruiterId)
+  if (!auth) return false
+  const url = new URL(
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(auth.calendarId || "primary")}/events/${encodeURIComponent(eventId)}`
+  )
+  url.searchParams.set("sendUpdates", "all")
+  const res = await fetch(url, {
+    ...init,
+    headers: { Authorization: `Bearer ${auth.token}`, "Content-Type": "application/json" },
+  })
+  return res.ok
+}
+
+export async function moveCalendarEvent(opts: { recruiterId: string; eventId: string; start: string }) {
+  const start = new Date(opts.start)
+  const end = new Date(start.getTime() + 30 * 60 * 1000)
+  return changeCalendarEvent(opts.recruiterId, opts.eventId, {
+    method: "PATCH",
+    body: JSON.stringify({ start: { dateTime: start.toISOString() }, end: { dateTime: end.toISOString() } }),
+  })
+}
+
+export async function deleteCalendarEvent(opts: { recruiterId: string; eventId: string }) {
+  return changeCalendarEvent(opts.recruiterId, opts.eventId, { method: "DELETE" })
+}
+
 export async function createCalendarEvent(opts: {
   recruiterId: string
+  /** From calendarEventId(), when the event has to be moved or removed later. */
+  eventId?: string
   title: string
   start: string
   end?: string
@@ -242,6 +277,7 @@ export async function createCalendarEvent(opts: {
     start: { dateTime: start.toISOString() },
     end: { dateTime: end.toISOString() },
   }
+  if (opts.eventId) payload.id = opts.eventId
   if (attendees.length) payload.attendees = attendees
   if (opts.virtual) {
     payload.conferenceData = {

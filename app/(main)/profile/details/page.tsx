@@ -9,6 +9,10 @@ import { parseCareerHistory } from "@/lib/profile/career"
 import { studentCompleteness } from "@/lib/profile/completeness"
 import { ProfileHero } from "@/components/profile/ProfileHero"
 import { DiscoverableCard } from "@/components/profile/DiscoverableCard"
+import { EmailPreferencesCard } from "@/components/profile/EmailPreferencesCard"
+import { AccountSettingsForm } from "@/components/account/AccountSettingsForm"
+import { DeleteAccountCard } from "@/components/account/DeleteAccountCard"
+import { loadEmailPreference } from "@/lib/profile/email-preference"
 import { publicStorageUrl } from "@/lib/storage/signed-url"
 import { Button } from "@/components/ui/button"
 
@@ -17,7 +21,7 @@ export default async function ProfileDetailsPage() {
   const [{ supabase, user }, appShellUser] = await Promise.all([getRequestUser(), loadAppShellUser()])
   if (!user) redirect("/login?next=/profile/details")
 
-  const [{ data: profile }, studentRes] = await Promise.all([
+  const [{ data: profile }, studentRes, emailsOn] = await Promise.all([
     supabase
       .from("profiles")
       .select("role, full_name, avatar_url, cover_url, profile_video_url, bio")
@@ -28,6 +32,7 @@ export default async function ProfileDetailsPage() {
       .select("*")
       .eq("id", user.id)
       .maybeSingle(),
+    loadEmailPreference(supabase, user.id),
   ])
   if ((profile?.role || appShellUser.role) !== "student") redirect("/profile")
 
@@ -105,6 +110,7 @@ export default async function ProfileDetailsPage() {
           ["Skills", "#skills"],
           ["Links", "#links"],
           ["Visibility", "#visibility"],
+          ["Account & emails", "#account"],
           ["More education", "/profile/education"],
           ["Experience", "/profile/experience"],
           ["Resume", "/resume"],
@@ -129,6 +135,18 @@ export default async function ProfileDetailsPage() {
         initialOn={Boolean((row as { discoverable?: boolean | null } | null)?.discoverable)}
         initialNote={(row as { discoverable_note?: string | null } | null)?.discoverable_note || ""}
       />
+      <section id="account" aria-labelledby="account-heading" className="scroll-mt-24 space-y-4">
+        <h2 id="account-heading" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
+          Account and emails
+        </h2>
+        <EmailPreferencesCard userId={user.id} enabled={emailsOn} role="student" />
+        <AccountSettingsForm
+          userId={user.id}
+          email={user.email ?? ""}
+          initialName={profile?.full_name || String(user.user_metadata?.full_name || user.user_metadata?.name || "")}
+        />
+        <DeleteAccountCard />
+      </section>
     </div>
   )
 }

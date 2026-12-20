@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Lock } from "lucide-react"
-import { STAFF_PERMISSIONS } from "@/lib/campus/staff-permissions"
+import { STAFF_PERMISSIONS, campusCapsFor, permissionsFromCapabilities } from "@/lib/campus/staff-permissions"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -136,7 +136,13 @@ export function StaffAccessPanel({
 
   const resetToRoleDefault = async (row: StaffAccessRow) => {
     const ok = await save(row, null, "Back to the staff-role defaults")
-    if (ok) setUsingDefault((prev) => ({ ...prev, [row.userId]: true }))
+    if (!ok) return
+    setUsingDefault((prev) => ({ ...prev, [row.userId]: true }))
+    // Show the role's own switches straight away; they used to change only after a reload.
+    setPermissionsById((prev) => ({
+      ...prev,
+      [row.userId]: permissionsFromCapabilities([...campusCapsFor(row.staffRole, null)]),
+    }))
   }
 
   return (

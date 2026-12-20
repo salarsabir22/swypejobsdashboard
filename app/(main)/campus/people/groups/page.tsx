@@ -72,7 +72,7 @@ export default async function CampusGroupsPage({
 
       <DashboardPanel
         title={title}
-        badge={`${groups.length.toLocaleString()} groups`}
+        badge={`${groups.length.toLocaleString()} ${groups.length === 1 ? "group" : "groups"}`}
         description="Create a group from filtered results, selected directory rows, a student-ID match (e.g. 2024), or an imported list."
         action={
           <div className="flex flex-wrap gap-2">

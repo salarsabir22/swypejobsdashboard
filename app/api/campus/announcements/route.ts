@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { requireCampusCapabilityApi } from "@/lib/campus/staff-api"
 import { writeCampusAudit } from "@/lib/campus/access"
 import { parseAnnouncementAudience, serializeAnnouncementAudience } from "@/lib/campus/announcement-audience"
-import { encodeAnnouncementBody, sanitizeAttachments } from "@/lib/campus/attachments"
+import { encodeAnnouncementBody, parseAnnouncementBody, sanitizeAttachments } from "@/lib/campus/attachments"
 import { broadcastCampusPost, parseChannels, resolveBroadcastRecipients } from "@/lib/notify/campus-broadcast"
 import { isMissingColumnError } from "@/lib/campus/scheduled-announcements"
 
@@ -124,11 +124,36 @@ async function loadOwnAnnouncement(staff: { admin: SupabaseClient; university: s
 export async function PATCH(request: Request) {
   const staff = await requireCampusCapabilityApi("view_actions")
   if ("error" in staff) return staff.error
-  const body = (await request.json().catch(() => null)) as { id?: string; expiresAt?: string | null; endNow?: boolean } | null
+  const body = (await request.json().catch(() => null)) as
+    | { id?: string; expiresAt?: string | null; endNow?: boolean; title?: string; text?: string }
+    | null
   const id = body?.id?.trim()
   if (!id) return NextResponse.json({ error: "id is required." }, { status: 400 })
   const found = await loadOwnAnnouncement(staff, id)
   if ("error" in found) return found.error
+
+  // Edit the wording after publishing (notices couldn't be edited at all). Attachments stay.
+  if (typeof body?.title === "string" || typeof body?.text === "string") {
+    const patch: Record<string, unknown> = {}
+    if (typeof body.title === "string") {
+      const title = body.title.trim()
+      if (!title) return NextResponse.json({ error: "Add a title." }, { status: 400 })
+      patch.title = title.slice(0, 200)
+    }
+    if (typeof body.text === "string") {
+      const text = body.text.trim()
+      if (!text) return NextResponse.json({ error: "Write the announcement." }, { status: 400 })
+      const { data: current } = await staff.admin.from("campus_announcements").select("body").eq("id", id).maybeSingle()
+      patch.body = encodeAnnouncementBody(text, parseAnnouncementBody((current as { body?: string } | null)?.body).attachments)
+    }
+    const { error } = await staff.admin.from("campus_announcements").update(patch).eq("id", id)
+    if (error) return NextResponse.json({ error: "Couldn’t save the changes. Try again." }, { status: 500 })
+    await writeCampusAudit(staff.user.id, "announcement_edit", "campus_announcement", id, {
+      university: found.row.university,
+      fields: Object.keys(patch),
+    })
+    return NextResponse.json({ ok: true })
+  }
 
   let expiresAt: string | null = null
   if (body?.endNow) expiresAt = new Date().toISOString()

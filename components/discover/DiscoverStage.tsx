@@ -1,15 +1,14 @@
 "use client"
 
+import { realProfileLink } from "@/lib/profile/real-link"
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { skillOverlap } from "@/lib/match/fit"
-import { formatSalary } from "@/lib/jobs/salary"
-import { CURATED_BADGE } from "@/lib/jobs/curation"
-import { cn, formatRelativeTime } from "@/lib/utils"
-import type { Job, Profile, StudentProfile } from "@/types"
+import { cn } from "@/lib/utils"
+import type { Profile, StudentProfile } from "@/types"
 import { DiscoverHowItWorks } from "./DiscoverHowItWorks"
 import { CredentialLink } from "@/components/storage/SignedFileLink"
 
@@ -46,97 +45,6 @@ function RailShell({ children }: { children: ReactNode }) {
   return <div className="space-y-4">{children}</div>
 }
 
-export function DiscoverJobRail({
-  job,
-  reasons,
-  studentSkills,
-  remaining,
-}: {
-  job: Job
-  reasons: string[]
-  studentSkills?: string[] | null
-  remaining: number
-}) {
-  const company = job.recruiter_profiles
-  const pay = formatSalary({
-    min: job.salary_min,
-    max: job.salary_max,
-    currency: job.salary_currency,
-    note: job.compensation_note,
-  })
-  const matched = skillOverlap(studentSkills, job.required_skills)
-  const matchedSet = new Set(matched.map((s) => s.toLowerCase()))
-  const otherSkills = (job.required_skills || []).filter((s) => !matchedSet.has(s.trim().toLowerCase()))
-
-  return (
-    <RailShell>
-      <Card>
-        <CardContent className="space-y-4 p-6">
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground">This role</p>
-            <h2 className="font-heading text-xl font-semibold tracking-tight">{job.title}</h2>
-            {job.cdc_curated ? (
-              <Badge className="mt-2 font-normal">{job.collection_label || CURATED_BADGE}</Badge>
-            ) : null}
-            <p className="font-body text-sm text-muted-foreground">
-              {[company?.company_name, job.is_remote ? "Remote" : job.location, pay].filter(Boolean).join(" · ")}
-            </p>
-            <p className="font-body text-xs text-muted-foreground">
-              Posted {formatRelativeTime(job.created_at)}
-              {remaining ? ` · ${remaining} left in this stack` : ""}
-            </p>
-          </div>
-
-          {reasons.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {reasons.map((reason) => (
-                <Badge key={reason} variant="outline" className="font-normal text-primary">
-                  {reason}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
-
-          {job.description ? (
-            <p className="max-h-40 overflow-y-auto font-body text-sm leading-relaxed text-muted-foreground">
-              {job.description}
-            </p>
-          ) : (
-            <p className="font-body text-sm text-muted-foreground">No description yet. Open the listing for requirements.</p>
-          )}
-
-          {matched.length + otherSkills.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {matched.map((s) => (
-                <Badge key={`m-${s}`} className="text-[11px] font-normal">
-                  {s}
-                </Badge>
-              ))}
-              {otherSkills.slice(0, 10).map((s) => (
-                <Badge key={s} variant="secondary" className="text-[11px] font-normal">
-                  {s}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button asChild className="rounded-full">
-              <Link href={`/jobs/${job.id}`}>Open listing</Link>
-            </Button>
-            {job.recruiter_id ? (
-              <Button asChild variant="outline" className="rounded-full">
-                <Link href={`/company/${job.recruiter_id}`}>Company</Link>
-              </Button>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
-      <DiscoverHowItWorks audience="student" />
-    </RailShell>
-  )
-}
-
 export function DiscoverCandidateRail({
   profile,
   studentProfile,
@@ -159,9 +67,10 @@ export function DiscoverCandidateRail({
   const matchedSet = new Set(matched.map((s) => s.toLowerCase()))
   const otherSkills = (studentProfile.skills || []).filter((s) => !matchedSet.has(s.trim().toLowerCase()))
   const links = [
-    { href: studentProfile.linkedin_url, label: "LinkedIn" },
-    { href: studentProfile.github_url, label: "GitHub" },
-    { href: studentProfile.portfolio_url, label: "Portfolio" },
+    // Placeholder links ("your-name") are hidden rather than shown as real.
+    { href: realProfileLink(studentProfile.linkedin_url), label: "LinkedIn" },
+    { href: realProfileLink(studentProfile.github_url), label: "GitHub" },
+    { href: realProfileLink(studentProfile.portfolio_url), label: "Portfolio" },
     { href: studentProfile.resume_url, label: "Resume" },
   ].filter((l): l is { href: string; label: string } => Boolean(l.href))
 
@@ -179,7 +88,7 @@ export function DiscoverCandidateRail({
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            <p className="font-body text-xs text-muted-foreground">{remaining ? `${remaining} left in this stack` : "Last card in this stack"}</p>
+            <p className="font-body text-xs text-muted-foreground">{remaining > 1 ? `${remaining - 1} more after this one` : "Last card in this stack"}</p>
           </div>
 
           {reasons.length > 0 ? (

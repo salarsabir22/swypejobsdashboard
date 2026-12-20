@@ -28,13 +28,10 @@ export function EmailPreferencesCard({
     const { error } = await supabase.from("profiles").update({ email_notifications: next }).eq("id", userId)
     if (error) {
       setEnabled(!next)
-      const missing = /email_notifications/i.test(error.message) && /column|schema/i.test(error.message)
       toast({
         variant: "destructive",
         title: "Couldn’t save",
-        description: missing
-          ? "Email preferences aren’t enabled yet. Run the email_notifications migration."
-          : error.message,
+        description: "Your email setting didn’t change. Try again in a minute.",
       })
     } else {
       toast({ title: next ? "Email updates on" : "Email updates off" })

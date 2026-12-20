@@ -17,12 +17,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
+import { APPROVALS_CHANGED_EVENT } from "@/lib/hooks/use-pending-approvals"
 import { useToast } from "@/lib/hooks/use-toast"
 import { formatPkDate } from "@/lib/datetime"
 import { humanLabel } from "@/lib/status-label"
 import { cn } from "@/lib/utils"
 
-export type ApprovalStatus = "pending" | "approved" | "held"
+export type ApprovalStatus = "pending" | "approved" | "held" | "rejected"
 
 export type ApprovalItem = {
   jobId: string
@@ -47,9 +48,10 @@ const TABS: { id: ApprovalStatus; label: string }[] = [
   { id: "pending", label: "Pending" },
   { id: "approved", label: "Approved" },
   { id: "held", label: "On hold" },
+  { id: "rejected", label: "Declined" },
 ]
 
-async function decide(jobIds: string[], status: ApprovalStatus | "rejected", reason?: string) {
+async function decide(jobIds: string[], status: ApprovalStatus, reason?: string) {
   const res = await fetch("/api/campus/job-reviews", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -90,7 +92,7 @@ export function ApprovalsInbox({
   useEffect(() => setItems(initial), [initial])
 
   const counts = useMemo(() => {
-    const c: Record<ApprovalStatus, number> = { pending: 0, approved: 0, held: 0 }
+    const c: Record<ApprovalStatus, number> = { pending: 0, approved: 0, held: 0, rejected: 0 }
     for (const item of items) c[item.status] += 1
     return c
   }, [items])
@@ -111,10 +113,10 @@ export function ApprovalsInbox({
   }
 
   const apply = useCallback(
-    async (ids: string[], status: ApprovalStatus | "rejected", why?: string) => {
+    async (ids: string[], status: ApprovalStatus, why?: string) => {
       if (!ids.length) return
       const before = new Map(items.filter((i) => ids.includes(i.jobId)).map((i) => [i.jobId, i.status]))
-      const nextStatus: ApprovalStatus = status === "rejected" ? "held" : status
+      const nextStatus: ApprovalStatus = status
       // Move the cursor to the next row before the current one leaves this tab.
       const idx = visible.findIndex((i) => i.jobId === active?.jobId)
       const nextActive = visible.filter((i) => !ids.includes(i.jobId))[Math.max(0, Math.min(idx, visible.length - ids.length - 1))]
@@ -140,7 +142,7 @@ export function ApprovalsInbox({
                       decide(
                         [...before.entries()].filter(([, s]) => s === prevStatus).map(([id]) => id),
                         prevStatus,
-                        prevStatus === "held" ? "Restored after undo" : undefined
+                        prevStatus === "held" || prevStatus === "rejected" ? "Restored after undo" : undefined
                       )
                     )
                   ).catch(() => toast({ variant: "destructive", title: "Undo failed. Refresh and try again." }))
@@ -151,6 +153,7 @@ export function ApprovalsInbox({
             ),
         })
         router.refresh()
+        window.dispatchEvent(new Event(APPROVALS_CHANGED_EVENT))
       } catch (error) {
         setItems((prev) => prev.map((i) => (before.has(i.jobId) ? { ...i, status: before.get(i.jobId)! } : i)))
         toast({ variant: "destructive", title: error instanceof Error ? error.message : "Could not save the decision." })
@@ -240,13 +243,13 @@ export function ApprovalsInbox({
                     Hold
                   </Button>
                 ) : null}
-                {canDecide ? (
+                {canDecide && tab !== "rejected" ? (
                   <Button variant="ghost" className="rounded-full text-destructive" disabled={busy} onClick={() => askReason([item.jobId], "rejected")}>
                     Decline
                   </Button>
                 ) : null}
                 <Button asChild variant="ghost" className="ml-auto rounded-full">
-                  <Link href={`/campus/jobs/${item.jobId}/preview`}>Student view</Link>
+                  <Link href={`/campus/jobs/${item.jobId}/preview?from=review`}>Student view</Link>
                 </Button>
                 {canEdit ? (
                   <Button asChild variant="ghost" className="rounded-full">
@@ -284,7 +287,7 @@ export function ApprovalsInbox({
       {!visible.length ? (
         <DashboardEmptyState
           icon={tab === "pending" ? CheckCircle2 : ClipboardCheck}
-          title={tab === "pending" ? "Nothing waiting" : tab === "approved" ? "No approved jobs yet" : "Nothing on hold"}
+          title={tab === "pending" ? "Nothing waiting" : tab === "approved" ? "No approved jobs yet" : tab === "held" ? "Nothing on hold" : "Nothing declined"}
           description={
             tab === "pending"
               ? "New jobs for your campus land here. Students can't see a job until you approve it."
@@ -403,13 +406,21 @@ export function ApprovalsInbox({
             <DialogTitle>
               {reasonFor?.status === "rejected" ? "Decline" : "Hold"} {reasonFor && reasonFor.ids.length > 1 ? `${reasonFor.ids.length} jobs` : "this job"}?
             </DialogTitle>
-            <DialogDescription>The employer sees this reason, so say what they need to change.</DialogDescription>
+            <DialogDescription>
+              {reasonFor?.status === "rejected"
+                ? "The job won’t show to your students. The employer sees this reason."
+                : "The employer sees this reason, so say what they need to change."}
+            </DialogDescription>
           </DialogHeader>
           <Textarea
             autoFocus
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Add the monthly stipend and the office city."
+            placeholder={
+              reasonFor?.status === "rejected"
+                ? "e.g. We can’t verify this company, or the role is outside our placement policy."
+                : "e.g. Add the monthly stipend and the office city."
+            }
           />
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" className="rounded-full" onClick={() => setReasonFor(null)}>

@@ -8,6 +8,7 @@ import { AttachmentList } from "@/components/campus/AttachmentList"
 import { formatAnnouncementAudience } from "@/lib/campus/announcement-audience"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { EventForm, ExportCsvButton } from "@/components/campus/CampusActions"
+import { EventRowActions } from "@/components/campus/EventRowActions"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -39,12 +40,12 @@ export default async function CampusEventsPage({
   // Anyone who can open Events can publish (matches Announcements). Faculty had view-only mutate before.
   const canCreate = canCampus(snapshot.access, "view_events") || canCampus(snapshot.access, "mutate")
   const supabase = await createClient()
-  const { data: events } = await supabase
-    .from("campus_events")
-    .select("id, title, kind, starts_at, summary, location")
-    .eq("university", university)
-    .order("starts_at", { ascending: true })
-    .limit(40)
+  type EventListRow = { id: string; title: string; kind: string | null; starts_at: string | null; summary: string | null; location: string | null; ends_at?: string | null }
+  const eventQuery = (fields: string) =>
+    supabase.from("campus_events").select(fields).eq("university", university).order("starts_at", { ascending: true }).limit(40)
+  // ends_at is read for editing; fall back if this workspace doesn't have the column.
+  const withEnds = await eventQuery("id, title, kind, starts_at, summary, location, ends_at")
+  const events = (withEnds.error ? (await eventQuery("id, title, kind, starts_at, summary, location")).data : withEnds.data) as EventListRow[] | null
 
   const eventRows = (events || []).filter((row) => !String(row.summary || "").startsWith("INTERNATIONAL_PROGRAM"))
 
@@ -98,7 +99,7 @@ export default async function CampusEventsPage({
           : null
 
   const { upcoming, past } = splitByStart(eventRows)
-  const renderEvents = (list: typeof eventRows) => (
+  const renderEvents = (list: typeof eventRows, isPast = false) => (
     <ul className="space-y-2">
       {list.map((row) => {
         const { description, meta } = parseEventSummary(row.summary)
@@ -127,6 +128,18 @@ export default async function CampusEventsPage({
                   <StatusBadge value={registration.label} />
                 ) : null}
                 <StatusBadge value={row.kind} />
+                {canCreate ? (
+                  <EventRowActions
+                    id={row.id}
+                    title={row.title}
+                    startsAt={row.starts_at}
+                    endsAt={row.ends_at ?? null}
+                    location={row.location}
+                    description={description}
+                    registered={attendees.length}
+                    isPast={isPast}
+                  />
+                ) : null}
               </div>
             </div>
             <p className="text-[0.8125rem] text-muted-foreground">
@@ -233,7 +246,7 @@ export default async function CampusEventsPage({
 
       {past.length ? (
         <DashboardPanel title="Past" badge={`${past.length}`} description="Registrations stay available for follow-up and export.">
-          {renderEvents(past)}
+          {renderEvents(past, true)}
         </DashboardPanel>
       ) : null}
     </CampusFrame>

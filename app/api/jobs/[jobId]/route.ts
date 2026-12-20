@@ -59,7 +59,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ jo
   const partnerError = await filterPartnerTargets(ctx.admin, ctx.user.id, payload)
   if (partnerError) return NextResponse.json({ error: partnerError }, { status: 422 })
 
-  const needsReview = REVIEWED_FIELDS.some((key) => key in payload && JSON.stringify(payload[key]) !== JSON.stringify(job[key]))
+  const needsReview =
+    REVIEWED_FIELDS.some((key) => key in payload && JSON.stringify(payload[key]) !== JSON.stringify(job[key])) ||
+    payload.salary_currency !== (job.salary_currency || "PKR")
   payload.updated_at = new Date().toISOString()
   const saved = await writeJob(ctx.admin, { update: jobId }, payload)
   if ("error" in saved) return NextResponse.json({ error: saved.error, errors: saved.errors }, { status: 400 })

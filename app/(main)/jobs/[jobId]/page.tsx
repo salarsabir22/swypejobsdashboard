@@ -48,7 +48,20 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
 
   if (!listingVisible && !isOwner) notFound()
 
-  const requirements =
-    profile?.role === "student" ? await readStudentRequirements(createAdminClient(), user.id).catch(() => null) : null
-  return <StudentJobDetailView job={row} userId={user.id} profileIncomplete={Boolean(requirements?.applyMissing.length)} />
+  // Apply, Save and Pass are for students only. Employers and career office staff (even with a
+  // stale "student" role) see the listing without them; the server refused their Apply anyway.
+  const { data: staffRow } =
+    profile?.role === "student"
+      ? await createAdminClient().from("campus_staff").select("user_id").eq("user_id", user.id).maybeSingle()
+      : { data: null }
+  const canApply = profile?.role === "student" && !staffRow
+  const requirements = canApply ? await readStudentRequirements(createAdminClient(), user.id).catch(() => null) : null
+  return (
+    <StudentJobDetailView
+      job={row}
+      userId={user.id}
+      canApply={canApply}
+      profileIncomplete={Boolean(requirements?.applyMissing.length)}
+    />
+  )
 }

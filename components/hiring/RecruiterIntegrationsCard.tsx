@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { normalizeCalendlyUrl } from "@/lib/hiring/interview-invite"
+import { friendlyDbError, isUsableBookingUrl } from "@/lib/db-errors"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -49,12 +50,17 @@ export function RecruiterIntegrationsCard({
       return
     }
     const url = normalizeCalendlyUrl(calendly)
+    if (url && !isUsableBookingUrl(url)) {
+      toast({ variant: "destructive", title: "That isn’t a working link", description: "Paste your booking page address, e.g. https://calendly.com/your-name/30min." })
+      setSaving(false)
+      return
+    }
     const { error } = await supabase.from("recruiter_profiles").update({ calendly_url: url || null }).eq("id", user.id)
     if (error) {
-      toast({ variant: "destructive", title: "Could not save Calendly", description: error.message })
+      toast({ variant: "destructive", title: "Could not save the booking link", description: friendlyDbError(error, "save the link") })
     } else {
       setCalendly(url)
-      toast({ title: "Calendly saved" })
+      toast({ title: url ? "Booking link saved" : "Booking link removed", description: url ? "Interview invites now include it." : "Invites ask the candidate to reply with a time." })
     }
     setSaving(false)
   }

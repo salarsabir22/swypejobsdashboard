@@ -1,3 +1,4 @@
+import { DOCX_MIME, htmlToDocx } from "@/lib/resume/docx"
 import { htmlToPlain } from "@/lib/resume/html"
 import type { CoverLetter, JsonResume } from "@/lib/resume/schema"
 import { slugName } from "@/lib/resume/pdf"
@@ -115,13 +116,7 @@ export function resumeToWordHtml(resume: JsonResume) {
 
 export function downloadResumeWord(resume: JsonResume, title?: string) {
   const html = resumeToWordHtml(resume)
-  const blob = new Blob(["\ufeff", html], { type: "application/msword" })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = `${slugName(title || resume.basics.name || "resume")}-resume.doc`
-  a.click()
-  URL.revokeObjectURL(url)
+  saveDocx(html, `${slugName(title || resume.basics.name || "resume")}-resume.docx`)
 }
 
 export function downloadCoverLetterWord(letter: CoverLetter, name?: string) {
@@ -130,11 +125,18 @@ export function downloadCoverLetterWord(letter: CoverLetter, name?: string) {
     <p style="color:#495057;">${esc([letter.role, letter.company].filter(Boolean).join(" · ") || letter.title || "")}</p>
     ${para(letter.body || "", "margin:16pt 0 0;font-size:12pt;line-height:1.6;")}
   </body></html>`
-  const blob = new Blob(["\ufeff", html], { type: "application/msword" })
+  saveDocx(html, `${slugName(letter.title || "cover-letter")}.docx`)
+}
+
+/** A real .docx, not HTML renamed to .doc (Word warned that the format didn't match). */
+function saveDocx(html: string, filename: string) {
+  const bytes = htmlToDocx(html)
+  const blob = new Blob([bytes.slice().buffer as ArrayBuffer], { type: DOCX_MIME })
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url
-  a.download = `${slugName(letter.title || "cover-letter")}.doc`
+  a.download = filename
   a.click()
-  URL.revokeObjectURL(url)
+  // Some browsers start the download after this tick.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

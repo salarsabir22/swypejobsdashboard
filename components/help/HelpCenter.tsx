@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 /** UserJot public board (Integrations tab). Hidden until NEXT_PUBLIC_USERJOT_URL is set. */
 const FEEDBACK_BOARD_URL = /^https:\/\//.test(process.env.NEXT_PUBLIC_USERJOT_URL ?? "") ? process.env.NEXT_PUBLIC_USERJOT_URL : null
 
-export type HelpTopic = { href: string; title: string; body: string }
+export type HelpTopic = { href: string; title: string; body: string; answer?: string; keywords?: string }
 
 const KINDS = ["Something is not working", "A job looks fake", "An idea", "Something else"] as const
 
@@ -26,9 +26,18 @@ export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: strin
   const [error, setError] = useState<string | null>(null)
 
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return topics
-    return topics.filter((t) => `${t.title} ${t.body}`.toLowerCase().includes(q))
+    // Match on words, not the whole phrase: the box's own example ("undo an application") found nothing.
+    const STOP = new Set(["a", "an", "the", "my", "i", "to", "how", "do", "can", "is", "of", "for", "and", "what", "why"])
+    const words = query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w))
+    if (!words.length) return topics
+    return topics
+      .map((t) => {
+        const hay = `${t.title} ${t.body} ${t.answer || ""} ${t.keywords || ""}`.toLowerCase()
+        return { t, hits: words.filter((w) => hay.includes(w)).length }
+      })
+      .filter((row) => row.hits > 0)
+      .sort((a, b) => b.hits - a.hits)
+      .map((row) => row.t)
   }, [query, topics])
 
   const submit = async (e: React.FormEvent) => {
@@ -78,16 +87,30 @@ export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: strin
 
       {shown.length ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((t) => (
-            <Link
-              key={t.href + t.title}
-              href={t.href}
-              className="rounded-2xl border border-sj-line bg-white p-4 transition-colors hover:border-sj-line-2"
-            >
-              <span className="block font-semibold text-sj-ink">{t.title}</span>
-              <span className="mt-1 block text-sm leading-snug text-sj-muted">{t.body}</span>
-            </Link>
-          ))}
+          {shown.map((t) =>
+            t.answer ? (
+              // The answer first; the link opens the page to act on it (tiles used to jump straight there).
+              <details key={t.href + t.title} className="group rounded-2xl border border-sj-line bg-white p-4 open:border-sj-line-2">
+                <summary className="cursor-pointer list-none">
+                  <span className="block font-semibold text-sj-ink">{t.title}</span>
+                  <span className="mt-1 block text-sm leading-snug text-sj-muted">{t.body}</span>
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-sj-ink">{t.answer}</p>
+                <Link href={t.href} className="mt-3 inline-block text-sm font-semibold text-sj-violet hover:underline">
+                  Go there →
+                </Link>
+              </details>
+            ) : (
+              <Link
+                key={t.href + t.title}
+                href={t.href}
+                className="rounded-2xl border border-sj-line bg-white p-4 transition-colors hover:border-sj-line-2"
+              >
+                <span className="block font-semibold text-sj-ink">{t.title}</span>
+                <span className="mt-1 block text-sm leading-snug text-sj-muted">{t.body}</span>
+              </Link>
+            )
+          )}
         </div>
       ) : (
         <p className="text-sm text-sj-muted">No guide matches “{query}”. Send us a message below and we will help.</p>

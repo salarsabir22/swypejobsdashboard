@@ -120,6 +120,8 @@ export type CampusSnapshot = {
       location: string | null
       date: string | null
       source: DataSource
+      /** Further hire or survey records for the same student (one row per student). */
+      otherRecords: number
     }[]
   }
   engagement: {
@@ -166,6 +168,8 @@ export type CampusSnapshot = {
     activeEmployers: number
     /** Jobs created in the window (the "job posts" number everywhere). */
     jobPostsInRange: number
+    /** Approved employers plus this campus's partners: the same list as People > Employers. */
+    totalEmployers: number
     newEmployers: number
     openJobs: number
     internships: number

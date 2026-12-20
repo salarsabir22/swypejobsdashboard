@@ -5,7 +5,12 @@ import { sameCampus } from "@/lib/jobs/curation"
 export const CAMPUS_PARTNERSHIP_PATH_PREFIX = "__campus_partnership__"
 
 export type CampusPartnershipSubject = "student" | "employer"
-export type CampusPartnershipStatus = "active" | "disconnected"
+/** pending and declined only apply to employers who asked to partner. */
+export type CampusPartnershipStatus = "active" | "disconnected" | "pending" | "declined"
+
+function partnershipStatus(value: unknown): CampusPartnershipStatus {
+  return value === "active" || value === "pending" || value === "declined" ? value : "disconnected"
+}
 
 export type CampusPartnershipRecord = {
   id: string
@@ -46,7 +51,7 @@ function parseRecord(row: {
     university,
     subject,
     userId,
-    status: filters.status === "active" ? "active" : "disconnected",
+    status: partnershipStatus(filters.status),
     reason: typeof filters.reason === "string" ? filters.reason : null,
     message: typeof filters.message === "string" ? filters.message : null,
     updatedBy: typeof filters.updatedBy === "string" ? filters.updatedBy : row.user_id || null,
@@ -144,7 +149,15 @@ export async function isCampusPartnershipActive(opts: {
   })
   // No record means still connected for students (SSO/onboarding); employers need an active partner row.
   if (opts.subject === "employer") {
-    return record?.status === "active"
+    if (record?.status !== "active") return false
+    // A saved record alone never grants access: there must be a partner row too.
+    const { data } = await createAdminClient()
+      .from("campus_employer_partners")
+      .select("id")
+      .eq("university", directoryUniversity(opts.university))
+      .eq("recruiter_id", opts.userId)
+      .limit(1)
+    return Boolean(data?.length)
   }
   return record?.status !== "disconnected"
 }
@@ -181,12 +194,13 @@ export async function setCampusPartnershipStatus(opts: {
         .update({ notes })
         .eq("id", existing.id)
       if (error) throw new Error(error.message)
-    } else if (opts.status === "disconnected") {
+    } else if (opts.status === "disconnected" || opts.status === "active") {
       // No company_name: the table has no such column; the company comes from recruiter_id.
       const { error } = await admin.from("campus_employer_partners").insert({
         university,
         recruiter_id: opts.userId,
-        notes,
+        ...(opts.status === "active" ? { tier: "standard" } : {}),
+        notes: notes || "Accepted by the career office",
         created_at: now,
       })
       if (error) throw new Error(error.message)
@@ -215,6 +229,8 @@ export async function setCampusPartnershipStatus(opts: {
     const { error } = await admin
       .from("campus_saved_views")
       .update({
+        // Staff own the record from their first decision, so the person it is about can't edit it.
+        user_id: opts.actorId,
         name: `${opts.subject}:${opts.userId}`,
         filters: payload,
       })
@@ -231,6 +247,82 @@ export async function setCampusPartnershipStatus(opts: {
   }
 
   return { university, status: opts.status }
+}
+
+/**
+ * An employer asks to become a partner. This only records the request: no partner row, so nothing
+ * unlocks until the career office accepts. (A request used to make them a partner on the spot.)
+ */
+export async function requestCampusPartnership(opts: { university: string; employerId: string; message: string | null }) {
+  const university = directoryUniversity(opts.university)
+  const admin = createAdminClient()
+  const current = await getCampusPartnership({ university, subject: "employer", userId: opts.employerId })
+  if (current?.status === "active" || current?.status === "pending") return { already: current.status }
+
+  const path = partnershipPath(university, "employer", opts.employerId)
+  const row = {
+    name: `employer:${opts.employerId}`,
+    filters: {
+      type: "campus_partnership",
+      subject: "employer",
+      university,
+      userId: opts.employerId,
+      status: "pending",
+      reason: null,
+      message: opts.message,
+      updatedBy: opts.employerId,
+      updatedAt: new Date().toISOString(),
+    },
+  }
+  const { data: existing } = await admin.from("campus_saved_views").select("id").eq("path", path).maybeSingle()
+  const { error } = existing?.id
+    ? await admin.from("campus_saved_views").update(row).eq("id", existing.id)
+    : await admin.from("campus_saved_views").insert({ ...row, path, user_id: opts.employerId })
+  if (error) throw new Error(error.message)
+  return { already: null }
+}
+
+/** Employers waiting for a decision, oldest first. A null university means every campus (platform admin). */
+export async function listPartnershipRequests(university: string | null) {
+  const { data } = await createAdminClient()
+    .from("campus_saved_views")
+    .select("id, path, filters, created_at, user_id")
+    .like("path", university ? `${partnershipPrefix(university, "employer")}%` : `${CAMPUS_PARTNERSHIP_PATH_PREFIX}/employer/%`)
+    .limit(5000)
+  return (data || [])
+    .map((row) => parseRecord(row))
+    .filter((row): row is CampusPartnershipRecord => row?.status === "pending")
+    .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+}
+
+/** Every campus an employer is partnered with or has asked, with one status each. */
+export async function listEmployerPartnerships(recruiterId: string) {
+  const admin = createAdminClient()
+  const [partners, records] = await Promise.all([
+    admin
+      .from("campus_employer_partners")
+      .select("university, tier, created_at")
+      .eq("recruiter_id", recruiterId)
+      .order("created_at", { ascending: false }),
+    admin
+      .from("campus_saved_views")
+      .select("id, path, filters, created_at, user_id")
+      .like("path", `${CAMPUS_PARTNERSHIP_PATH_PREFIX}/employer/%/${recruiterId}`),
+  ])
+  if (partners.error) throw new Error(partners.error.message)
+  const rows = new Map<string, { university: string; status: CampusPartnershipStatus; tier: string | null }>()
+  for (const row of partners.data || []) {
+    const university = directoryUniversity(row.university)
+    if (!rows.has(university)) rows.set(university, { university, status: "active", tier: row.tier || null })
+  }
+  for (const raw of records.data || []) {
+    const record = parseRecord(raw)
+    // "Active" comes from the partner row; the record adds pending, declined and ended.
+    if (!record || record.status === "active") continue
+    const university = directoryUniversity(record.university)
+    rows.set(university, { university, status: record.status, tier: rows.get(university)?.tier || null })
+  }
+  return [...rows.values()]
 }
 
 /** Remove a campus from this employer's partner-targeted jobs after disconnect. */

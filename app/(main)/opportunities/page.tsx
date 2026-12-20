@@ -3,7 +3,9 @@ import { redirect } from "next/navigation"
 import { Globe } from "lucide-react"
 import { getRequestUser } from "@/lib/nav/app-shell-user"
 import { belongsToCampus, readStudentCampusMembership } from "@/lib/campus/student-campus"
-import { deadlineLabel } from "@/lib/jobs/deadline"
+import { deadlineLabel, deadlinePassed } from "@/lib/jobs/deadline"
+import { normalizeExternalUrl } from "@/lib/db-errors"
+import { isTestListing } from "@/lib/admin/flags"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
@@ -58,6 +60,8 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const current = kind || "all"
   const rows = (listed.error ? [] : ((listed.data || []) as OpportunityRow[])).filter((row) => {
     if (current !== "all" && row.kind !== current) return false
+    // Test listings stay off the student page until they're cleaned up.
+    if (isTestListing(`${row.title} ${row.organization || ""} ${row.summary || ""}`)) return false
     return belongsToCampus(row.university, studentUniversity)
   })
 
@@ -97,7 +101,12 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         />
       ) : (
         <ul className="space-y-3">
-          {rows.map((row) => (
+          {rows.map((row) => {
+            // Old rows were saved without https and opened as broken dashboard paths.
+            const applyUrl = normalizeExternalUrl(row.apply_url)
+            const visaUrl = normalizeExternalUrl(row.visa_url)
+            const closed = deadlinePassed(row.deadline)
+            return (
             <li key={row.id} className="space-y-2 rounded-2xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge value={row.kind} />
@@ -109,19 +118,22 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
               {row.eligibility ? <p className="text-sm text-muted-foreground">Eligibility: {row.eligibility}</p> : null}
               <p className="text-sm text-muted-foreground">{deadlineLabel(row.deadline) || "No deadline"}</p>
               <div className="flex flex-wrap gap-3 text-sm">
-                {row.apply_url ? (
-                  <a className="font-medium text-primary hover:underline" href={row.apply_url} target="_blank" rel="noreferrer">
+                {closed ? (
+                  <span className="text-muted-foreground">Applications closed</span>
+                ) : applyUrl ? (
+                  <a className="font-medium text-primary hover:underline" href={applyUrl} target="_blank" rel="noreferrer">
                     Apply
                   </a>
                 ) : null}
-                {row.visa_url ? (
-                  <a className="font-medium text-primary hover:underline" href={row.visa_url} target="_blank" rel="noreferrer">
+                {visaUrl ? (
+                  <a className="font-medium text-primary hover:underline" href={visaUrl} target="_blank" rel="noreferrer">
                     Visa information
                   </a>
                 ) : null}
               </div>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </div>

@@ -14,7 +14,7 @@ import {
   DiscoverFirstHint,
   DiscoverHeader,
   DiscoverHowItWorks,
-  DiscoverJobRail,
+  DiscoverWeekRail,
   DiscoverKeysHint,
   DiscoverLoading,
   DiscoverSessionProgress,
@@ -807,7 +807,7 @@ export function StudentDiscoverView({
     <div className="space-y-1.5 lg:space-y-3">
       <DiscoverHeader
         className="hidden lg:flex"
-        title="Roles for you"
+        title="Discover"
         description={
           sessionLine ||
           (feedMode === FEED_CURATED
@@ -841,7 +841,7 @@ export function StudentDiscoverView({
   const emptyChrome = (
     <div className="space-y-3">
       <DiscoverHeader
-        title="Roles for you"
+        title="Discover"
         description="Swipe through live listings from verified teams. Apply, save, or pass — you can undo the last card."
       />
       {filters}
@@ -1001,7 +1001,7 @@ export function StudentDiscoverView({
             </div>
           </>
         }
-        rail={<DiscoverJobRail job={currentJob} reasons={currentReasons} studentSkills={skills} remaining={remaining} />}
+        rail={<DiscoverWeekRail userId={userId} refreshKey={sessionApplied + sessionSaved + sessionPassed} />}
       />
       <MatchModal
         open={matchOpen}

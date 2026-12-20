@@ -29,55 +29,62 @@ export async function loadCampusThreads(university: string | null, limit = 30): 
 
   let studentQuery = admin.from("student_profiles").select("id").limit(5000)
   if (university) studentQuery = withCampusMatch(studentQuery, university)
-  const { data: students } = await studentQuery
+  const { data: students, error: studentError } = await studentQuery
+  if (studentError) console.error("[campus threads] students", studentError.message)
   const studentIds = (students || []).map((row: { id: string }) => row.id)
   if (!studentIds.length) return []
 
   type MatchRow = { id: string; student_id: string; recruiter_id: string; jobs: unknown }
   const matches: MatchRow[] = []
   for (let i = 0; i < studentIds.length; i += CHUNK) {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("matches")
       .select("id, student_id, recruiter_id, jobs(title)")
       .in("student_id", studentIds.slice(i, i + CHUNK))
       .limit(2000)
+    if (error) console.error("[campus threads] matches", error.message)
     matches.push(...((data || []) as MatchRow[]))
   }
   if (!matches.length) return []
 
-  type ConvRow = { id: string; match_id: string; updated_at: string | null }
+  // conversations has no updated_at column: selecting it made this query fail, so the page
+  // always said "No campus threads". Recency now comes from the messages themselves.
+  type ConvRow = { id: string; match_id: string }
   const conversations: ConvRow[] = []
   const matchIds = matches.map((m) => m.id)
   for (let i = 0; i < matchIds.length; i += CHUNK) {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("conversations")
-      .select("id, match_id, updated_at")
+      .select("id, match_id")
       .in("match_id", matchIds.slice(i, i + CHUNK))
+    if (error) console.error("[campus threads] conversations", error.message)
     conversations.push(...((data || []) as ConvRow[]))
   }
   if (!conversations.length) return []
 
-  // Only the most recently active conversations need a preview.
-  const recent = conversations
-    .slice()
-    .sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""))
-    .slice(0, limit * 3)
-  type MsgRow = { conversation_id: string; content: string | null; created_at: string }
-  const { data: msgData } = await admin
-    .from("messages")
-    .select("conversation_id, content, created_at")
-    .in("conversation_id", recent.map((c) => c.id))
-    .order("created_at", { ascending: false })
-    .limit(3000)
+  type MsgRow = { conversation_id: string; content: string | null; created_at: string; message_type?: string | null }
   const latest = new Map<string, MsgRow>()
   const counts = new Map<string, number>()
-  for (const row of (msgData || []) as MsgRow[]) {
-    if (!latest.has(row.conversation_id)) latest.set(row.conversation_id, row)
-    counts.set(row.conversation_id, (counts.get(row.conversation_id) || 0) + 1)
+  const convIds = conversations.map((c) => c.id)
+  for (let i = 0; i < convIds.length; i += CHUNK) {
+    const { data, error } = await admin
+      .from("messages")
+      .select("conversation_id, content, created_at, message_type")
+      .in("conversation_id", convIds.slice(i, i + CHUNK))
+      .order("created_at", { ascending: false })
+      .limit(5000)
+    if (error) console.error("[campus threads] messages", error.message)
+    for (const row of (data || []) as MsgRow[]) {
+      if (!latest.has(row.conversation_id)) latest.set(row.conversation_id, row)
+      counts.set(row.conversation_id, (counts.get(row.conversation_id) || 0) + 1)
+    }
   }
 
   const matchById = new Map(matches.map((m) => [m.id, m]))
-  const withMessages = recent.filter((c) => latest.has(c.id))
+  const withMessages = conversations
+    .filter((c) => latest.has(c.id))
+    .sort((a, b) => latest.get(b.id)!.created_at.localeCompare(latest.get(a.id)!.created_at))
+    .slice(0, limit)
   const peopleIds = [...new Set(withMessages.map((c) => matchById.get(c.match_id)?.student_id).filter(Boolean) as string[])]
   const recruiterIds = [...new Set(withMessages.map((c) => matchById.get(c.match_id)?.recruiter_id).filter(Boolean) as string[])]
   const [{ data: people }, { data: companies }] = await Promise.all([
@@ -102,7 +109,12 @@ export async function loadCampusThreads(university: string | null, limit = 30): 
         studentName: nameById.get(match.student_id) || "Student",
         company: companyById.get(match.recruiter_id) || "Employer",
         jobTitle: one(match.jobs as { title: string | null } | { title: string | null }[] | null)?.title || null,
-        lastMessage: text.length > PREVIEW ? `${text.slice(0, PREVIEW - 1)}…` : text || "Attachment",
+        lastMessage:
+          message.message_type && message.message_type !== "text"
+            ? `Sent ${message.message_type === "image" ? "a photo" : message.message_type === "voice" || message.message_type === "audio" ? "a voice note" : message.message_type === "video" ? "a video" : "a file"}`
+            : text.length > PREVIEW
+              ? `${text.slice(0, PREVIEW - 1)}…`
+              : text || "Attachment",
         lastAt: message.created_at,
         messageCount: counts.get(conv.id) || 0,
       }

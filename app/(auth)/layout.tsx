@@ -72,7 +72,7 @@ function JobDeck() {
           <MessageCircle className="h-4 w-4" />
         </span>
         <span className="flex flex-col leading-tight">
-          <span className="text-[0.8125rem] font-semibold">It&apos;s a match</span>
+          <span className="text-[0.8125rem] font-semibold">Shortlisted</span>
           <span className="text-[0.6875rem] text-sj-muted">Ravi Foods wants to chat</span>
         </span>
       </div>

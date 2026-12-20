@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type Dispatch, type SetStateAction } from "react"
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
@@ -22,11 +22,13 @@ import { parseRequiredSemesters, parseScreeningQuestions, type ScreeningQuestion
 import { parseDeadline, todayIso } from "@/lib/jobs/deadline"
 import { parseCgpa, parseJobTargeting } from "@/lib/jobs/targeting"
 import { formatSalary } from "@/lib/jobs/salary"
+import { JOB_CURRENCIES, resolveJobCurrency } from "@/lib/jobs/currency"
 import { TagInput } from "@/components/profile/TagInput"
 import { MAX_TOOLS, TOOL_SUGGESTIONS } from "@/lib/profile/options"
 import { ScreeningQuestionsEditor } from "@/components/jobs/ScreeningQuestionsEditor"
 import { JobTargetingEditor, type JobTargetingValue } from "@/components/jobs/JobTargetingEditor"
 import { UniversityPicker } from "@/components/profile/UniversityPicker"
+import { PAKISTANI_UNIVERSITIES } from "@/lib/pakistan-universities"
 import { SearchablePicker } from "@/components/ui/searchable-picker"
 import { CITY_OTHER, PAKISTANI_CITIES } from "@/lib/pakistan-cities"
 import type { Job } from "@/types"
@@ -170,6 +172,28 @@ export function JobEditor({
     clearError("location")
   }
   const [isInternational, setIsInternational] = useState(Boolean(seed?.is_international))
+  const [currencyChoice, setCurrencyChoice] = useState(() => resolveJobCurrency(true, seed?.salary_currency))
+  const currency = resolveJobCurrency(isInternational, currencyChoice)
+  const toggleInternational = () => {
+    const next = !isInternational
+    const cityInPakistan = (PAKISTANI_CITIES as readonly string[]).includes(location)
+    // The city list is Pakistan only, so a place from the other mode no longer fits.
+    if (next === cityInPakistan) setLocation("")
+    setIsInternational(next)
+    clearError("location")
+  }
+
+  // A half-written job was lost on reload or tab close with no warning.
+  const hasUnsavedWork = !loading && (title.trim() !== (seed?.title ?? "").trim() || description.trim() !== (seed?.description ?? "").trim())
+  useEffect(() => {
+    if (!hasUnsavedWork) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [hasUnsavedWork])
   const [requiredSkills, setRequiredSkills] = useState<string[]>(seed?.required_skills ?? [])
   const [niceToHaveSkills, setNiceToHaveSkills] = useState<string[]>(seed?.nice_to_have_skills ?? [])
   const [tools, setTools] = useState<string[]>(seed?.tools ?? [])
@@ -216,6 +240,8 @@ export function JobEditor({
       if (!prev[field]) return prev
       const next = { ...prev }
       delete next[field]
+      // The summary at the top stayed after every field was fixed.
+      if (Object.keys(next).every((key) => key === "form")) delete next.form
       return next
     })
 
@@ -245,6 +271,7 @@ export function JobEditor({
       is_remote: isRemote,
       is_hybrid: isHybrid,
       is_international: isInternational,
+      salary_currency: currency,
       required_skills: requiredSkills,
       nice_to_have_skills: niceToHaveSkills,
       tools,
@@ -308,7 +335,7 @@ export function JobEditor({
       ? await fetch(`/api/campus/jobs/${job!.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ payload: { ...payload, salary_currency: "PKR" } }),
+          body: JSON.stringify({ payload }),
         })
       : await fetch(editing ? `/api/jobs/${job!.id}` : "/api/jobs", {
           method: editing ? "PATCH" : "POST",
@@ -318,9 +345,9 @@ export function JobEditor({
     const body = (await res.json().catch(() => null)) as
       | { error?: string; errors?: JobFieldErrors; id?: string; status?: string; message?: string; reReview?: boolean }
       | null
-    setLoading(false)
 
     if (!res.ok) {
+      setLoading(false)
       if (body?.errors && Object.keys(body.errors).length) {
         setErrors({ ...body.errors, form: body.error })
         focusFirstError(body.errors)
@@ -493,7 +520,10 @@ export function JobEditor({
               <div className="flex items-start justify-between gap-3">
                 <FieldError id="job-desc-error" message={errors.description} />
                 <p id="job-desc-count" className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {description.trim().length}/{JOB_RULES.descriptionMin}
+                  {/* "140/100" read as over a limit: it's a minimum. */}
+                  {description.trim().length < JOB_RULES.descriptionMin
+                    ? `${description.trim().length} of at least ${JOB_RULES.descriptionMin} characters`
+                    : `${description.trim().length} characters`}
                 </p>
               </div>
             </div>
@@ -654,21 +684,34 @@ export function JobEditor({
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
               <div className="min-w-0 flex-1 space-y-2 sm:min-w-[12rem]">
                 <Label htmlFor="job-location">
-                  City{" "}
+                  {isInternational ? "City and country" : "City"}{" "}
                   <span className="font-normal text-muted-foreground">
                     {isRemote ? "(optional for remote roles)" : "(required)"}
                   </span>
                 </Label>
-                <SearchablePicker
-                  id="job-location"
-                  options={PAKISTANI_CITIES}
-                  otherLabel={CITY_OTHER}
-                  placeholder="Search a city in Pakistan"
-                  value={location}
-                  onChange={(value) => { setLocation(value === CITY_OTHER ? "" : value); clearError("location") }}
-                  ariaInvalid={Boolean(errors.location)}
-                  ariaDescribedBy={errors.location ? "job-location-error" : undefined}
-                />
+                {isInternational ? (
+                  <Input
+                    id="job-location"
+                    className="h-10 rounded-xl"
+                    placeholder="e.g. Dubai, United Arab Emirates"
+                    maxLength={120}
+                    value={location}
+                    onChange={(e) => { setLocation(e.target.value); clearError("location") }}
+                    aria-invalid={Boolean(errors.location)}
+                    aria-describedby={errors.location ? "job-location-error" : undefined}
+                  />
+                ) : (
+                  <SearchablePicker
+                    id="job-location"
+                    options={PAKISTANI_CITIES}
+                    otherLabel={CITY_OTHER}
+                    placeholder="Search a city in Pakistan"
+                    value={location}
+                    onChange={(value) => { setLocation(value === CITY_OTHER ? "" : value); clearError("location") }}
+                    ariaInvalid={Boolean(errors.location)}
+                    ariaDescribedBy={errors.location ? "job-location-error" : undefined}
+                  />
+                )}
                 <FieldError id="job-location-error" message={errors.location} />
               </div>
               <Button
@@ -676,16 +719,33 @@ export function JobEditor({
                 variant={isInternational ? "default" : "outline"}
                 className="h-10 shrink-0 rounded-xl"
                 aria-pressed={isInternational}
-                onClick={() => setIsInternational(!isInternational)}
+                onClick={toggleInternational}
               >
                 International
               </Button>
             </div>
+            {isInternational ? (
+              <div className="space-y-2 sm:max-w-[12rem]">
+                <Label htmlFor="salary-currency">Pay currency</Label>
+                <Select value={currencyChoice} onValueChange={setCurrencyChoice}>
+                  <SelectTrigger id="salary-currency" className="h-10 rounded-xl">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {JOB_CURRENCIES.map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="salary-min">
-                  Monthly pay from (PKR) <span className="font-normal text-muted-foreground">(required)</span>
+                  Monthly pay from ({currency}) <span className="font-normal text-muted-foreground">(required)</span>
                 </Label>
                 <Input
                   id="salary-min"
@@ -700,7 +760,7 @@ export function JobEditor({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="salary-max">
-                  Monthly pay up to (PKR) <span className="font-normal text-muted-foreground">(required)</span>
+                  Monthly pay up to ({currency}) <span className="font-normal text-muted-foreground">(required)</span>
                 </Label>
                 <Input
                   id="salary-max"
@@ -787,7 +847,8 @@ export function JobEditor({
                     value={campusPick}
                     onChange={(value) => {
                       setCampusPick(value)
-                      if (value && value !== "Other (type your own)" && !targetUniversities.includes(value)) {
+                      // Only a real pick from the list becomes a chip; typing used to add one per keystroke.
+                      if (value && (PAKISTANI_UNIVERSITIES as readonly string[]).includes(value) && !targetUniversities.includes(value)) {
                         setTargetUniversities((prev) => [...prev, value])
                         setCampusPick("")
                       }
@@ -824,6 +885,12 @@ export function JobEditor({
 
             </div>
 
+            {/* Also next to Publish: the top banner is off screen when you press it. */}
+            {step === lastStep && hasJobErrors(errors) ? (
+              <p role="status" className="text-sm font-medium text-destructive">
+                {errors.form || "Fix the highlighted fields above, then publish."}
+              </p>
+            ) : null}
             <div className="flex gap-3">
               {step > 0 ? (
                 <Button type="button" variant="outline" className="h-11 rounded-xl px-6" onClick={() => setStep((n) => Math.max(0, n - 1))}>
@@ -860,7 +927,11 @@ export function JobEditor({
           location={location}
           isRemote={isRemote}
           isHybrid={isHybrid}
-          pay={formatSalary({ min: salaryMin ? Number(salaryMin) : null, max: salaryMax ? Number(salaryMax) : null, note: salaryNote })}
+          pay={
+            salaryMin && salaryMax && Number(salaryMin) > Number(salaryMax)
+              ? "Check the pay range"
+              : formatSalary({ min: salaryMin ? Number(salaryMin) : null, max: salaryMax ? Number(salaryMax) : null, currency, note: salaryNote })
+          }
           deadline={deadline}
           description={description}
           skills={requiredSkills}

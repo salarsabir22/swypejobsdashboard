@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -70,6 +71,43 @@ export function CollectionManager({
   const [openCompanies, setOpenCompanies] = useState<Set<string>>(() => new Set())
   const [bulkBusy, setBulkBusy] = useState<"add" | "remove" | null>(null)
 
+  const [manage, setManage] = useState<{ mode: "rename" | "delete"; id: string; name: string; original: string } | null>(null)
+  const [manageBusy, setManageBusy] = useState(false)
+  const [manageError, setManageError] = useState<string | null>(null)
+  const openManage = (mode: "rename" | "delete", col: Collection) => {
+    setManageError(null)
+    setManage({ mode, id: col.id, name: col.name, original: col.name })
+  }
+  const submitManage = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!manage || manageBusy) return
+    const renaming = manage.mode === "rename"
+    if (renaming && !manage.name.trim()) return setManageError("Enter a name.")
+    setManageBusy(true)
+    setManageError(null)
+    const res = await (renaming
+      ? fetch("/api/campus/collections", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: manage.id, name: manage.name }),
+        })
+      : fetch(`/api/campus/collections?id=${encodeURIComponent(manage.id)}`, { method: "DELETE" })
+    ).catch(() => null)
+    const json = (await res?.json().catch(() => null)) as { error?: string } | null
+    setManageBusy(false)
+    if (!res?.ok) return setManageError(json?.error || "That didn’t work. Check your connection and try again.")
+    if (!renaming) {
+      setTargets((prev) => {
+        const next = new Set(prev)
+        next.delete(manage.id)
+        return next
+      })
+    }
+    toast({ title: renaming ? "Collection renamed" : "Collection deleted" })
+    setManage(null)
+    router.refresh()
+  }
+
   const collectionsByJob = useMemo(() => {
     const map = new Map<string, Collection[]>()
     for (const col of collections) {
@@ -77,6 +115,8 @@ export function CollectionManager({
     }
     return map
   }, [collections])
+
+  const jobById = useMemo(() => new Map(jobs.map((job) => [job.id, job])), [jobs])
 
   const matched = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -123,6 +163,10 @@ export function CollectionManager({
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (collections.some((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase())) {
+      toast({ variant: "destructive", title: "That name is taken", description: "Pick a different name so staff can tell the two apart." })
+      return
+    }
     setCreating(true)
     const supabase = createClient()
     const {
@@ -143,8 +187,15 @@ export function CollectionManager({
   }
 
   const bulk = async (mode: "add" | "remove") => {
-    const jobIds = [...selected]
+    const picked = [...selected]
+    // Students trust the curated badge, so only listings this campus approved can get it.
+    const jobIds = mode === "add" ? picked.filter((id) => jobById.get(id)?.approval === "approved") : picked
+    const skipped = picked.length - jobIds.length
     const collectionIds = [...targets]
+    if (skipped && !jobIds.length) {
+      toast({ variant: "destructive", title: "Approve these listings first", description: "Only approved jobs can be curated. Review them in Approvals." })
+      return
+    }
     if (!jobIds.length || !collectionIds.length) return
     setBulkBusy(mode)
     const supabase = createClient()
@@ -188,6 +239,7 @@ export function CollectionManager({
             : changed
               ? `Removed ${changed} listing${changed === 1 ? "" : "s"}`
               : "None of those were curated",
+        description: skipped ? `${skipped} not approved yet, so left out. Review them in Approvals.` : undefined,
       })
       setSelected(new Set())
     }
@@ -203,8 +255,6 @@ export function CollectionManager({
     if (error) toast({ variant: "destructive", title: "Couldn’t remove", description: error.message })
     else router.refresh()
   }
-
-  const jobById = useMemo(() => new Map(jobs.map((job) => [job.id, job])), [jobs])
 
   const roleRow = (job: JobOpt, showCompany: boolean) => {
     const on = selected.has(job.id)
@@ -304,8 +354,16 @@ export function CollectionManager({
                     })}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-[0.8125rem] text-muted-foreground">Empty — select roles below and add them here.</p>
+                  <p className="mt-2 text-[0.8125rem] text-muted-foreground">Nothing here yet. Select roles below and add them.</p>
                 )}
+                <div className="mt-2 flex gap-2">
+                  <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => openManage("rename", col)}>
+                    Rename
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" className="rounded-full" onClick={() => openManage("delete", col)}>
+                    Delete
+                  </Button>
+                </div>
               </details>
             ))}
           </div>
@@ -521,6 +579,45 @@ export function CollectionManager({
           })}
         </ul>
       )}
+
+      <Dialog open={Boolean(manage)} onOpenChange={(open) => !open && !manageBusy && setManage(null)}>
+        <DialogContent className="max-w-md">
+          <form onSubmit={submitManage} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>{manage?.mode === "delete" ? `Delete “${manage.original}”?` : "Rename collection"}</DialogTitle>
+              <DialogDescription>
+                {manage?.mode === "delete"
+                  ? "Its jobs lose this collection’s curated badge. The job posts stay live. This can’t be undone."
+                  : "Students see this name with the curated badge."}
+              </DialogDescription>
+            </DialogHeader>
+            {manage?.mode === "rename" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="rename-collection">Name</Label>
+                <Input
+                  id="rename-collection"
+                  value={manage.name}
+                  maxLength={120}
+                  onChange={(e) => setManage({ ...manage, name: e.target.value })}
+                />
+              </div>
+            ) : null}
+            {manageError ? (
+              <p className="text-sm font-medium text-destructive" role="alert">
+                {manageError}
+              </p>
+            ) : null}
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={manageBusy} onClick={() => setManage(null)}>
+                {manage?.mode === "delete" ? "Keep collection" : "Cancel"}
+              </Button>
+              <Button type="submit" variant={manage?.mode === "delete" ? "destructive" : "default"} loading={manageBusy}>
+                {manage?.mode === "delete" ? "Delete collection" : "Save name"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

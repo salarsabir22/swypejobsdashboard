@@ -82,7 +82,7 @@ export function CampusGroupsList({
               </TableCell>
               <TableCell className="tabular-nums">{group.memberCount.toLocaleString()}</TableCell>
               <TableCell className="max-w-[18rem] text-[0.8125rem] text-muted-foreground">
-                {group.summary.length ? group.summary.join(" · ") : group.mode === "selection" ? "Manual selection" : "Entire directory"}
+                {group.summary.length ? group.summary.join(" · ") : group.mode === "selection" ? `Chosen list · ${group.memberCount.toLocaleString()} ${group.memberCount === 1 ? "person" : "people"}` : "Entire directory"}
               </TableCell>
               <TableCell className="whitespace-nowrap text-[0.8125rem] text-muted-foreground">
                 {new Date(group.createdAt).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE,

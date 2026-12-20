@@ -57,5 +57,6 @@ export function applicantMix(students: InsightStudent[]) {
 /** View-to-apply rate, as a whole percent. Null when there are no views. */
 export function viewToApplyPct(views: number, applications: number) {
   if (views <= 0) return null
-  return Math.round((applications / views) * 100)
+  // Some applications come from Discover without a page view, so cap at 100% (it showed 117%).
+  return Math.min(100, Math.round((applications / views) * 100))
 }

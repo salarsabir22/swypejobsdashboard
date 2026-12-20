@@ -13,6 +13,9 @@ import { PeopleDirectoryTabs } from "@/components/campus/PeopleDirectoryTabs"
 import { EmployerDirectory } from "@/components/campus/EmployerDirectory"
 import { EmployerDirectoryFilters } from "@/components/campus/EmployerDirectoryFilters"
 import { EmployerInviteForm } from "@/components/campus/EmployerInviteForm"
+import { PartnershipRequests } from "@/components/campus/PartnershipRequests"
+import { listPartnershipRequests } from "@/lib/campus/partnership"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { CopyInviteLink } from "@/components/campus/CopyInviteLink"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
@@ -80,6 +83,15 @@ export default async function CampusEmployersPage({
     .order("created_at", { ascending: false })
     .limit(40)
 
+  const requestRecords = await listPartnershipRequests(directory.university)
+  const { data: requestCompanies } = requestRecords.length
+    ? await createAdminClient()
+        .from("recruiter_profiles")
+        .select("id, company_name")
+        .in("id", requestRecords.map((row) => row.userId))
+    : { data: [] as { id: string; company_name: string | null }[] }
+  const companyNames = new Map((requestCompanies || []).map((row) => [row.id, row.company_name]))
+
   const totalPages = Math.max(1, Math.ceil(directory.total / CAMPUS_EMPLOYER_DIRECTORY_PAGE_SIZE))
   const hasActiveFilters = FILTER_PARAM_KEYS.some((key) => {
     const value = params[key]
@@ -112,6 +124,26 @@ export default async function CampusEmployersPage({
       description={`${directory.university} employer directory — search, filter, message, suspend, or create groups.`}
     >
       <PeopleDirectoryTabs active="employers" snapshot={snapshot} counts={{ employers: directory.total }} />
+
+      {requestRecords.length ? (
+        <div id="requests" className="scroll-mt-24">
+          <DashboardPanel
+            title="Partnership requests"
+            badge={String(requestRecords.length)}
+            description="Accept an employer to let them post jobs to this campus only."
+          >
+            <PartnershipRequests
+              canDecide={canMutate}
+              requests={requestRecords.map((row) => ({
+                employerId: row.userId,
+                company: companyNames.get(row.userId) || "Employer",
+                message: row.message,
+                requestedAt: row.updatedAt,
+              }))}
+            />
+          </DashboardPanel>
+        </div>
+      ) : null}
 
       <DashboardPanel
         title="Employer directory"

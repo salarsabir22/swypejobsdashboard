@@ -53,7 +53,7 @@ export default async function ChannelPage({ params }: { params: Promise<{ channe
           <h1 className="font-heading truncate text-sm font-semibold text-foreground">#{channel.name}</h1>
           <p className="font-data mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
             <Users className="h-3 w-3 shrink-0" />
-            {memberCount ?? 0} members
+            {memberCount ?? 0} {memberCount === 1 ? "member" : "members"}
           </p>
         </div>
         {/* Non-members get one Join, in the middle of the page; the header only offers Leave. */}
