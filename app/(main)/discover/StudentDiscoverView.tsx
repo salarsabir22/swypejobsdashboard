@@ -3,6 +3,7 @@
 import { jobLiveForStudent } from "@/lib/jobs/moderation"
 
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { publicStorageUrl } from "@/lib/storage/signed-url"
@@ -11,7 +12,6 @@ import { JobCard } from "@/components/swipe/JobCard"
 import { ConfettiBurst } from "@/components/motion/ConfettiBurst"
 import {
   DiscoverFilters,
-  DiscoverFirstHint,
   DiscoverHeader,
   DiscoverHowItWorks,
   DiscoverWeekRail,
@@ -45,8 +45,8 @@ import { Button } from "@/components/ui/button"
 import { undoJobSwipe } from "@/lib/swipe/undo"
 import { getBlockedPeerIds } from "@/lib/moderation/blocks"
 import { useToast } from "@/lib/hooks/use-toast"
+import { cn } from "@/lib/utils"
 import {
-  CURATED_BADGE,
   FEED_ALL,
   FEED_CURATED,
   FEED_STORAGE_KEY,
@@ -645,24 +645,6 @@ export function StudentDiscoverView({
     : []
 
   const filterFields = [
-    ...(campusConnected
-      ? [
-          {
-            id: "feed",
-            label: "Feed",
-            kind: "select" as const,
-            pin: true,
-            chip: false,
-            value: feedMode,
-            emptyValue: FEED_CURATED,
-            onChange: (value: string) => setFeedMode(parseFeedMode(value)),
-            options: [
-              { value: FEED_CURATED, label: "Campus curated" },
-              { value: FEED_ALL, label: "All jobs" },
-            ],
-          },
-        ]
-      : []),
     {
       id: "keyword",
       label: "Search",
@@ -764,7 +746,8 @@ export function StudentDiscoverView({
   const filters = (
     <DiscoverFilters
       fields={filterFields}
-      title="Refine roles"
+      title="Filter jobs"
+      compactDesktop
       searchHints={[
         "Search internships…",
         "Junior software engineer…",
@@ -781,7 +764,6 @@ export function StudentDiscoverView({
         setCompany("")
         setIndustry("")
         setMarkets([])
-        setFeedMode(campusConnected ? FEED_CURATED : FEED_ALL)
       }}
     />
   )
@@ -795,36 +777,57 @@ export function StudentDiscoverView({
     onUndo: () => void handleUndo(),
   })
 
-  const sessionLine = [
-    remaining ? `${remaining} left` : null,
-    sessionApplied ? `${sessionApplied} applied` : null,
-    sessionSaved ? `${sessionSaved} saved` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ")
+  // Which list the deck is built from. A student whose campus is paused only has All jobs.
+  const feedSwitch = (
+    <div role="group" aria-label="Feed" className="flex shrink-0 gap-1 rounded-full border border-sj-line bg-white p-1 max-lg:p-0">
+      {campusConnected
+        ? (
+            [
+              [FEED_ALL, "All jobs"],
+              [FEED_CURATED, "Campus picks"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={feedMode === value}
+              onClick={() => setFeedMode(value)}
+              className={cn(
+                "inline-flex h-11 items-center rounded-full px-3 text-[0.8125rem] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:h-8 lg:px-3.5 lg:text-sm",
+                feedMode === value ? "bg-sj-lav font-semibold text-sj-violet-deep" : "font-medium text-sj-muted hover:text-sj-ink"
+              )}
+            >
+              {label}
+            </button>
+          ))
+        : null}
+      <Link
+        href="/saved"
+        className="hidden h-8 items-center rounded-full px-3.5 text-sm font-medium text-sj-muted hover:text-sj-ink lg:inline-flex"
+      >
+        Saved
+      </Link>
+    </div>
+  )
 
   const swipeChrome = (
     <div className="space-y-1.5 lg:space-y-3">
-      <DiscoverHeader
-        className="hidden lg:flex"
-        title="Discover"
-        description={
-          sessionLine ||
-          (feedMode === FEED_CURATED
-            ? `Default feed is ${CURATED_BADGE}. Switch to All jobs for every listing you’re allowed to see.`
-            : "All jobs permitted for your campus. Swipe right to apply; chat waits for a match.")
-        }
-        action={
-          <Button type="button" variant="outline" className="rounded-full" onClick={() => void loadJobs("replace")}>
-            Refresh feed
+      <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-4">
+        <h1 className="min-w-0 truncate font-display text-[1.125rem] font-bold tracking-[-0.02em] text-sj-ink lg:text-[1.5rem]">Discover</h1>
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
+          {campusConnected ? feedSwitch : <div className="hidden lg:block">{feedSwitch}</div>}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="max-lg:h-11 max-lg:w-9"
+            onClick={() => void loadJobs("replace")}
+            aria-label="Refresh feed"
+            title="Refresh feed"
+          >
+            <RefreshCw className="h-4 w-4" />
           </Button>
-        }
-      />
-      <div className="flex items-center justify-between gap-3 lg:hidden">
-        <h1 className="min-w-0 truncate font-display text-[1.125rem] font-bold tracking-[-0.02em] lg:text-[1.5rem]">Discover</h1>
-        <Button type="button" variant="ghost" size="icon" className="rounded-full" onClick={() => void loadJobs("replace")} aria-label="Refresh feed">
-          <RefreshCw className="h-4 w-4" />
-        </Button>
+        </div>
       </div>
       {filters}
       <DiscoverSessionProgress
@@ -832,7 +835,7 @@ export function StudentDiscoverView({
         position={sessionSeen + (currentJob ? 1 : 0)}
         total={sessionSeen + remaining}
         loadedAt={loadedAt}
-        noun="roles"
+        noun="jobs"
         description={loadingMore ? "Loading more" : undefined}
       />
     </div>
@@ -840,10 +843,7 @@ export function StudentDiscoverView({
 
   const emptyChrome = (
     <div className="space-y-3">
-      <DiscoverHeader
-        title="Discover"
-        description="Swipe through live listings from verified teams. Apply, save, or pass — you can undo the last card."
-      />
+      <DiscoverHeader title="Discover" description="Jobs from verified employers. Apply, save or pass." action={feedSwitch} />
       {filters}
     </div>
   )
@@ -859,19 +859,19 @@ export function StudentDiscoverView({
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-8 text-center lg:min-h-[40vh] lg:py-14">
           <p className="font-heading text-xl font-semibold tracking-tight">
             {allJobs.length === 0
-              ? "No new roles right now"
+              ? "You’re all caught up"
               : feedMode === FEED_CURATED && !allJobs.some((j) => j.cdc_curated)
-                ? "No campus-curated roles yet"
+                ? "No campus picks yet"
                 : "Nothing matches these filters"}
           </p>
           <p className="mt-2 max-w-sm font-body text-sm text-muted-foreground">
             {allJobs.length === 0
               ? hasMore
                 ? "Loading more listings…"
-                : "You’re caught up on currently available listings. Applied, saved, and passed roles stay hidden; check back for new posts."
+                : "Check back for new jobs. Ones you applied to, saved or passed stay hidden."
               : feedMode === FEED_CURATED && !allJobs.some((j) => j.cdc_curated)
-                ? "Your career office hasn’t added roles to a curated collection yet. Switch the feed to All jobs."
-                : "Widen type, category, or city to see more of this stack."}
+                ? "Your career office hasn’t picked any jobs yet. Switch to All jobs to see the rest."
+                : "Try fewer filters, or a different city or job type."}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
             <Button type="button" onClick={() => void loadJobs(allJobs.length === 0 && hasMore ? "append" : "replace")}>
@@ -910,7 +910,6 @@ export function StudentDiscoverView({
     <>
       <DiscoverStage
         chrome={swipeChrome}
-        hint={<DiscoverFirstHint audience="student" />}
         board={
           <>
             <ConfettiBurst show={celebrate} />
@@ -945,8 +944,6 @@ export function StudentDiscoverView({
               </SwipeCard>
             </div>
 
-            <DiscoverKeysHint>← Pass · → Apply · ↑ Save · Z Undo</DiscoverKeysHint>
-
             <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 pb-1 max-lg:mb-[var(--discover-filters-fab)]">
               <Button
                 type="button"
@@ -967,7 +964,7 @@ export function StudentDiscoverView({
                 onClick={() => void handleSwipe("left")}
                 disabled={swiping}
                 loading={pendingAction === "left"}
-                className="h-11 min-w-[7.5rem] flex-1 rounded-full text-sm font-semibold sm:max-w-[10rem]"
+                className="h-11 min-w-[6rem] flex-1 text-sm lg:h-12"
                 aria-label="Pass"
               >
                 <X className="h-4 w-4" strokeWidth={2} />
@@ -992,13 +989,17 @@ export function StudentDiscoverView({
                 onClick={() => void handleSwipe("right")}
                 disabled={swiping}
                 loading={pendingAction === "right"}
-                className="h-11 min-w-[7.5rem] flex-1 rounded-full text-sm font-bold sm:max-w-[10rem]"
+                className="h-11 min-w-[7rem] flex-[1.4] text-sm font-bold lg:h-12"
                 aria-label="Apply"
               >
                 <Check className="h-4 w-4" strokeWidth={2.4} />
                 Apply
               </Button>
             </div>
+            <p className="hidden text-center text-[0.8125rem] text-sj-muted lg:block">
+              Apply sends your profile and CV to {currentJob.recruiter_profiles?.company_name || "the employer"}. Pass notifies nobody.
+            </p>
+            <DiscoverKeysHint>Keyboard: ← pass, → apply, ↑ save, Z undo</DiscoverKeysHint>
           </>
         }
         rail={<DiscoverWeekRail userId={userId} refreshKey={sessionApplied + sessionSaved + sessionPassed} />}

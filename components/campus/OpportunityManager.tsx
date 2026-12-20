@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Eye, Globe, Pencil, Plus } from "lucide-react"
 import { OPPORTUNITY_KIND_LABEL, type CampusOpportunity } from "@/lib/campus/opportunities"
-import { deadlineLabel } from "@/lib/jobs/deadline"
+import { deadlineLabel, deadlinePassed, formatDeadline } from "@/lib/jobs/deadline"
 import { useToast } from "@/lib/hooks/use-toast"
 import { OpportunityForm, type OpportunityDraft } from "@/components/campus/OpportunityForm"
 import { Badge } from "@/components/ui/badge"
@@ -52,10 +52,10 @@ export function OpportunityManager({
     const body = (await res.json().catch(() => null)) as { error?: string } | null
     setBusyId(null)
     if (!res.ok) {
-      toast({ variant: "destructive", title: "Couldn’t update the listing", description: body?.error })
+      toast({ variant: "destructive", title: "Couldn’t update the programme", description: body?.error })
       return
     }
-    toast({ title: isActive ? "Listing is live" : "Listing hidden from students" })
+    toast({ title: isActive ? "Students can see it now" : "Hidden from students" })
     router.refresh()
   }
 
@@ -64,18 +64,18 @@ export function OpportunityManager({
       {canMutate ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">
-            Live listings appear on the student International opportunities page. Views count distinct students who opened
-            a listing.
+            New programmes go live for students as soon as you publish them.
           </p>
-          <Button type="button" size="sm" className="rounded-full" onClick={() => setCreating((prev) => !prev)}>
-            <Plus className="size-4" strokeWidth={1.75} />
-            {creating ? "Close" : "New listing"}
+          <Button type="button" size="sm" className="h-11 rounded-full sm:h-9" aria-expanded={creating} onClick={() => setCreating((prev) => !prev)}>
+            {creating ? null : <Plus className="size-4" strokeWidth={1.75} aria-hidden />}
+            {creating ? "Close" : "New programme"}
           </Button>
         </div>
       ) : null}
 
       {canMutate && creating ? (
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-2xl border border-sj-line bg-white p-4 sm:p-5">
+          <h3 className="mb-4 font-display text-base font-bold text-sj-ink">New programme</h3>
           <OpportunityForm
             onSaved={() => {
               setCreating(false)
@@ -88,9 +88,9 @@ export function OpportunityManager({
       {!opportunities.length ? (
         <div className="rounded-2xl border border-dashed border-border p-6 text-center">
           <Globe className="mx-auto size-6 text-muted-foreground" strokeWidth={1.75} />
-          <p className="mt-2 text-sm font-medium">No listings yet</p>
+          <p className="mt-2 text-sm font-medium">No programmes yet</p>
           <p className="text-sm text-muted-foreground">
-            Publish a study abroad, exchange, dual degree, or scholarship program to get started.
+            Publish a study abroad, exchange, dual degree or scholarship programme to get started.
           </p>
         </div>
       ) : (
@@ -98,17 +98,18 @@ export function OpportunityManager({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="min-w-[16rem]">Program</TableHead>
+                <TableHead className="min-w-[16rem]">Programme</TableHead>
                 <TableHead>Kind</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Students opened</TableHead>
-                <TableHead>Deadline</TableHead>
+                <TableHead>Apply by</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {opportunities.map((row) => {
                 const live = row.is_active !== false
+                const closed = live && deadlinePassed(row.deadline)
                 return (
                   <TableRow key={row.id}>
                     <TableCell className="min-w-[16rem]">
@@ -121,7 +122,7 @@ export function OpportunityManager({
                       {OPPORTUNITY_KIND_LABEL[row.kind] || row.kind}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={live ? "secondary" : "outline"}>{live ? "Live" : "Hidden"}</Badge>
+                      <Badge variant={live && !closed ? "success" : "outline"}>{!live ? "Hidden" : closed ? "Closed" : "Open"}</Badge>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       <span className="inline-flex items-center gap-1.5">
@@ -129,7 +130,9 @@ export function OpportunityManager({
                         {(viewCounts[row.id] || 0).toLocaleString()}
                       </span>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{deadlineLabel(row.deadline) || "No deadline"}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {closed ? `Ended ${formatDeadline(row.deadline)}` : deadlineLabel(row.deadline)?.replace(/^Apply by /, "") || "No deadline"}
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap justify-end gap-1.5">
                         {canMutate ? (
@@ -137,7 +140,7 @@ export function OpportunityManager({
                             type="button"
                             size="sm"
                             variant="outline"
-                            className="h-8 rounded-full px-2.5"
+                            className="h-11 rounded-full px-3 md:h-8 md:px-2.5"
                             onClick={() => setEditing(row)}
                           >
                             <Pencil className="size-3.5" strokeWidth={1.75} />
@@ -149,7 +152,7 @@ export function OpportunityManager({
                             type="button"
                             size="sm"
                             variant={live ? "ghost" : "secondary"}
-                            className="h-8 rounded-full px-2.5"
+                            className="h-11 rounded-full px-3 md:h-8 md:px-2.5"
                             disabled={busyId === row.id}
                             onClick={() => void setActive(row, !live)}
                           >
@@ -169,7 +172,7 @@ export function OpportunityManager({
       <Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Edit listing</DialogTitle>
+            <DialogTitle>Edit programme</DialogTitle>
           </DialogHeader>
           {editing ? (
             <OpportunityForm

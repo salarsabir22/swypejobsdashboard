@@ -1,26 +1,23 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AlertCircle, Upload } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
+import { useCvUpload } from "@/components/profile/useCvUpload"
 import { GENDER_OPTIONS } from "@/lib/profile/requirements-options"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-
-const MAX_CV_BYTES = 10 * 1024 * 1024
 
 /** Shown on every student page until both mandatory fields (CV, gender) are filled. */
 export function RequiredProfileBanner({ userId, missing }: { userId: string; missing: ("cv" | "gender")[] }) {
   const { toast } = useToast()
   const router = useRouter()
-  const fileInput = useRef<HTMLInputElement>(null)
   const [gender, setGender] = useState("")
   const [savingGender, setSavingGender] = useState(false)
-  const [uploading, setUploading] = useState(false)
   const [done, setDone] = useState<Set<string>>(() => new Set())
+  const { fileInput, uploading, uploadCv } = useCvUpload(userId, () => setDone((prev) => new Set([...prev, "cv"])))
 
   const left = missing.filter((item) => !done.has(item))
   if (!left.length) return null
@@ -40,37 +37,6 @@ export function RequiredProfileBanner({ userId, missing }: { userId: string; mis
       return
     }
     setDone((prev) => new Set([...prev, "gender"]))
-    router.refresh()
-  }
-
-  const uploadCv = async (file: File | undefined) => {
-    if (!file) return
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      toast({ variant: "destructive", title: "Upload your CV as a PDF" })
-      return
-    }
-    if (file.size > MAX_CV_BYTES) {
-      toast({ variant: "destructive", title: "CV must be 10 MB or smaller" })
-      return
-    }
-    setUploading(true)
-    const supabase = createClient()
-    const path = `${userId}/${crypto.randomUUID()}.pdf`
-    const { error: uploadError } = await supabase.storage.from("resumes").upload(path, file, {
-      upsert: true,
-      contentType: "application/pdf",
-    })
-    const { error } = uploadError
-      ? { error: uploadError }
-      : await supabase.from("student_profiles").update({ resume_url: path }).eq("id", userId)
-    setUploading(false)
-    if (fileInput.current) fileInput.current.value = ""
-    if (error) {
-      toast({ variant: "destructive", title: "Couldn’t upload your CV", description: error.message })
-      return
-    }
-    toast({ title: "CV uploaded" })
-    setDone((prev) => new Set([...prev, "cv"]))
     router.refresh()
   }
 

@@ -4,18 +4,11 @@ import { parseResumeLibrary } from "@/lib/resume/schema"
 import { redirect } from "next/navigation"
 import { getRequestUser, loadAppShellUser } from "@/lib/nav/app-shell-user"
 import {
-  GraduationCap,
-  Calendar,
-  Github,
-  Linkedin,
-  FileText,
   Edit,
   CheckCircle,
   Clock,
   Globe,
   Users,
-  Mail,
-  Phone,
 } from "lucide-react"
 import Link from "next/link"
 import { ProfileVideoBlock } from "@/components/profile/ProfileVideoBlock"
@@ -23,7 +16,7 @@ import { ShareButton } from "@/components/share/ShareButton"
 import { CompletenessCard } from "@/components/profile/CompletenessCard"
 import { ProfileHero } from "@/components/profile/ProfileHero"
 import { recruiterCompleteness, studentCompleteness } from "@/lib/profile/completeness"
-import { currentRole, formatWorkDates, parseCareerHistory, WORK_KIND_LABEL, WORK_MODE_LABEL } from "@/lib/profile/career"
+import { currentRole, parseCareerHistory } from "@/lib/profile/career"
 import { mergeContact } from "@/lib/profile/contact"
 import { studentIsAlumni } from "@/lib/jobs/targeting"
 import { Button } from "@/components/ui/button"
@@ -33,10 +26,33 @@ import { ProfilePosts } from "@/components/feed/ProfilePosts"
 import { profileSharePath } from "@/lib/share/profile-path"
 import { publicStorageUrl, signedStorageUrl } from "@/lib/storage/signed-url"
 import { RecruiterIntegrationsCard } from "@/components/hiring/RecruiterIntegrationsCard"
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { getInitials } from "@/lib/utils"
 import { EmailPreferencesCard } from "@/components/profile/EmailPreferencesCard"
 import { loadEmailPreference } from "@/lib/profile/email-preference"
-import { MatchPreferencesCard } from "@/components/profile/MatchPreferencesCard"
+import { StudentProfileView } from "@/components/profile/StudentProfileView"
 import type { UserRole } from "@/types"
+
+type TeamMember = { user_id: string; role: string; full_name: string | null }
+
+/** The recruiter's teammates. Null when they have no company team yet, or it could not be read. */
+async function loadTeam(
+  supabase: Awaited<ReturnType<typeof getRequestUser>>["supabase"],
+  userId: string
+): Promise<TeamMember[] | null> {
+  const { data: membership } = await supabase.from("company_members").select("company_id").eq("user_id", userId).maybeSingle()
+  if (!membership?.company_id) return null
+  const { data } = await supabase
+    .from("company_members")
+    .select("user_id, role, profiles(full_name)")
+    .eq("company_id", membership.company_id)
+    .order("created_at", { ascending: true })
+    .limit(50)
+  return ((data || []) as any[]).map((row) => {
+    const person = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles
+    return { user_id: row.user_id, role: row.role, full_name: person?.full_name || null }
+  })
+}
 
 export default async function ProfilePage() {
   const [{ supabase, user }, appShellUser] = await Promise.all([getRequestUser(), loadAppShellUser()])
@@ -74,7 +90,8 @@ export default async function ProfilePage() {
       ? supabase
           .from("recruiter_profiles")
           .select(
-            "id, company_name, logo_url, website_url, description, industry, company_size, is_approved, linkedin_url",
+            // company_size isn't a column on this table; the page reads employee_count and calendly_url.
+            "*",
           )
           .eq("id", user.id)
           .maybeSingle()
@@ -126,6 +143,7 @@ export default async function ProfilePage() {
     user.user_metadata as Record<string, unknown> | null
   )
   const nowRole = currentRole(career.work)
+  const cvBuilt = isStudent && parseResumeLibrary((sp as { resume_document?: unknown } | null | undefined)?.resume_document).length > 0
   const completeness = isStudent
     ? studentCompleteness({
         avatar: profile?.avatar_url,
@@ -133,7 +151,7 @@ export default async function ProfilePage() {
         university: sp?.university,
         skills: sp?.skills,
         resume: sp?.resume_url,
-        hasResumeDocument: parseResumeLibrary((sp as { resume_document?: unknown } | null | undefined)?.resume_document).length > 0,
+        hasResumeDocument: cvBuilt,
         video: profile?.profile_video_url,
         linkedin: sp?.linkedin_url,
         experience: career.work.length > 0,
@@ -156,8 +174,38 @@ export default async function ProfilePage() {
       : [sp?.degree, sp?.university].filter(Boolean).join(" · ") || (alumni ? "Alumni" : "Student")
   const displayName = isRecruiter ? rp?.company_name || profile?.full_name || "Company" : profile?.full_name || "You"
 
+  if (isStudent && completeness) {
+    return (
+      <StudentProfileView
+        userId={user.id}
+        email={user.email}
+        name={displayName}
+        headline={headline}
+        bio={profile?.bio}
+        avatarUrl={avatarDisplayUrl}
+        rawAvatarUrl={profile?.avatar_url ?? null}
+        coverUrl={coverDisplayUrl}
+        videoUrl={profile?.profile_video_url ?? null}
+        student={sp}
+        career={career}
+        alumni={alumni}
+        contact={contact}
+        cvHref={resumeHref}
+        cvBuilt={cvBuilt}
+        completeness={completeness}
+        counts={{ applied: activityCount ?? 0, matches: matchCount ?? 0, posts: postCount }}
+        emailsOn={emailsOn}
+      />
+    )
+  }
+
+  const team = isRecruiter ? await loadTeam(supabase, user.id) : null
+
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className={isRecruiter ? "mx-auto max-w-5xl space-y-6" : "mx-auto max-w-3xl space-y-8"}>
+      {isRecruiter ? (
+        <DashboardPageHeader title="Settings" description={`Company, team, calendar and emails for ${displayName}.`} />
+      ) : null}
       <ProfileHero
         userId={user.id}
         name={displayName}
@@ -169,23 +217,11 @@ export default async function ProfilePage() {
         photoKind={isRecruiter ? "logo" : "avatar"}
         actions={
           <>
-            {isStudent || isRecruiter ? (
-              <ShareButton
-                path={isRecruiter ? `/company/${user.id}` : `/candidates/${user.id}`}
-                title={isRecruiter ? rp?.company_name || "Company" : profile?.full_name || "Profile"}
-                label="Share profile"
-              />
-            ) : null}
-            {isStudent ? (
-              <Button asChild variant="outline" size="sm" className="rounded-full">
-                <Link href="/resume">
-                  <FileText className="h-4 w-4" />
-                  Resume
-                </Link>
-              </Button>
+            {isRecruiter ? (
+              <ShareButton path={`/company/${user.id}`} title={rp?.company_name || "Company"} label="Share profile" />
             ) : null}
             <Button asChild variant="outline" size="sm" className="rounded-full">
-              <Link href={isStudent ? "/profile/details" : isRecruiter ? "/company" : "/onboarding"}>
+              <Link href={isRecruiter ? "/company" : "/onboarding"}>
                 <Edit className="h-4 w-4" />
                 Edit
               </Link>
@@ -215,7 +251,7 @@ export default async function ProfilePage() {
               <div className="grid w-full grid-cols-3 gap-2">
                 <div>
                   <p className="font-heading text-sm font-semibold tabular-nums">{activityCount ?? 0}</p>
-                  <p className="font-body text-[11px] text-muted-foreground">{isStudent ? "Applied" : "Jobs"}</p>
+                  <p className="font-body text-[11px] text-muted-foreground">Jobs</p>
                 </div>
                 <div>
                   <p className="font-heading text-sm font-semibold tabular-nums">{matchCount ?? 0}</p>
@@ -244,13 +280,13 @@ export default async function ProfilePage() {
                   </div>
                   <div>
                     <dt className="text-[11px] text-muted-foreground">Industry</dt>
-                    <dd className="font-body text-sm">{rp?.industry || "Add in edit"}</dd>
+                    <dd className="font-body text-sm">{rp?.industry || "Not added yet"}</dd>
                   </div>
                   <div>
                     <dt className="text-[11px] text-muted-foreground">Employees</dt>
                     <dd className="flex items-center gap-1 font-body text-sm">
                       <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                      {rp?.employee_count || "Add in edit"}
+                      {rp?.employee_count || "Not added yet"}
                     </dd>
                   </div>
                   <div>
@@ -262,7 +298,7 @@ export default async function ProfilePage() {
                           Site
                         </a>
                       ) : (
-                        "Add in edit"
+                        "Not added yet"
                       )}
                     </dd>
                   </div>
@@ -272,7 +308,57 @@ export default async function ProfilePage() {
             </Card>
           ) : null}
 
+          {isRecruiter ? (
+            <Card>
+              <CardContent className="space-y-3 p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Team</h2>
+                  <Button asChild variant="outline" className="h-11 sm:h-9">
+                    <Link href="/company">Manage team</Link>
+                  </Button>
+                </div>
+                {team?.length ? (
+                  <ul className="divide-y divide-sj-line">
+                    {team.map((member) => (
+                      <li key={member.user_id} className="flex items-center gap-3 py-2.5 text-sm last:pb-0">
+                        <span
+                          aria-hidden
+                          className="grid size-9 shrink-0 place-items-center rounded-full bg-sj-lav text-xs font-bold text-sj-violet-deep"
+                        >
+                          {getInitials(member.full_name || "Recruiter")}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-semibold text-sj-ink">
+                          {member.full_name || "Recruiter"}
+                          {member.user_id === user.id ? <span className="font-normal text-sj-muted"> (you)</span> : null}
+                        </span>
+                        <Badge variant="outline">{member.role === "owner" ? "Owner" : "Recruiter"}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-sj-muted">Add teammates from your company page. Each one gets their own jobs and applicants.</p>
+                )}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {isRecruiter ? <EmailPreferencesCard userId={user.id} enabled={emailsOn} role="recruiter" /> : null}
+
           {isRecruiter ? <RecruiterIntegrationsCard calendlyUrl={rp?.calendly_url} /> : null}
+
+          {isRecruiter ? (
+            <Card>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Security</h2>
+                  <p className="mt-1 text-[0.8125rem] text-sj-muted">Change your name or password, or delete your account.</p>
+                </div>
+                <Button asChild variant="outline" className="h-11 sm:h-9">
+                  <Link href="/account">Open account</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : null}
 
           {/* Employers describe themselves in the Company card above; a personal bio here was a
               second, always-empty "About" for them. */}
@@ -281,53 +367,10 @@ export default async function ProfilePage() {
             <CardContent className="p-5">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">About</h2>
-                {isStudent ? (
-                  <Link href="/profile/details#about" className="font-body text-xs text-primary hover:underline">
-                    Edit
-                  </Link>
-                ) : null}
               </div>
               <p className="font-body text-sm leading-relaxed">{profile?.bio || "No bio yet. Add a short summary so people know what you do."}</p>
             </CardContent>
           </Card>
-          ) : null}
-
-          {isStudent ? (
-            <Card id="contact" className="">
-              <CardContent className="space-y-3 p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Contact</h2>
-                  <Link href="/profile/details#contact" className="font-body text-xs text-primary hover:underline">
-                    Edit
-                  </Link>
-                </div>
-                <div className="space-y-2 font-body text-sm">
-                  <p className="flex items-center gap-2">
-                    <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    {contact.phone ? (
-                      <a href={`tel:${contact.phone}`} className="hover:text-primary hover:underline">
-                        {contact.phone}
-                      </a>
-                    ) : (
-                      <span className="text-muted-foreground">No phone number yet</span>
-                    )}
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    {contact.personalEmail ? (
-                      <a href={`mailto:${contact.personalEmail}`} className="break-all hover:text-primary hover:underline">
-                        {contact.personalEmail}
-                      </a>
-                    ) : (
-                      <span className="text-muted-foreground">No personal email yet</span>
-                    )}
-                  </p>
-                </div>
-                <p className="font-body text-[11px] leading-relaxed text-muted-foreground">
-                  Shared with recruiters you match with. Editable any time.
-                </p>
-              </CardContent>
-            </Card>
           ) : null}
 
           <div id="profile-video">
@@ -347,237 +390,6 @@ export default async function ProfilePage() {
               profilePath: profileSharePath(profile?.role, user.id),
             }}
           />
-
-          {isStudent ? (
-            <>
-              <Card className="">
-                <CardContent className="p-5">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Education</h2>
-                    <span className="flex flex-wrap items-center gap-2">
-                      {alumni ? (
-                        <>
-                          <Badge className="font-normal">Alumni</Badge>
-                          {sp?.mentorship_opt_in ? (
-                            <Badge variant="outline" className="font-normal">
-                              Mentor
-                            </Badge>
-                          ) : null}
-                        </>
-                      ) : null}
-                      <Link href="/profile/education" className="font-body text-xs text-primary hover:underline">
-                        Edit
-                      </Link>
-                    </span>
-                  </div>
-                  {sp?.university ? (
-                    <div>
-                      <p className="flex items-center gap-1.5 font-heading font-semibold">
-                        <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                        {sp.university}
-                      </p>
-                      {sp.college ? <p className="mt-1 font-body text-sm text-muted-foreground">{sp.college}</p> : null}
-                      {sp.degree ? <p className="mt-1 font-body text-sm text-muted-foreground">{sp.degree}</p> : null}
-                      {sp.cgpa ? (
-                        <p className="mt-1 font-body text-sm text-muted-foreground">CGPA {Number(sp.cgpa).toFixed(2)} / 4.00</p>
-                      ) : null}
-                      {sp.campus_student_id ? (
-                        <p className="mt-1 font-data text-xs text-muted-foreground">ID {sp.campus_student_id}</p>
-                      ) : null}
-                      {sp.graduation_year ? (
-                        <p className="mt-1 flex items-center gap-1 font-body text-xs text-muted-foreground">
-                          <Calendar className="h-3.5 w-3.5" />
-                          Class of {sp.graduation_year}
-                        </p>
-                      ) : null}
-                      {alumni ? (
-                        <div className="mt-3 rounded-xl border border-border bg-muted/30 p-3">
-                          <p className="text-xs text-muted-foreground">Currently</p>
-                          {nowRole ? (
-                            <>
-                              <p className="mt-1 font-heading text-sm font-semibold">
-                                {nowRole.position}
-                                <span className="font-normal text-muted-foreground"> · {nowRole.name}</span>
-                              </p>
-                              {formatWorkDates(nowRole) ? (
-                                <p className="mt-0.5 font-body text-xs text-muted-foreground">{formatWorkDates(nowRole)}</p>
-                              ) : null}
-                            </>
-                          ) : (
-                            <p className="mt-1 font-body text-sm text-muted-foreground">
-                              No current employer set.{" "}
-                              <Link href="/profile/experience" className="text-primary hover:underline">
-                                Add your current role
-                              </Link>
-                            </p>
-                          )}
-                          <p className="mt-2 font-body text-xs">
-                            <Link href="/profile/survey" className="text-primary hover:underline">
-                              {nowRole ? "Update your career survey" : "Fill in your career survey"}
-                            </Link>
-                          </p>
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <Link href="/onboarding" className="font-body text-sm text-primary hover:underline">
-                      Add your university
-                    </Link>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card id="experience" className="">
-                <CardContent className="p-5">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Experience</h2>
-                    <span className="flex gap-3">
-                      <Link href="/profile/experience" className="font-body text-xs text-primary hover:underline">
-                        {career.work.length || career.projects.length || career.certifications.length ? "Edit" : "Add"}
-                      </Link>
-                    </span>
-                  </div>
-                  {career.work.length === 0 && career.projects.length === 0 && career.certifications.length === 0 ? (
-                    <div className="space-y-3">
-                      <p className="font-body text-sm text-muted-foreground">
-                        Add full-time roles, internships, projects, and fellowships so employers can see what you’ve done.
-                      </p>
-                      <Button asChild variant="outline" size="sm" className="rounded-full">
-                        <Link href="/profile/experience">Add experience</Link>
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-5">
-                      {career.work.length ? (
-                        <ul className="space-y-3">
-                          {career.work.map((w) => (
-                            <li key={w.id}>
-                              <p className="font-heading text-sm font-semibold">
-                                {w.position}
-                                <span className="font-normal text-muted-foreground"> · {w.name}</span>
-                              </p>
-                              <p className="mt-0.5 font-body text-xs text-muted-foreground">
-                                {[
-                                  WORK_KIND_LABEL[w.kind],
-                                  formatWorkDates(w),
-                                  w.location,
-                                  w.workMode ? WORK_MODE_LABEL[w.workMode] : null,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </p>
-                              {w.summary ? <p className="mt-1 font-body text-sm text-foreground/90">{w.summary}</p> : null}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                      {career.projects.length ? (
-                        <div>
-                          <p className="mb-2 text-xs text-muted-foreground">Projects</p>
-                          <ul className="space-y-2">
-                            {career.projects.map((p) => (
-                              <li key={p.id}>
-                                {p.url ? (
-                                  <a href={p.url} target="_blank" rel="noopener noreferrer" className="font-heading text-sm font-semibold text-primary hover:underline">
-                                    {p.name}
-                                  </a>
-                                ) : (
-                                  <p className="font-heading text-sm font-semibold">{p.name}</p>
-                                )}
-                                {p.description ? <p className="font-body text-sm text-muted-foreground">{p.description}</p> : null}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : null}
-                      {career.certifications.length ? (
-                        <div>
-                          <p className="mb-2 text-xs text-muted-foreground">Certifications</p>
-                          <div className="flex flex-wrap gap-2">
-                            {career.certifications.map((c) => (
-                              <Badge key={c.id} variant="outline" className="font-normal">
-                                {c.name}
-                                {c.issuer ? <span className="text-muted-foreground"> · {c.issuer}</span> : null}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card className="">
-                <CardContent className="p-5">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Skills</h2>
-                    <Link href="/profile/details#skills" className="font-body text-xs text-primary hover:underline">
-                      Edit
-                    </Link>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {(sp?.skills || []).map((s: string) => (
-                      <Badge key={s} variant="secondary" className="font-normal">
-                        {s}
-                      </Badge>
-                    ))}
-                    {!sp?.skills?.length ? <p className="font-body text-sm text-muted-foreground">None yet.</p> : null}
-                  </div>
-                  {Array.isArray(sp?.tools) && sp.tools.length ? (
-                    <>
-                      <p className="mb-2 mt-4 text-xs text-muted-foreground">Tools</p>
-                      <div className="flex flex-wrap gap-2">
-                        {(sp.tools as string[]).map((t) => (
-                          <Badge key={t} variant="outline" className="font-normal">
-                            {t}
-                          </Badge>
-                        ))}
-                      </div>
-                    </>
-                  ) : null}
-                </CardContent>
-              </Card>
-
-              <Card className="">
-                <CardContent className="space-y-2 p-5">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Links</h2>
-                    <Link href="/profile/details#links" className="font-body text-xs text-primary hover:underline">
-                      Edit
-                    </Link>
-                  </div>
-                  {sp?.linkedin_url ? (
-                    <a href={sp.linkedin_url} className="flex items-center gap-2 text-sm text-primary hover:underline" target="_blank" rel="noopener noreferrer">
-                      <Linkedin className="h-4 w-4" /> LinkedIn
-                    </a>
-                  ) : null}
-                  {sp?.github_url ? (
-                    <a href={sp.github_url} className="flex items-center gap-2 text-sm text-primary hover:underline" target="_blank" rel="noopener noreferrer">
-                      <Github className="h-4 w-4" /> GitHub
-                    </a>
-                  ) : null}
-                  {resumeHref ? (
-                    <a href={resumeHref} className="flex items-center gap-2 text-sm text-primary hover:underline" target="_blank" rel="noopener noreferrer">
-                      <FileText className="h-4 w-4" /> Resume (PDF)
-                    </a>
-                  ) : null}
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button asChild variant="outline" size="sm" className="rounded-full">
-                      <Link href="/resume">
-                        <Edit className="h-4 w-4" />
-                        {resumeHref ? "Edit resume" : "Build resume"}
-                      </Link>
-                    </Button>
-                    <Button asChild variant="ghost" size="sm" className="rounded-full">
-                      <Link href="/resume">Download PDF or Word</Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-            </>
-          ) : null}
 
           {isRecruiter ? (
             <Card className="">
@@ -601,17 +413,6 @@ export default async function ProfilePage() {
             </Card>
           ) : null}
 
-          {isStudent || isRecruiter ? (
-            <section aria-labelledby="profile-preferences" className="space-y-4 pt-2">
-              <h2 id="profile-preferences" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
-                Preferences
-              </h2>
-              {isStudent ? (
-                <MatchPreferencesCard userId={user.id} gender={sp?.gender} department={sp?.department} locations={sp?.preferred_locations} />
-              ) : null}
-              <EmailPreferencesCard userId={user.id} enabled={emailsOn} role={isStudent ? "student" : "recruiter"} />
-            </section>
-          ) : null}
         </div>
       </div>
     </div>

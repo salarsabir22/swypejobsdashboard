@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import Link from "next/link"
-import { formatDate } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
+import { formatSalary } from "@/lib/jobs/salary"
 import { applicationStatus } from "@/lib/match/fit"
 import { withTimeout } from "@/lib/async"
 import { Button } from "@/components/ui/button"
@@ -19,6 +20,11 @@ type JobJoin = {
   title?: string
   job_type?: string
   recruiter_id?: string
+  location?: string | null
+  is_remote?: boolean | null
+  salary_min?: number | null
+  salary_max?: number | null
+  salary_currency?: string | null
   screening_questions?: unknown
   recruiter_profiles?: { company_name?: string; logo_url?: string | null } | null
 }
@@ -93,7 +99,8 @@ export function StudentMatchesView({ userId }: { userId: string }) {
           .abortSignal(controller.signal),
         supabase
           .from("job_swipes")
-          .select("id, job_id, created_at, jobs(id, title, job_type, recruiter_id, recruiter_profiles(company_name, logo_url))")
+          // jobs(*) rather than named columns: a column missing in production fails the whole query.
+          .select("id, job_id, created_at, jobs(*, recruiter_profiles(company_name, logo_url))")
           .eq("student_id", userId)
           .eq("direction", "right")
           .order("created_at", { ascending: false })
@@ -255,7 +262,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
       {appliedCount > 0 ? (
         <ol
           aria-label="Your applications by stage"
-          className="grid grid-cols-2 overflow-hidden rounded-2xl border border-sj-line bg-white sm:grid-cols-5"
+          className="grid grid-cols-5 overflow-hidden rounded-2xl border border-sj-line bg-white"
         >
           {(() => {
             const reached = (names: string[]) => rows.filter((r) => names.includes(r.status)).length
@@ -271,10 +278,23 @@ export function StudentMatchesView({ userId }: { userId: string }) {
               { n: offer, label: "Offer", hint: "They made you an offer" },
             ]
           })().map((step) => (
-            <li key={step.label} className="border-b border-r border-sj-line p-4 last:border-r-0 sm:border-b-0">
-              <span className="font-display text-[1.5rem] font-bold leading-none tabular-nums text-sj-ink">{step.n}</span>
-              <span className="mt-2 block text-sm font-semibold text-sj-ink">{step.label}</span>
-              <span className="mt-0.5 block text-[0.8125rem] text-sj-muted">{step.hint}</span>
+            <li
+              key={step.label}
+              className={cn(
+                "min-w-0 border-r border-sj-line px-0.5 py-3 text-center last:border-r-0 sm:p-4 sm:text-left",
+                step.label === "Shortlisted" && step.n > 0 && "bg-sj-lav-2"
+              )}
+            >
+              <span
+                className={cn(
+                  "font-display text-xl font-bold leading-none tabular-nums sm:text-[1.5rem]",
+                  step.label === "Shortlisted" && step.n > 0 ? "text-sj-violet-deep" : "text-sj-ink"
+                )}
+              >
+                {step.n}
+              </span>
+              <span className="mt-1 block text-[0.6875rem] font-medium text-sj-ink sm:mt-2 sm:text-sm sm:font-semibold">{step.label}</span>
+              <span className="mt-0.5 hidden text-[0.8125rem] text-sj-muted sm:block">{step.hint}</span>
             </li>
           ))}
         </ol>
@@ -323,8 +343,8 @@ export function StudentMatchesView({ userId }: { userId: string }) {
                 onClick={() => setView(key)}
                 className={
                   view === key
-                    ? "inline-flex h-9 items-center rounded-full bg-sj-ink px-4 text-sm font-semibold text-white"
-                    : "inline-flex h-9 items-center rounded-full border border-sj-line bg-white px-4 text-sm font-medium text-sj-ink-2 hover:bg-sj-lav-2"
+                    ? "inline-flex h-11 items-center rounded-full bg-sj-ink px-4 text-sm font-semibold text-white sm:h-9"
+                    : "inline-flex h-11 items-center rounded-full border border-sj-line bg-white px-4 text-sm font-medium text-sj-ink-2 hover:bg-sj-lav-2 sm:h-9"
                 }
               >
                 {label} · {count}
@@ -345,20 +365,24 @@ export function StudentMatchesView({ userId }: { userId: string }) {
               const job = app.jobs
               const company = job?.recruiter_profiles
               const convId = conversationId(match)
-              const href = convId ? `/chat/${convId}` : job?.id ? `/jobs/${job.id}` : null
-              const meta = [
-                `Applied ${formatDate(app.created_at)}`,
-                viewedAt ? `Viewed ${formatDate(viewedAt)}` : null,
+              // The latest thing we have a date for: they matched, they looked, or you applied.
+              const updated = [app.created_at, viewedAt, match?.created_at]
+                .filter((at): at is string => Boolean(at))
+                .reduce((latest, at) => (new Date(at).getTime() > new Date(latest).getTime() ? at : latest))
+              const facts = [
+                job?.is_remote ? "Remote" : job?.location,
+                formatSalary({ min: job?.salary_min, max: job?.salary_max, currency: job?.salary_currency }),
               ]
                 .filter(Boolean)
                 .join(" · ")
               return {
                 id: app.id,
-                href,
+                jobHref: job?.id ? `/jobs/${job.id}` : null,
+                chatHref: convId ? `/chat/${convId}` : null,
                 title: job?.title || "Role",
                 company: company?.company_name || null,
-                logoUrl: company?.logo_url || null,
-                meta,
+                facts,
+                updated: formatDate(updated),
                 status,
               }
             })}

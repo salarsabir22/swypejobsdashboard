@@ -1,3 +1,4 @@
+import { PIPELINE_LABEL, applicationStatus, effectiveStage } from "@/lib/match/fit"
 import { coalesceRelation } from "@/lib/dashboard/relations"
 import { getBlockedPeerIds } from "@/lib/moderation/blocks"
 import type { SupabaseClient } from "@supabase/supabase-js"
@@ -7,6 +8,8 @@ export type ChatPeer = {
   full_name: string | null
   avatar_url: string | null
   profilePath?: string | null
+  /** School and degree for a candidate, company name for an employer. */
+  subline?: string | null
 }
 
 export type ChatLastMessage = {
@@ -21,14 +24,29 @@ export type ChatLastMessage = {
 export type InboxConversation = {
   id: string
   matchId: string
+  jobId: string | null
   jobTitle: string | null
+  /** Where this application stands, in the words the viewer sees elsewhere. Null while just chatting. */
+  stage: string | null
+  createdAt: string
   peer: ChatPeer
   lastMessage: ChatLastMessage | null
   unreadCount: number
   muted?: boolean
 }
 
-type MatchJoin = {
+type StageFields = { pipeline_status?: string | null; is_shortlisted?: boolean | null; is_archived?: boolean | null }
+
+/** Students see the same status as in Applications; employers see their pipeline stage. */
+export function chatStage(match: StageFields, viewerIsStudent: boolean): string | null {
+  const label = viewerIsStudent
+    ? applicationStatus({ hasMatch: true, pipeline: match.pipeline_status, archived: Boolean(match.is_archived) })
+    : PIPELINE_LABEL[effectiveStage(match)]
+  return label === "Chatting" ? null : label
+}
+
+type MatchJoin = StageFields & {
+  job_id?: string | null
   student_id?: string
   recruiter_id?: string
   jobs?: { title?: string | null } | { title?: string | null }[] | null
@@ -40,7 +58,7 @@ export async function loadInbox(
 ): Promise<InboxConversation[]> {
   const { data: convos, error } = await supabase
     .from("conversations")
-    .select("id, match_id, created_at, matches(student_id, recruiter_id, jobs(title))")
+    .select("id, match_id, created_at, matches(job_id, student_id, recruiter_id, pipeline_status, is_shortlisted, is_archived, jobs(title))")
     .order("created_at", { ascending: false })
     .limit(40)
 
@@ -59,7 +77,9 @@ export async function loadInbox(
       {
         id: row.id as string,
         matchId: row.match_id as string,
+        jobId: match.job_id ?? null,
         jobTitle: job?.title ?? null,
+        stage: chatStage(match, peerIsRecruiter),
         peerId,
         peerIsRecruiter,
         createdAt: row.created_at as string,
@@ -70,7 +90,9 @@ export async function loadInbox(
   if (!parsed.length) return []
 
   const convoIds = parsed.map((c) => c.id)
-  const [{ data: profiles }, { data: messages }, { data: unreadRows }, blocked, mutesRes] = await Promise.all([
+  const recruiterIds = [...new Set(parsed.filter((c) => c.peerIsRecruiter).map((c) => c.peerId))]
+  const candidateIds = [...new Set(parsed.filter((c) => !c.peerIsRecruiter).map((c) => c.peerId))]
+  const [{ data: profiles }, { data: messages }, { data: unreadRows }, blocked, mutesRes, companiesRes, studentsRes] = await Promise.all([
     supabase.from("profiles").select("id, full_name, avatar_url").in("id", [...peerIds]),
     // Recent messages only — enough to derive last message per thread.
     supabase
@@ -88,7 +110,27 @@ export async function loadInbox(
       .limit(400),
     getBlockedPeerIds(supabase, userId),
     supabase.from("conversation_mutes").select("conversation_id").eq("user_id", userId).limit(100),
+    recruiterIds.length
+      ? supabase.from("recruiter_profiles").select("id, company_name").in("id", recruiterIds)
+      : Promise.resolve({ data: [] }),
+    candidateIds.length
+      ? supabase.from("student_profiles").select("id, degree, university, graduation_year").in("id", candidateIds)
+      : Promise.resolve({ data: [] }),
   ])
+
+  const sublineById = new Map<string, string>()
+  for (const row of (companiesRes.data || []) as { id: string; company_name: string | null }[]) {
+    if (row.company_name) sublineById.set(row.id, row.company_name)
+  }
+  for (const row of (studentsRes.data || []) as {
+    id: string
+    degree: string | null
+    university: string | null
+    graduation_year: number | null
+  }[]) {
+    const line = [row.degree, row.university, row.graduation_year].filter(Boolean).join(" · ")
+    if (line) sublineById.set(row.id, line)
+  }
 
   const mutedIds = new Set((mutesRes.data || []).map((row) => row.conversation_id as string))
 
@@ -119,10 +161,14 @@ export async function loadInbox(
     .map((row) => ({
       id: row.id,
       matchId: row.matchId,
+      jobId: row.jobId,
       jobTitle: row.jobTitle,
+      stage: row.stage,
+      createdAt: row.createdAt,
       peer: {
         ...(profileById.get(row.peerId) ?? { id: row.peerId, full_name: null, avatar_url: null }),
-        profilePath: row.peerIsRecruiter ? `/company/${row.peerId}` : `/candidates/${row.peerId}`,
+        profilePath: row.peerIsRecruiter ? `/company/${row.peerId}` : `/candidates/${row.peerId}${row.jobId ? `?job=${row.jobId}` : ""}`,
+        subline: sublineById.get(row.peerId) ?? null,
       },
       lastMessage: lastByConvo.get(row.id) ?? null,
       unreadCount: mutedIds.has(row.id) ? 0 : unreadByConvo.get(row.id) ?? 0,

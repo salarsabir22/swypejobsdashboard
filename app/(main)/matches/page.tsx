@@ -4,7 +4,8 @@ import { RecruiterMatchesView } from "./RecruiterMatchesView"
 import { StudentMatchesView } from "./StudentMatchesView"
 import { withTimeout } from "@/lib/async"
 
-export default async function MatchesPage() {
+export default async function MatchesPage({ searchParams }: { searchParams: Promise<{ job?: string | string[] }> }) {
+  const { job } = await searchParams
   const supabase = await createClient()
   const controller = new AbortController()
   const { data: { user }, error: authError } = await withTimeout(
@@ -30,6 +31,6 @@ export default async function MatchesPage() {
   )
   if (profileError) throw new Error(`Could not load your account: ${profileError.message}`)
 
-  if (profile?.role === "recruiter") return <RecruiterMatchesView userId={user.id} />
+  if (profile?.role === "recruiter") return <RecruiterMatchesView userId={user.id} initialJobId={typeof job === "string" ? job : undefined} />
   return <StudentMatchesView userId={user.id} />
 }

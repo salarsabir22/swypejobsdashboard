@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { HelpCenter, type HelpTopic } from "@/components/help/HelpCenter"
 import { getRequestUser } from "@/lib/nav/app-shell-user"
@@ -20,12 +21,14 @@ const STUDENT: HelpTopic[] = [
   { href: "/matches", title: "Why was my application closed?", body: "What closed and passed mean", answer: "Closed means the job stopped taking applications. Passed means the employer chose other candidates for this role. You can still apply to their other jobs.", keywords: "closed passed rejected status application" },
   { href: "/internships", title: "Get internship credit", body: "Log hours and upload letters", answer: "Add your internship under Internship credit with the company, dates and hours, then upload your offer or completion letter. Your career office reviews it.", keywords: "internship credit hours letter" },
   { href: "/resume", title: "Build my CV", body: "Make a CV from your profile in minutes", answer: "The CV builder fills in from your profile. Edit any section, pick a layout, and download it as PDF or Word.", keywords: "cv resume download pdf word cover letter" },
+  { href: "/discover", title: "Report a fake job", body: "Tell us and we will look into it", answer: "Use the form below and choose A job looks fake. Add the job title and company so we can find it. Never pay anyone to apply.", keywords: "report fake scam job fraud fee money" },
   { href: "/career-office", title: "Change my school", body: "Move to another career center", answer: "Your career center comes from the university on your profile. Change your university under Profile and the new career office connects your account.", keywords: "school university campus career center change" },
   ...ACCOUNT,
 ]
 
 const EMPLOYER: HelpTopic[] = [
   { href: "/jobs/new", title: "Post your first job", body: "Free, and live in about five minutes", answer: "Choose Post a job, fill in the role, pay and location, then send it. Partner campuses review it before their students see it.", keywords: "post job create listing publish" },
+  { href: "/jobs", title: "Why is my job pending or held?", body: "How career centers review jobs", answer: "Partner campuses review a job before their students see it. If one holds or declines it, the reason is shown to you so you can fix the listing.", keywords: "pending held hold declined review approval job status why" },
   { href: "/discover", title: "Shortlist applicants", body: "Swipe, compare and move people forward", answer: "Open Applicants and pick a job. Shortlist opens a chat with the person; Pass hides them from that role.", keywords: "shortlist applicants candidates swipe pass" },
   { href: "/matches", title: "Use the pipeline", body: "Stages, notes and decisions", answer: "Pipeline shows everyone you're talking to, by stage. Move people between Shortlisted, Interview, Offer and Hired, or archive them.", keywords: "pipeline stage interview offer hired archive" },
   { href: "/partnerships", title: "Partner with a campus", body: "How career centers approve your jobs", answer: "Request a partnership with a university. Once its career office approves, your jobs go to its review queue and then to students.", keywords: "partner campus university approval" },
@@ -60,6 +63,11 @@ export default async function HelpPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      {role === "student" ? (
+        <Link href="/profile" className="-mb-4 inline-flex min-h-11 items-center text-sm text-sj-muted hover:text-sj-ink">
+          ← Me
+        </Link>
+      ) : null}
       <DashboardPageHeader title="Help and feedback" description={description} />
       <HelpCenter topics={topics} role={role} hours="Mon–Sat, 10 am – 6 pm" />
     </div>

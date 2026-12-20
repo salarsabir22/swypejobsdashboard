@@ -44,7 +44,7 @@ function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
+        "relative inline-flex h-6 w-11 shrink-0 after:absolute after:-inset-2.5 after:content-[''] items-center rounded-full border transition-colors",
         checked ? "border-primary bg-primary" : "border-border bg-muted",
         disabled && "cursor-not-allowed opacity-40 saturate-0"
       )}
@@ -150,8 +150,8 @@ export function StaffAccessPanel({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="min-w-[12rem]">Staff member</TableHead>
-            <TableHead className="min-w-[9rem]">IoBM role</TableHead>
+            <TableHead className="min-w-[12rem]">Person</TableHead>
+            <TableHead className="min-w-[9rem]">Role</TableHead>
             {STAFF_PERMISSIONS.map((permission) => (
               <TableHead key={permission.id} className="min-w-[7.5rem] text-center">
                 {permission.label}
@@ -201,7 +201,7 @@ export function StaffAccessPanel({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="h-8 rounded-full px-2.5 text-xs"
+                      className="h-11 rounded-full px-2.5 text-xs md:h-8"
                       disabled={savingId === row.userId}
                       onClick={() => void resetToRoleDefault(row)}
                     >
@@ -218,7 +218,7 @@ export function StaffAccessPanel({
                         type="button"
                         size="sm"
                         variant="ghost"
-                        className="h-8 rounded-full px-2.5 text-xs text-destructive hover:text-destructive"
+                        className="h-11 rounded-full px-2.5 text-xs text-destructive hover:text-destructive md:h-8"
                         disabled={savingId === row.userId}
                         onClick={() => setRemoving(row)}
                       >

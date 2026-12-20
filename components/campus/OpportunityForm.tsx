@@ -56,7 +56,7 @@ export function OpportunityForm({
 
   const save = async () => {
     if (!title.trim()) {
-      setMessage("Add a title before saving.")
+      setMessage("Add a programme name before saving.")
       return
     }
     setSaving(true)
@@ -93,7 +93,7 @@ export function OpportunityForm({
       setVisaUrl("")
       setDeadline("")
     }
-    const done = id ? "Changes saved." : "Listed. Students see it under International opportunities."
+    const done = id ? "Changes saved." : "Published. Students can see it now."
     setMessage(done)
     onSaved?.(done)
   }
@@ -102,7 +102,7 @@ export function OpportunityForm({
     <div className="max-w-2xl space-y-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="opp-kind">Kind</Label>
+          <Label htmlFor="opp-kind">Type</Label>
           <Select value={kind} onValueChange={setKind}>
             <SelectTrigger id="opp-kind">
               <SelectValue />
@@ -117,11 +117,11 @@ export function OpportunityForm({
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="opp-deadline">Deadline</Label>
+          <Label htmlFor="opp-deadline">Apply by</Label>
           <DatePicker id="opp-deadline" value={deadline} onChange={setDeadline} />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="opp-title">Title</Label>
+          <Label htmlFor="opp-title">Programme name</Label>
           <Input id="opp-title" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div className="space-y-1.5">
@@ -129,29 +129,29 @@ export function OpportunityForm({
           <Input id="opp-country" value={country} onChange={(e) => setCountry(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="opp-org">Organization</Label>
+          <Label htmlFor="opp-org">Partner school or organisation</Label>
           <Input id="opp-org" value={organization} onChange={(e) => setOrganization(e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="opp-summary">Summary</Label>
+          <Label htmlFor="opp-summary">What it offers</Label>
           <Textarea id="opp-summary" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="opp-elig">Eligibility</Label>
+          <Label htmlFor="opp-elig">Who can apply</Label>
           <Input id="opp-elig" value={eligibility} onChange={(e) => setEligibility(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="opp-apply">Apply URL</Label>
+          <Label htmlFor="opp-apply">Link to apply</Label>
           <Input id="opp-apply" value={applyUrl} onChange={(e) => setApplyUrl(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="opp-visa">Visa information URL</Label>
+          <Label htmlFor="opp-visa">Link to visa information</Label>
           <Input id="opp-visa" value={visaUrl} onChange={(e) => setVisaUrl(e.target.value)} />
         </div>
       </div>
-      {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
-      <Button type="button" className="rounded-full" onClick={() => void save()} loading={saving} loadingText="Saving…">
-        {id ? "Save changes" : "Publish listing"}
+      {message ? <p role="status" className="text-sm text-muted-foreground">{message}</p> : null}
+      <Button type="button" className="h-11 rounded-full sm:h-10" onClick={() => void save()} loading={saving} loadingText="Saving…">
+        {id ? "Save changes" : "Publish to students"}
       </Button>
     </div>
   )

@@ -92,19 +92,19 @@ export default async function CampusGroupDetailPage({
       snapshot={snapshot}
       showRange={false}
       title={group.name}
-      description={`${directoryUniversity(group.university)} · ${group.name}`}
+      description={`Saved group · ${directoryUniversity(group.university)}`}
     >
       <PeopleDirectoryTabs active="groups" snapshot={snapshot} />
 
       <DashboardPanel
-        title={group.name}
+        title="Who is in it"
         badge={`${group.memberCount.toLocaleString()} ${group.memberCount === 1 ? "member" : "members"}`}
         description={
           group.description ||
-          (group.summary.length ? group.summary.join(" · ") : "Directory group")
+          (group.summary.length ? group.summary.join(" · ") : "Everyone in the directory when it was saved.")
         }
         action={
-          <Button asChild size="sm" variant="outline" className="rounded-full">
+          <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
             <Link href={campusQueryHref(`/campus/people/groups?kind=${group.kind}`, snapshot)}>Back to groups</Link>
           </Button>
         }
@@ -122,7 +122,7 @@ export default async function CampusGroupDetailPage({
                 <TableRow>
                   <TableHead>{isEmployer ? "Employer" : "Name"}</TableHead>
                   <TableHead>{isEmployer ? "Industry" : "Student ID"}</TableHead>
-                  <TableHead>{isEmployer ? "Company size" : "Program"}</TableHead>
+                  <TableHead>{isEmployer ? "Company size" : "Programme"}</TableHead>
                   <TableHead>{isEmployer ? "Website" : "College / class"}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -157,13 +157,13 @@ export default async function CampusGroupDetailPage({
               </TableBody>
             </Table>
             <p className="mt-3 text-[0.8125rem] text-muted-foreground">
-              Snapshot saved{" "}
+              Saved{" "}
               {new Date(group.createdAt).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE,
                 year: "numeric",
                 month: "short",
                 day: "numeric",
               })}
-              {group.mode === "selection" ? " from a manual selection" : " from directory filters"}.
+              {group.mode === "selection" ? " from people you picked" : " from filters"}. The list does not update on its own.
             </p>
           </div>
         )}

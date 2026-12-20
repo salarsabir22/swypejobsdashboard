@@ -2,20 +2,12 @@
   height: 100%;
   min-height: 0;
   color: var(--foreground);
-  background:
-    radial-gradient(900px 420px at 100% 0%, rgba(90, 72, 255, 0.07), transparent 58%),
-    radial-gradient(700px 360px at 0% 100%, rgba(62, 224, 168, 0.05), transparent 55%),
-    var(--background);
+  background: var(--background);
   overscroll-behavior: contain;
-
 }
 
-.jm-chat-thread {
-  background-image:
-    linear-gradient(rgba(90, 72, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(90, 72, 255, 0.05) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: center top;
+.jm-bubble {
+  max-width: min(82%, 34rem);
 }
 
 .jm-bubble--media {
@@ -30,13 +22,12 @@
   border-radius: 16px 16px 4px 16px;
   background: var(--primary);
   color: var(--primary-foreground);
-  box-shadow: 0 8px 22px rgba(90, 72, 255, 0.28);
 }
 
 .jm-bubble--peer {
   border-radius: 16px 16px 16px 4px;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--card) 92%, transparent);
+  background: var(--card);
   color: var(--foreground);
 }
 

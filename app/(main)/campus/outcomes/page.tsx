@@ -5,9 +5,17 @@ import { CampusFrame } from "@/components/campus/CampusFrame"
 import { BreakdownList } from "@/components/campus/BreakdownList"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { SourceBadge } from "@/components/campus/SourceBadge"
+import { DiscoverStatStrip } from "@/components/discover"
+import { fmtSmallCell, SMALL_CELL } from "@/lib/campus/privacy"
 import { fmtNum, fmtPct, fmtSourced } from "@/lib/campus/format"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatPkDate } from "@/lib/datetime"
+
+/** Placed ÷ students, or nothing when the count behind it is too small to show. */
+function placementRate(placed: number, students: number) {
+  if (!students || (placed > 0 && placed < SMALL_CELL)) return null
+  return `${Math.round((placed / students) * 100)}%`
+}
 
 export default async function CampusOutcomesPage({
   searchParams,
@@ -15,6 +23,13 @@ export default async function CampusOutcomesPage({
   searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string }>
 }) {
   const snapshot = await campusReportData(searchParams)
+  const { outcomes } = snapshot
+  const allProgrammes = snapshot.engagement.byProgramme || []
+  const programmes = allProgrammes.filter((row) => row.students >= SMALL_CELL).slice(0, 15)
+  const registered = allProgrammes.reduce((sum, row) => sum + row.students, 0)
+  const placedRegistered = allProgrammes.reduce((sum, row) => sum + (row.placed ?? 0), 0)
+  const registeredRate = placementRate(placedRegistered, registered)
+  const topHiring = snapshot.market.topHiring || []
 
   return (
     <CampusFrame
@@ -24,6 +39,100 @@ export default async function CampusOutcomesPage({
       title="Student outcomes"
       description="First-destination status at graduation, 3, 6, and 12 months. Until a survey file is imported, graduation uses a platform proxy from hired / seeking / inactive seniors."
     >
+      <DiscoverStatStrip
+        columns={4}
+        items={[
+          {
+            label: "Students placed",
+            value: fmtNum(outcomes.placedStudents),
+            sub: registered
+              ? `${fmtSmallCell(placedRegistered)} of ${fmtNum(registered)} registered students${registeredRate ? ` (${registeredRate})` : ""}`
+              : undefined,
+          },
+          {
+            label: "Median starting salary",
+            value: outcomes.medianSalary ? fmtSourced(outcomes.medianSalary) : "—",
+            sub: outcomes.medianSalary?.n ? `From ${fmtNum(outcomes.medianSalary.n)} survey records` : "No salary records yet",
+          },
+          {
+            label: "Median days to first offer",
+            value: fmtSourced(outcomes.timeToFirstOfferDays),
+            sub: "From joining SwypeJobs",
+          },
+          {
+            label: "Intern → full-time",
+            value: fmtSourced(outcomes.internshipConversion, "pct"),
+            sub: `${fmtSourced(outcomes.internshipParticipation, "pct")} of students applied to an internship`,
+          },
+        ]}
+      />
+
+      <section className="overflow-hidden rounded-2xl border border-sj-line bg-white" aria-labelledby="outcomes-by-programme">
+        <h2 id="outcomes-by-programme" className="border-b border-sj-line px-5 py-4 font-heading text-lg font-semibold">
+          Outcomes by programme
+        </h2>
+        {programmes.length ? (
+          <Table className="max-md:min-w-0 max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Programme</TableHead>
+                <TableHead className="text-right">Students</TableHead>
+                <TableHead className="text-right">Placed</TableHead>
+                <TableHead className="text-right">Rate</TableHead>
+                <TableHead className="text-right">Median salary</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {programmes.map((row) => {
+                const placed = row.placed ?? 0
+                const salary = outcomes.salariesByMajor.find((s) => s.group === row.programme)
+                return (
+                  <TableRow key={row.programme}>
+                    <TableCell className="font-medium text-sj-ink">{row.programme}</TableCell>
+                    <TableCell className="text-right tabular-nums text-sj-ink-2">{fmtNum(row.students)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-sj-ink-2">{fmtSmallCell(placed)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-sj-ink-2">{placementRate(placed, row.students) ?? "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums text-sj-ink-2">
+                      {salary && salary.n >= SMALL_CELL ? fmtNum(salary.median) : "—"}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        ) : (
+          <p className="px-5 py-6 text-sm text-sj-ink-2">No programme has {SMALL_CELL} or more students yet.</p>
+        )}
+        <p className="border-t border-sj-line px-5 py-3.5 text-[0.8125rem] text-sj-muted">
+          Placed = hired through SwypeJobs, or a survey record of a job or further study. Each student counts once, all time.
+          Programmes with fewer than {SMALL_CELL} students are left out. Rates and salaries based on fewer than {SMALL_CELL} people show as —.
+        </p>
+      </section>
+
+      {topHiring.length ? (
+        <section className="overflow-hidden rounded-2xl border border-sj-line bg-white" aria-labelledby="top-hiring">
+          <h2 id="top-hiring" className="border-b border-sj-line px-5 py-4 font-heading text-lg font-semibold">
+            Top hiring employers
+          </h2>
+          <Table className="max-md:min-w-0">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Employer</TableHead>
+                <TableHead className="text-right">Hires on SwypeJobs</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {topHiring.map((row, index) => (
+                <TableRow key={`${row.name}-${index}`}>
+                  <TableCell className="font-medium text-sj-ink">{row.name}</TableCell>
+                  <TableCell className="text-right tabular-nums text-sj-ink-2">{fmtNum(row.hires)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </section>
+      ) : null}
+
       <div className="grid gap-4 md:grid-cols-2">
         {snapshot.outcomes.slices.map((slice) => (
           <DashboardPanel
@@ -54,18 +163,6 @@ export default async function CampusOutcomesPage({
             </dl>
           </DashboardPanel>
         ))}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <DashboardPanel title="Internship participation" badge={fmtSourced(snapshot.outcomes.internshipParticipation, "pct")}>
-          <SourceBadge source={snapshot.outcomes.internshipParticipation.source} />
-        </DashboardPanel>
-        <DashboardPanel title="Intern → full-time" badge={fmtSourced(snapshot.outcomes.internshipConversion, "pct")}>
-          <SourceBadge source={snapshot.outcomes.internshipConversion.source} />
-        </DashboardPanel>
-        <DashboardPanel title="Median days to first offer" badge={fmtSourced(snapshot.outcomes.timeToFirstOfferDays)}>
-          <SourceBadge source={snapshot.outcomes.timeToFirstOfferDays.source} />
-        </DashboardPanel>
       </div>
 
       <div id="placements">

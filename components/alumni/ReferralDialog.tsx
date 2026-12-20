@@ -10,10 +10,10 @@ import { useToast } from "@/lib/hooks/use-toast"
 import { validateReferral, type ReferralErrors } from "@/lib/campus/referrals"
 
 /** "Refer from your company" for alumni (QA FEAT-8): sends a lead to the career office. */
-export function ReferralDialog({ children }: { children: ReactNode }) {
+export function ReferralDialog({ children, defaultCompany = "" }: { children: ReactNode; defaultCompany?: string }) {
   const { toast } = useToast()
   const [open, setOpen] = useState(false)
-  const [company, setCompany] = useState("")
+  const [company, setCompany] = useState(defaultCompany)
   const [role, setRole] = useState("")
   const [link, setLink] = useState("")
   const [note, setNote] = useState("")
@@ -42,7 +42,7 @@ export function ReferralDialog({ children }: { children: ReactNode }) {
       return
     }
     setOpen(false)
-    setCompany("")
+    setCompany(defaultCompany)
     setRole("")
     setLink("")
     setNote("")
@@ -66,7 +66,7 @@ export function ReferralDialog({ children }: { children: ReactNode }) {
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Refer from your company</DialogTitle>
+          <DialogTitle>Refer a job</DialogTitle>
           <DialogDescription>
             Share an opening and your career office will contact the employer to bring it to students.
           </DialogDescription>

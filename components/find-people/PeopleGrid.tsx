@@ -81,7 +81,7 @@ function PersonCard({ person, jobs: allJobs }: { person: FindPerson; jobs: Invit
   }
 
   return (
-    <li className="flex flex-col rounded-2xl border border-sj-line bg-white p-4 transition-colors hover:border-sj-lav-line">
+    <li className="flex flex-col rounded-2xl border border-sj-line bg-white p-5 transition-colors hover:border-sj-lav-line">
       <Link href={`/candidates/${person.id}`} className="group flex items-center gap-3">
         {person.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -93,17 +93,18 @@ function PersonCard({ person, jobs: allJobs }: { person: FindPerson; jobs: Invit
         )}
         <span className="min-w-0">
           <span className="block truncate font-semibold text-sj-ink group-hover:text-sj-violet-deep">{person.name}</span>
-          <span className="block truncate text-xs text-sj-muted">{person.line}</span>
+          <span className="line-clamp-2 text-[0.8125rem] leading-snug text-sj-muted">{person.line}</span>
         </span>
       </Link>
 
       {person.skills.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {person.skills.slice(0, 4).map((skill) => (
-            <span key={skill} className="rounded-full border border-sj-line px-2.5 py-0.5 text-xs font-medium text-sj-ink-2">
+            <span key={skill} className="rounded-full bg-sj-stone px-2.5 py-1 text-xs font-medium text-sj-ink-2">
               {skill}
             </span>
           ))}
+          {person.skills.length > 4 ? <span className="px-1 py-1 text-xs text-sj-muted">+{person.skills.length - 4}</span> : null}
         </div>
       ) : null}
 
@@ -112,7 +113,7 @@ function PersonCard({ person, jobs: allJobs }: { person: FindPerson; jobs: Invit
       <div className="mt-4 flex gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" className="flex-1" disabled={busy || jobs.length === 0}>
+            <Button className="h-11 flex-1 sm:h-9" disabled={busy || jobs.length === 0}>
               {/* Show the invite on the card, not only inside the menu. */}
               {invitedHere && invitedHere >= jobs.length ? (
                 <>
@@ -148,11 +149,11 @@ function PersonCard({ person, jobs: allJobs }: { person: FindPerson; jobs: Invit
           </DropdownMenuContent>
         </DropdownMenu>
         <Button
-          size="sm"
           variant="outline"
           onClick={() => void toggleSave()}
           aria-pressed={saved}
-          className={saved ? "border-sj-lav-line bg-sj-lav text-sj-violet-deep" : undefined}
+          aria-label={saved ? `Saved: ${person.name}` : `Save ${person.name}`}
+          className={saved ? "h-11 border-sj-lav-line bg-sj-lav text-sj-violet-deep sm:h-9" : "h-11 sm:h-9"}
         >
           {saved ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
           {saved ? "Saved" : "Save"}
@@ -164,7 +165,7 @@ function PersonCard({ person, jobs: allJobs }: { person: FindPerson; jobs: Invit
 
 export function PeopleGrid({ people, jobs }: { people: FindPerson[]; jobs: InviteJob[] }) {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {people.map((person) => (
         <PersonCard key={person.id} person={person} jobs={jobs} />
       ))}

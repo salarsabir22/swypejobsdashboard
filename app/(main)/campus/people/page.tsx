@@ -9,6 +9,7 @@ import {
   parseCampusDirectoryFilters,
   summarizeDirectoryFilters,
 } from "@/lib/campus/directory"
+import { loadDirectoryProgress } from "@/lib/campus/directory-progress"
 import { PeopleDirectoryTabs } from "@/components/campus/PeopleDirectoryTabs"
 import { StudentDirectory } from "@/components/campus/StudentDirectory"
 import { StudentDirectoryFilters } from "@/components/campus/StudentDirectoryFilters"
@@ -85,6 +86,8 @@ export default async function CampusPeoplePage({
     filters,
   })
 
+  const progress = await loadDirectoryProgress(directory.students.map((row) => row.id))
+
   const totalPages = Math.max(1, Math.ceil(directory.total / CAMPUS_DIRECTORY_PAGE_SIZE))
   const hasActiveFilters = FILTER_PARAM_KEYS.some((key) => {
     const value = params[key]
@@ -117,21 +120,21 @@ export default async function CampusPeoplePage({
       snapshot={snapshot}
       showRange={false}
       title="People"
-      description={`${directory.university}. Browse students and alumni, open profiles, message, suspend or mark graduates.`}
+      description="Find students and alumni, see who needs a hand, and save lists as groups."
     >
       <PeopleDirectoryTabs active={kind} snapshot={snapshot} counts={{ [kind]: directory.total }} />
 
       <DashboardPanel
-        title={kind === "alumni" ? "Alumni directory" : "Student directory"}
+        title={kind === "alumni" ? "Alumni" : "Students"}
         badge={`${directory.total.toLocaleString()} total`}
         description={
           kind === "alumni"
-            ? "Graduates linked to this campus. Filter or select rows, then Create group to save a cohort."
-            : "Search and filter students, select rows if needed, then Create group (e.g. BBA, inactive 30+ days)."
+            ? "Graduates of your campus. Filter or tick people, then save them as a group."
+            : "Filter or tick students, then send a nudge or save them as a group."
         }
         action={
-          <Button asChild size="sm" variant="outline" className="rounded-full">
-            <Link href={campusQueryHref("/campus/people/groups", snapshot)}>View groups</Link>
+          <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+            <Link href={campusQueryHref("/campus/people/groups", snapshot)}>Saved groups</Link>
           </Button>
         }
       >
@@ -146,7 +149,7 @@ export default async function CampusPeoplePage({
             description={
               hasActiveFilters
                 ? "Nothing matched these filters. Clear them or try a different search."
-                : "SSO and campus profiles show here once people are attached to this university."
+                : "People show here once they sign in with their campus account."
             }
           />
         ) : (
@@ -157,6 +160,7 @@ export default async function CampusPeoplePage({
               canMutate={canMutate}
               totalMatching={directory.total}
               filters={filters}
+              progress={progress}
             />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
               <p>
@@ -165,12 +169,12 @@ export default async function CampusPeoplePage({
               </p>
               <div className="flex gap-2">
                 {page > 1 ? (
-                  <Button asChild size="sm" variant="outline" className="rounded-full">
+                  <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
                     <Link href={hrefFor({ page: page - 1 })}>Previous</Link>
                   </Button>
                 ) : null}
                 {page < totalPages ? (
-                  <Button asChild size="sm" variant="outline" className="rounded-full">
+                  <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
                     <Link href={hrefFor({ page: page + 1 })}>Next</Link>
                   </Button>
                 ) : null}

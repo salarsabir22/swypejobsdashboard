@@ -317,18 +317,18 @@ export function StudentDirectoryFilters({ kind }: { kind: "students" | "alumni" 
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search name or student ID…"
-            className="h-9 rounded-full pl-9"
+            className="h-11 rounded-full pl-9 sm:h-9"
             aria-label="Search by student name or student ID"
           />
         </div>
-        <Button type="submit" size="sm" className="rounded-full" loading={pending} loadingText="Updating…">
+        <Button type="submit" size="sm" className="h-11 rounded-full sm:h-9" loading={pending} loadingText="Updating…">
           Search
         </Button>
         <CampusFilterPendingBadge pending={pending} />
 
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button type="button" size="sm" variant="outline" className="rounded-full">
+            <Button type="button" size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
               <Filter className="size-3.5" strokeWidth={1.75} />
               Filters
               {activeFilterCount ? (
@@ -380,7 +380,7 @@ export function StudentDirectoryFilters({ kind }: { kind: "students" | "alumni" 
             })
           }
         >
-          Below 60%
+          Profile under 60%
         </Button>
         <Button
           type="button"
@@ -395,7 +395,7 @@ export function StudentDirectoryFilters({ kind }: { kind: "students" | "alumni" 
             })
           }
         >
-          60%+
+          Profile 60% or more
         </Button>
         {(["15", "30", "45"] as const).map((days) => (
           <Button
@@ -411,7 +411,7 @@ export function StudentDirectoryFilters({ kind }: { kind: "students" | "alumni" 
               })
             }
           >
-            Inactive {days}d
+            Inactive {days} days
           </Button>
         ))}
         <Button

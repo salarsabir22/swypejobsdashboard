@@ -16,6 +16,8 @@ const badgeVariants = cva(
         outline: "border-sj-line bg-sj-stone text-sj-ink-2",
         success:
           "border-transparent bg-sj-green-bg text-sj-green",
+        warning:
+          "border-transparent bg-sj-amber-bg text-sj-amber",
         skill:
           "border-transparent bg-sj-stone text-sj-ink hover:bg-sj-line",
       },

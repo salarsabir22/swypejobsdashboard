@@ -43,10 +43,10 @@ export default async function InternshipsPage() {
     return <InternshipsError message={error instanceof Error ? error.message : "Could not load internships."} />
   }
 
-  const { university, openInternships, records, recordsError } = pageData
+  const { university, isAlumni, openInternships, records, recordsError } = pageData
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-6">
       <DashboardPageHeader
         title="Career center"
         description={
@@ -55,59 +55,61 @@ export default async function InternshipsPage() {
             : "Apply through Discover. After you accept an offer, log the experience so your career office can verify it."
         }
         action={
-          <Button asChild>
+          <Button asChild variant="outline" className="rounded-full">
             <Link href="/discover">Find internships</Link>
           </Button>
         }
       />
-      <CareerCenterTabs />
+      <CareerCenterTabs alumni={isAlumni} />
 
-      <section className="space-y-3">
-        <h2 className="font-heading text-lg font-semibold">Open internships</h2>
-        {!openInternships.length ? (
-          <DashboardEmptyState
-            icon={GraduationCap}
-            title="No live internships"
-            description="When employers post internship roles, they appear here and in Discover."
-            primaryAction={{ href: "/discover", label: "Open Discover" }}
-          />
-        ) : (
-          <ul className="space-y-2">
-            {openInternships.map((job) => {
-              const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
-              return (
-                <li key={job.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card px-4 py-3">
-                  <div>
-                    <p className="font-medium">{job.title}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {[company?.company_name, job.is_remote ? "Remote" : job.location].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href={`/jobs/${job.id}`}>View</Link>
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <section className="min-w-0 space-y-4" aria-labelledby="internship-records">
+          <h2 id="internship-records" className="font-heading text-base font-semibold">
+            Your records
+          </h2>
+          {recordsError ? (
+            <DashboardEmptyState
+              icon={GraduationCap}
+              title="Records aren’t available yet"
+              description={`You can still apply to internships. Record details could not load: ${recordsError}`}
+            />
+          ) : records?.length ? (
+            <InternshipRecordList records={records} />
+          ) : (
+            <p className="rounded-2xl border border-dashed border-sj-line p-5 text-sm text-sj-muted">
+              Nothing logged yet. Add your first role below once you start it.
+            </p>
+          )}
+          {!recordsError ? <InternshipRecordForm /> : null}
+        </section>
 
-      <section className="space-y-3">
-        <h2 className="font-heading text-lg font-semibold">Your experience records</h2>
-        {recordsError ? (
-          <DashboardEmptyState
-            icon={GraduationCap}
-            title="Records aren’t available yet"
-            description={`You can still apply to internships. Record details could not load: ${recordsError}`}
-          />
-        ) : records?.length ? (
-          <InternshipRecordList records={records} />
-        ) : (
-          <p className="text-sm text-muted-foreground">No experience logged yet. Add one below after you start a role.</p>
-        )}
-        {!recordsError ? <InternshipRecordForm /> : null}
-      </section>
+        <aside className="min-w-0 overflow-hidden rounded-2xl border border-sj-line bg-white" aria-labelledby="open-internships">
+          <h2 id="open-internships" className="border-b border-sj-line px-5 py-4 font-heading text-base font-semibold">
+            Open internships
+          </h2>
+          {!openInternships.length ? (
+            <p className="px-5 py-4 text-sm text-sj-muted">
+              None right now. When employers post internships, they appear here and in Discover.
+            </p>
+          ) : (
+            <ul className="divide-y divide-sj-line">
+              {openInternships.map((job) => {
+                const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
+                return (
+                  <li key={job.id}>
+                    <Link href={`/jobs/${job.id}`} className="block px-5 py-3.5 hover:bg-sj-lav-2">
+                      <span className="block text-sm font-semibold text-sj-ink">{job.title}</span>
+                      <span className="block text-[0.8125rem] text-sj-muted">
+                        {[company?.company_name, job.is_remote ? "Remote" : job.location].filter(Boolean).join(" · ")}
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </aside>
+      </div>
     </div>
   )
 }
@@ -117,7 +119,7 @@ async function loadInternshipData(
   user: NonNullable<Awaited<ReturnType<typeof getRequestUser>>["user"]>,
   signal: AbortSignal
 ) {
-  const { university } = await readStudentCampusMembership(supabase, user, signal)
+  const { university, isAlumni } = await readStudentCampusMembership(supabase, user, signal)
   const internshipFields =
     "*, recruiter_profiles(company_name, is_approved)"
   let reviewsQuery = university
@@ -190,6 +192,7 @@ async function loadInternshipData(
 
   return {
     university,
+    isAlumni,
     openInternships,
     records: recordsRes.data,
     recordsError: recordsRes.error?.message ?? null,

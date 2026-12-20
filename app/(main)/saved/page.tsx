@@ -3,52 +3,52 @@ import { Bookmark } from "lucide-react"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { formatDate } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
+import { deadlineLabel, deadlinePassed, deadlineSoon, formatDeadline } from "@/lib/jobs/deadline"
+import { formatSalary } from "@/lib/jobs/salary"
+import { humanLabel } from "@/lib/status-label"
+import { FilterPills } from "@/components/dashboard/FilterPills"
 import { SavedJobActions } from "@/components/saved/SavedJobActions"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { StatusBadge } from "@/components/ui/status-badge"
+
+type SavedCompany = { company_name?: string | null; logo_url?: string | null }
+
+type SavedJob = {
+  id: string
+  title: string
+  is_active: boolean | null
+  job_type: string | null
+  location: string | null
+  is_remote: boolean | null
+  salary_min?: number | null
+  salary_max?: number | null
+  salary_currency?: string | null
+  compensation_note?: string | null
+  application_deadline?: string | null
+  recruiter_profiles: SavedCompany | SavedCompany[] | null
+}
 
 type SavedRow = {
   id: string
   created_at: string
   job_id: string
-  jobs:
-    | {
-        id: string
-        title: string
-        is_active: boolean | null
-        job_type: string | null
-        location: string | null
-        is_remote: boolean | null
-        recruiter_profiles:
-          | { company_name?: string | null; logo_url?: string | null }
-          | Array<{ company_name?: string | null; logo_url?: string | null }>
-          | null
-      }
-    | Array<{
-        id: string
-        title: string
-        is_active: boolean | null
-        job_type: string | null
-        location: string | null
-        is_remote: boolean | null
-        recruiter_profiles:
-          | { company_name?: string | null; logo_url?: string | null }
-          | Array<{ company_name?: string | null; logo_url?: string | null }>
-          | null
-      }>
-    | null
+  jobs: SavedJob | SavedJob[] | null
 }
+
+type SavedFilter = "all" | "soon" | "closed"
+
+/** "Closing soon" here matches the "Closes in N days" wording on job cards. */
+const SOON_DAYS = 7
 
 function one<T>(value: T | T[] | null | undefined): T | null {
   if (!value) return null
   return Array.isArray(value) ? value[0] || null : value
 }
 
-export default async function SavedJobsPage() {
+export default async function SavedJobsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const { show } = await searchParams
   const supabase = await createClient()
   const {
     data: { user },
@@ -100,20 +100,31 @@ export default async function SavedJobsPage() {
     }
   }
 
-  const rows = saved
+  const rows = saved.map((row) => {
+    const job = one(row.jobs)
+    const closed = !job || job.is_active === false || deadlinePassed(job.application_deadline)
+    return { row, job, closed, soon: !closed && deadlineSoon(job?.application_deadline, SOON_DAYS) }
+  })
+  const counts = {
+    all: rows.length,
+    soon: rows.filter((r) => r.soon).length,
+    closed: rows.filter((r) => r.closed).length,
+  }
+  const filter: SavedFilter = show === "soon" || show === "closed" ? show : "all"
+  const visible = filter === "all" ? rows : rows.filter((r) => r[filter])
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-6">
       <DashboardPageHeader
         title="Saved jobs"
         description={
           rows.length
-            ? `Jobs you saved for later. Apply before they close · ${rows.length} saved.`
+            ? "Jobs you saved for later. Apply before they close."
             : "Bookmark roles while browsing Discover, then come back here to apply."
         }
         action={
-          <Button asChild className="rounded-full">
-            <Link href="/discover">Discover jobs</Link>
+          <Button asChild variant="outline" className="rounded-full">
+            <Link href="/discover">Back to Discover</Link>
           </Button>
         }
       />
@@ -133,74 +144,97 @@ export default async function SavedJobsPage() {
           primaryAction={{ href: "/discover", label: "Open Discover" }}
         />
       ) : (
-        <ul className="space-y-3">
-          {rows.map((row) => {
-            const job = one(row.jobs)
-            if (!job) {
-              return (
-                <li key={row.id}>
-                  <Card>
-                    <CardContent className="space-y-3 p-4 sm:p-5">
-                      <h2 className="font-heading text-base font-semibold tracking-tight">This job is no longer available</h2>
-                      <p className="text-[12px] text-muted-foreground">Saved {formatDate(row.created_at)}</p>
-                      <SavedJobActions
-                        swipeId={row.id}
-                        jobId={row.job_id}
-                        jobTitle="This job"
-                        userId={user.id}
-                        isActive={false}
-                        unavailable
-                      />
-                    </CardContent>
-                  </Card>
-                </li>
-              )
-            }
-            const company = one(job.recruiter_profiles)
-            const place = job.is_remote ? "Remote" : job.location
-            return (
-              <li key={row.id}>
-                <Card>
-                  <CardContent className="space-y-3 p-4 sm:p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap gap-2">
-                          {job.job_type ? <StatusBadge value={job.job_type} /> : null}
-                          {!job.is_active ? <StatusBadge value="closed" /> : null}
+        <>
+          <FilterPills
+            label="Filter saved jobs"
+            current={filter}
+            items={[
+              { id: "all", label: "All", count: counts.all, href: "/saved" },
+              { id: "soon", label: "Closing soon", count: counts.soon, href: "/saved?show=soon" },
+              { id: "closed", label: "Closed", count: counts.closed, href: "/saved?show=closed" },
+            ]}
+          />
+          {!visible.length ? (
+            <p className="rounded-2xl border border-dashed border-sj-line p-5 text-sm text-sj-muted">
+              {filter === "soon"
+                ? `None of your saved jobs close in the next ${SOON_DAYS} days.`
+                : "None of your saved jobs have closed."}
+            </p>
+          ) : (
+            <section aria-label="Saved jobs" className="overflow-hidden rounded-2xl border border-sj-line bg-white">
+              <div aria-hidden className={cn(COLUMNS, "hidden border-b border-sj-line px-5 py-3 text-[0.8125rem] font-semibold text-sj-muted")}>
+                <span>Job</span>
+                <span>Pay</span>
+                <span>Closes</span>
+                <span />
+              </div>
+              <ul className="divide-y divide-sj-line">
+                {visible.map(({ row, job, closed, soon }) => {
+                  if (!job) {
+                    return (
+                      <li key={row.id} className={cn(COLUMNS, "grid gap-3 px-5 py-4")}>
+                        <div className="min-w-0 md:col-span-2">
+                          <p className="font-semibold text-sj-ink-2">This job is no longer available</p>
+                          <p className="text-[0.8125rem] text-sj-muted">Saved {formatDate(row.created_at)}</p>
                         </div>
-                        <h2 className="font-heading text-base font-semibold tracking-tight">
-                          <Link href={`/jobs/${job.id}`} className="hover:underline">
+                        <ClosesCell closed soon={false} deadline={null} />
+                        <SavedJobActions swipeId={row.id} jobId={row.job_id} jobTitle="This job" userId={user.id} isActive={false} unavailable />
+                      </li>
+                    )
+                  }
+                  const company = one(job.recruiter_profiles)
+                  const place = job.is_remote ? "Remote" : job.location
+                  const pay = formatSalary({
+                    min: job.salary_min,
+                    max: job.salary_max,
+                    currency: job.salary_currency,
+                    note: job.compensation_note,
+                  })
+                  return (
+                    <li key={row.id} className={cn(COLUMNS, "grid gap-3 px-5 py-4")}>
+                      <div className="min-w-0">
+                        <h2 className="text-[0.9375rem] font-semibold">
+                          <Link
+                            href={`/jobs/${job.id}`}
+                            className={cn("hover:underline", closed ? "text-sj-muted" : "text-sj-ink")}
+                          >
                             {job.title}
                           </Link>
                         </h2>
-                        <p className="text-sm text-muted-foreground">
-                          {[company?.company_name, place].filter(Boolean).join(" · ") || "Employer"}
+                        <p className="text-[0.8125rem] text-sj-muted">
+                          {[company?.company_name, place, job.job_type ? humanLabel(job.job_type) : null].filter(Boolean).join(" · ") ||
+                            "Employer"}
                         </p>
-                        <p className="text-[12px] text-muted-foreground">Saved {formatDate(row.created_at)}</p>
                       </div>
-                      {company?.logo_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={company.logo_url}
-                          alt=""
-                          className="h-11 w-11 rounded-xl border border-border object-cover"
-                        />
-                      ) : null}
-                    </div>
-                    <SavedJobActions
-                      swipeId={row.id}
-                      jobId={job.id}
-                      jobTitle={job.title}
-                      userId={user.id}
-                      isActive={job.is_active !== false}
-                    />
-                  </CardContent>
-                </Card>
-              </li>
-            )
-          })}
-        </ul>
+                      <p className="text-sm text-sj-ink-2">
+                        <span className="sr-only">Pay: </span>
+                        {pay || "Not listed"}
+                      </p>
+                      <ClosesCell closed={closed} soon={soon} deadline={job.application_deadline} />
+                      <SavedJobActions swipeId={row.id} jobId={job.id} jobTitle={job.title} userId={user.id} isActive={!closed} />
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+        </>
       )}
     </div>
+  )
+}
+
+/** Phones stack each job; from md the four columns line up under the header row. */
+const COLUMNS = "md:grid md:grid-cols-[minmax(0,1fr)_10rem_9rem_12rem] md:items-center md:gap-4"
+
+function ClosesCell({ closed, soon, deadline }: { closed: boolean; soon: boolean; deadline?: string | null }) {
+  if (closed) return <p className="text-sm text-sj-muted">Closed</p>
+  if (soon) return <p className="text-sm font-semibold text-sj-amber">{deadlineLabel(deadline)}</p>
+  const date = formatDeadline(deadline)
+  return (
+    <p className="text-sm text-sj-ink-2">
+      {date ? <span className="md:sr-only">Closes </span> : null}
+      {date || "No deadline"}
+    </p>
   )
 }

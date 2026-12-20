@@ -30,7 +30,7 @@ export default async function StudentCalendarPage({ searchParams }: { searchPara
         title="Career center"
         description="Workshops and career fairs from your career office, your advising sessions, and employer interviews — all in one view."
       />
-      <CareerCenterTabs />
+      <CareerCenterTabs alumni={membership.isAlumni} />
       <UnifiedCalendar items={items} monthKey={monthKey} basePath="/calendar" />
     </div>
   )

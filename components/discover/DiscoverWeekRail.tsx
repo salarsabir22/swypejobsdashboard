@@ -82,6 +82,9 @@ export function DiscoverWeekRail({ userId, refreshKey }: { userId: string; refre
               ))}
             </dl>
           )}
+          <Link href="/matches" className="inline-flex min-h-11 items-center text-sm font-semibold text-sj-ink underline-offset-2 hover:underline">
+            See all applications →
+          </Link>
         </CardContent>
       </Card>
       <Card>

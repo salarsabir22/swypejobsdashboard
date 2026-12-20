@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/lib/hooks/use-toast"
-import { Send, Loader2, Zap } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { formatTime, getInitials, cn } from "@/lib/utils"
 import type { ChannelMessage } from "@/types"
 import { ChannelChatSkeleton } from "@/components/skeletons"
@@ -173,7 +173,7 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
         <div className="space-y-3 py-4">
           {messages.length === 0 && (
             <div className="py-12 text-center">
-              <p className="font-body text-sm text-muted-foreground">No messages yet.</p>
+              <p className="font-body text-sm text-muted-foreground">No messages yet. Ask the first question.</p>
             </div>
           )}
 
@@ -197,7 +197,7 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
                 )}
                 <div className={cn("flex max-w-[min(75%,420px)] flex-col gap-0.5", isOwn ? "items-end" : "items-start")}>
                   {!isOwn && showSender && (
-                    <span className="font-data px-1 text-[10px] tracking-wider text-muted-foreground">
+                    <span className="px-1 text-xs font-semibold text-sj-ink">
                       {sender?.full_name}
                     </span>
                   )}
@@ -231,7 +231,7 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
                       {msg.content}
                     </div>
                   )}
-                  <span className="font-data flex items-center gap-2 px-1 text-[10px] text-muted-foreground">
+                  <span className="flex items-center gap-2 px-1 text-xs text-sj-muted">
                     {formatTime(msg.created_at)}
                     {isOwn && editing?.id !== msg.id && !msg.id.startsWith("optimistic-") ? (
                       <>
@@ -264,18 +264,17 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
         <Input
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
-          placeholder="Write a message"
+          placeholder="Ask a question or share a tip"
+          aria-label="Write a message"
           disabled={sending}
-          className="h-10 flex-1 rounded-full px-4"
+          className="h-11 min-w-0 flex-1 rounded-full px-4"
         />
         <Button
           type="submit"
-          size="icon"
-          className="h-11 w-11 shrink-0 rounded-full"
+          className="h-11 px-5"
           disabled={sending || !newMessage.trim()}
-          aria-label="Send"
         >
-          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          {sending ? <Loader2 className="animate-spin" aria-label="Posting" /> : "Post"}
         </Button>
       </form>
 
@@ -283,7 +282,7 @@ export function ChannelChat({ channelId, currentUserId }: ChannelChatProps) {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Delete this message?</DialogTitle>
-            <DialogDescription>It is removed for everyone in the channel. This can’t be undone.</DialogDescription>
+            <DialogDescription>It is removed for everyone in the room. This can’t be undone.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={() => setDeletingId(null)}>

@@ -9,5 +9,7 @@ export default async function ChatIndexPage() {
 
   if (!user) redirect("/login")
 
-  return <ChatInboxClient currentUserId={user.id} />
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+
+  return <ChatInboxClient currentUserId={user.id} viewerRole={profile?.role ?? null} />
 }

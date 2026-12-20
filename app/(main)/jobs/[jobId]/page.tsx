@@ -55,12 +55,18 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
       ? await createAdminClient().from("campus_staff").select("user_id").eq("user_id", user.id).maybeSingle()
       : { data: null }
   const canApply = profile?.role === "student" && !staffRow
-  const requirements = canApply ? await readStudentRequirements(createAdminClient(), user.id).catch(() => null) : null
+  const [requirements, skillsRes] = canApply
+    ? await Promise.all([
+        readStudentRequirements(createAdminClient(), user.id).catch(() => null),
+        supabase.from("student_profiles").select("skills").eq("id", user.id).maybeSingle(),
+      ])
+    : [null, null]
   return (
     <StudentJobDetailView
       job={row}
       userId={user.id}
       canApply={canApply}
+      studentSkills={(skillsRes?.data?.skills as string[] | null | undefined) || undefined}
       profileIncomplete={Boolean(requirements?.applyMissing.length)}
     />
   )

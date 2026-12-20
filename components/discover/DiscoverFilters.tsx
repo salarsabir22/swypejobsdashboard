@@ -498,11 +498,14 @@ export function DiscoverFilters({
   onClear,
   title = "Refine",
   searchHints,
+  compactDesktop = false,
 }: {
   fields: DiscoverFilterField[]
   onClear: () => void
   title?: string
   searchHints?: string[]
+  /** Desktop: one row (search, active filters, a Filters button) instead of the always-open card. */
+  compactDesktop?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [showAll, setShowAll] = useState(false)
@@ -523,6 +526,33 @@ export function DiscoverFilters({
 
   return (
     <div className="space-y-2">
+      {compactDesktop ? (
+        <div className="hidden space-y-3 lg:block">
+          <div className="flex flex-wrap items-center gap-2">
+            {searchField ? (
+              <div className="w-72">
+                <DiscoverSearchBar field={searchField} hints={hints} />
+              </div>
+            ) : null}
+            <ActiveChips fields={fields} onClear={onClear} showClear />
+            <Button
+              type="button"
+              variant="outline"
+              className="ml-auto h-10"
+              aria-expanded={showAll}
+              aria-controls="discover-filter-panel"
+              onClick={() => setShowAll((openAll) => !openAll)}
+            >
+              <SlidersHorizontal aria-hidden />
+              Filters
+              {count > 0 ? <span className="tabular-nums">· {count}</span> : null}
+            </Button>
+          </div>
+          <div id="discover-filter-panel" hidden={!showAll} className="rounded-2xl border border-sj-line bg-white p-4">
+            <FilterGrid fields={gridFields} idPrefix="discover-desktop" />
+          </div>
+        </div>
+      ) : (
       <div className="hidden overflow-hidden rounded-2xl border border-border bg-card lg:block">
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
@@ -566,6 +596,7 @@ export function DiscoverFilters({
           {showAll ? null : <ActiveChips fields={fields} onClear={onClear} />}
         </div>
       </div>
+      )}
 
       <div className="space-y-2 lg:hidden">
         {searchField ? <DiscoverSearchBar field={searchField} hints={hints} /> : null}

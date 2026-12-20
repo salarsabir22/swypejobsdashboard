@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, ClipboardCheck, ShieldAlert } from "lucide-react"
+import { Check, CheckCircle2, ClipboardCheck, ShieldAlert, TriangleAlert } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -19,7 +19,8 @@ import {
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { APPROVALS_CHANGED_EVENT } from "@/lib/hooks/use-pending-approvals"
 import { useToast } from "@/lib/hooks/use-toast"
-import { formatPkDate } from "@/lib/datetime"
+import { formatPkDate, formatPkRelative } from "@/lib/datetime"
+import { deadlineLabel, deadlinePassed, deadlineSoon } from "@/lib/jobs/deadline"
 import { humanLabel } from "@/lib/status-label"
 import { cn } from "@/lib/utils"
 
@@ -59,6 +60,34 @@ async function decide(jobIds: string[], status: ApprovalStatus, reason?: string)
   })
   const body = (await res.json().catch(() => ({}))) as { error?: string }
   if (!res.ok) throw new Error(body.error || "Could not save the decision.")
+}
+
+const MIN_DESCRIPTION_WORDS = 100
+
+/** Plain facts about the listing that a reviewer would otherwise look up. They never block a decision. */
+function jobChecks(item: ApprovalItem): { ok: boolean; text: string }[] {
+  const words = item.description?.trim() ? item.description.trim().split(/\s+/).length : 0
+  const checks = [
+    item.companyVerified
+      ? { ok: true, text: "Company is verified" }
+      : { ok: false, text: "Company is not verified" },
+    item.pay ? { ok: true, text: "Pay is listed" } : { ok: false, text: "No pay listed" },
+    words >= MIN_DESCRIPTION_WORDS
+      ? { ok: true, text: `Description has ${words} words` }
+      : { ok: false, text: words ? `Short description: ${words} word${words === 1 ? "" : "s"}` : "No description" },
+  ]
+  if (deadlinePassed(item.deadline)) checks.push({ ok: false, text: "The deadline has passed" })
+  else if (deadlineSoon(item.deadline, 7)) checks.push({ ok: false, text: `${deadlineLabel(item.deadline)}. Decide soon` })
+  return checks
+}
+
+function Fact({ label, value, missing }: { label: string; value: string | null; missing: string }) {
+  return (
+    <div className="rounded-xl border border-sj-line px-3 py-2.5">
+      <dt className="text-xs text-sj-muted">{label}</dt>
+      <dd className={cn("text-sm font-semibold", value ? "text-sj-ink" : "text-sj-amber")}>{value || missing}</dd>
+    </div>
+  )
 }
 
 export function ApprovalsInbox({
@@ -211,12 +240,13 @@ export function ApprovalsInbox({
     <>
               <div className="space-y-1">
                 <h2 className="font-heading text-lg font-semibold">{item.title}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {[item.company, item.jobType ? humanLabel(item.jobType) : null, item.location].filter(Boolean).join(" · ")}
-                </p>
-                <p className="text-sm font-medium">{item.pay || <span className="text-destructive">No pay listed</span>}</p>
-                {item.deadline ? <p className="text-xs text-muted-foreground">Apply by {formatPkDate(item.deadline)}</p> : null}
+                <p className="text-sm text-sj-muted">{[item.company, item.location].filter(Boolean).join(" · ")}</p>
               </div>
+              <dl className="grid gap-2 sm:grid-cols-3">
+                <Fact label="Pay" value={item.pay} missing="Not listed" />
+                <Fact label="Apply by" value={item.deadline ? formatPkDate(item.deadline) : null} missing="No deadline" />
+                <Fact label="Type" value={item.jobType ? humanLabel(item.jobType) : null} missing="Not set" />
+              </dl>
               {item.reason ? (
                 <p className="rounded-xl bg-secondary p-3 text-sm">
                   <span className="font-medium">Reason given:</span> {item.reason}
@@ -232,6 +262,24 @@ export function ApprovalsInbox({
                   ))}
                 </div>
               ) : null}
+              <section aria-label="Automatic checks" className="space-y-2">
+                <h3 className="text-[0.8125rem] font-semibold text-sj-ink">Automatic checks</h3>
+                <ul className="space-y-1.5 text-sm">
+                  {jobChecks(item).map((check) => (
+                    <li key={check.text} className="flex items-start gap-2">
+                      {check.ok ? (
+                        <Check className="mt-0.5 size-4 shrink-0 text-sj-green" aria-hidden />
+                      ) : (
+                        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-sj-amber" aria-hidden />
+                      )}
+                      <span className={check.ok ? "text-sj-ink-2" : "font-medium text-sj-amber"}>
+                        <span className="sr-only">{check.ok ? "Passed: " : "Check this: "}</span>
+                        {check.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
               <div className="flex flex-wrap gap-2 border-t border-border pt-4">
                 {canDecide && tab !== "approved" ? (
                   <Button className="rounded-full" disabled={busy} onClick={() => void apply([item.jobId], "approved")}>
@@ -257,6 +305,7 @@ export function ApprovalsInbox({
                   </Button>
                 ) : null}
               </div>
+              <p className="text-[0.8125rem] text-sj-muted">Every decision is saved in the audit log.</p>
     </>
   )
 
@@ -272,10 +321,12 @@ export function ApprovalsInbox({
             onClick={() => switchTab(t.id)}
             className={cn(
               "min-h-11 rounded-full border px-4 text-sm font-medium transition sm:min-h-9",
-              tab === t.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"
+              tab === t.id
+                ? "border-sj-ink bg-sj-ink font-semibold text-white"
+                : "border-sj-line bg-white text-sj-ink-2 hover:border-sj-line-2 hover:text-sj-ink"
             )}
           >
-            {t.label} <span className="ml-1 tabular-nums opacity-80">{counts[t.id]}</span>
+            {t.label} <span className="ml-1 tabular-nums">· {counts[t.id]}</span>
           </button>
         ))}
       </div>
@@ -296,9 +347,9 @@ export function ApprovalsInbox({
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <div className="space-y-2">
+          <div className="self-start overflow-hidden rounded-2xl border border-sj-line bg-white">
             {canDecide ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
+              <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-sj-line px-4 py-2">
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -325,13 +376,13 @@ export function ApprovalsInbox({
                 )}
               </div>
             ) : null}
-            <ul className="space-y-2" aria-label={`${humanLabel(tab)} jobs`}>
+            <ul className="divide-y divide-sj-line" aria-label={`${humanLabel(tab)} jobs`}>
               {shown.map((item) => (
                 <li key={item.jobId}>
                   <div
                     className={cn(
-                      "flex items-start gap-3 rounded-2xl border px-3 py-3 transition",
-                      active?.jobId === item.jobId ? "border-primary bg-secondary" : "border-transparent bg-secondary/40 hover:border-border"
+                      "flex items-start gap-3 border-l-[3px] py-3.5 pl-[13px] pr-4 transition-colors",
+                      active?.jobId === item.jobId ? "border-sj-violet bg-sj-lav-2" : "border-transparent hover:bg-sj-lav-2"
                     )}
                   >
                     {canDecide ? (
@@ -359,25 +410,31 @@ export function ApprovalsInbox({
                         setTapped((cur) => (cur === item.jobId ? null : item.jobId))
                       }}
                     >
-                      <p className="truncate text-sm font-medium">{item.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-sm font-semibold text-sj-ink">{item.title}</span>
+                        <span className="shrink-0 text-xs text-sj-muted" title={`Posted ${formatPkDate(item.postedAt)}`}>
+                          {formatPkRelative(item.postedAt)}
+                        </span>
+                      </span>
+                      <span className="block truncate text-[0.8125rem] text-sj-muted">
                         {[item.company, item.location, item.pay].filter(Boolean).join(" · ")}
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      </span>
+                      {!item.companyVerified || (item.unreviewed && item.isActive) ? (
+                      <span className="mt-1.5 flex flex-wrap gap-1.5">
                         {!item.companyVerified ? (
-                          <Badge variant="outline" className="gap-1 font-normal text-destructive">
+                          <Badge variant="warning" className="gap-1 font-medium">
                             <ShieldAlert className="h-3 w-3" /> Company not verified
                           </Badge>
                         ) : null}
                         {item.unreviewed && item.isActive ? (
                           <Badge variant="outline" className="font-normal">Was live without review</Badge>
                         ) : null}
-                        <span className="text-[11px] text-muted-foreground">Posted {formatPkDate(item.postedAt)}</span>
-                      </div>
+                      </span>
+                      ) : null}
                     </button>
                   </div>
                   {tapped === item.jobId ? (
-                    <div className="mt-2 space-y-4 rounded-2xl border border-border bg-card p-4 lg:hidden" aria-label="Job preview">
+                    <div className="space-y-4 border-t border-sj-line p-4 lg:hidden" aria-label="Job preview">
                       {renderDetail(item)}
                     </div>
                   ) : null}
@@ -385,9 +442,11 @@ export function ApprovalsInbox({
               ))}
             </ul>
             {visible.length > shown.length ? (
-              <Button variant="outline" className="h-11 w-full rounded-full" onClick={() => setLimit((n) => n + PAGE)}>
-                Show {Math.min(PAGE, visible.length - shown.length)} more · {visible.length - shown.length} left
-              </Button>
+              <div className="border-t border-sj-line p-3">
+                <Button variant="outline" className="h-11 w-full rounded-full" onClick={() => setLimit((n) => n + PAGE)}>
+                  Show {Math.min(PAGE, visible.length - shown.length)} more · {visible.length - shown.length} left
+                </Button>
+              </div>
             ) : null}
           </div>
 

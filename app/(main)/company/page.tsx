@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import { listActiveEmployerPartnerUniversities } from "@/lib/campus/partnership"
+import { publicStorageUrl } from "@/lib/storage/signed-url"
 import { isCompanySchemaMissing } from "@/lib/companies"
 import { CompanyWorkspace, type CompanyInvite, type CompanyMember, type CompanyProfile } from "@/components/company/CompanyWorkspace"
 
@@ -86,8 +88,25 @@ export default async function CompanyWorkspacePage() {
     }
   }
 
+  const [{ data: recruiter }, { data: jobRows }, partners] = await Promise.all([
+    supabase.from("recruiter_profiles").select("is_approved, logo_url").eq("id", user.id).maybeSingle(),
+    supabase.from("jobs").select("location, is_remote").eq("recruiter_id", user.id).eq("is_active", true).limit(200),
+    listActiveEmployerPartnerUniversities(user.id).catch(() => null),
+  ])
+  const byPlace = new Map<string, number>()
+  for (const job of (jobRows || []) as { location: string | null; is_remote: boolean | null }[]) {
+    const place = job.location?.trim() || (job.is_remote ? "Remote" : "")
+    if (place) byPlace.set(place, (byPlace.get(place) || 0) + 1)
+  }
+  const locations = [...byPlace.entries()].map(([place, jobs]) => ({ place, jobs })).sort((a, b) => b.jobs - a.jobs)
+
   return (
     <CompanyWorkspace
+      userId={user.id}
+      verified={recruiter?.is_approved === true}
+      logoUrl={publicStorageUrl(supabase, "logos", recruiter?.logo_url) || null}
+      locations={locations}
+      partnerCount={partners ? partners.length : null}
       role={role}
       company={company}
       defaults={defaults}

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ResumeStudio } from "@/components/resume/ResumeStudio"
 import { parseCoverLetters, parseResumeLibrary } from "@/lib/resume/schema"
@@ -78,11 +79,14 @@ export default async function ResumePage({
     <div className="mx-auto max-w-[1400px] space-y-5">
       <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
+          <Link href="/profile" className="inline-flex min-h-11 items-center text-sm font-semibold text-sj-ink underline-offset-2 hover:underline">
+            ← Me
+          </Link>
           <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] text-foreground sm:text-[1.5rem]">
             CV builder
           </h1>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-sj-muted">
-            Built from your profile. Edit once, keep versions for different roles, and attach one when you apply.
+            Built from your profile. Edit once, then keep a version for each kind of job.
           </p>
         </div>
       </header>

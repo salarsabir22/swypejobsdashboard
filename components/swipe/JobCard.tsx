@@ -73,7 +73,8 @@ export function JobCard({
     studentLocations,
     remote: job.is_remote,
   })
-  const encouragement = fitEncouragement({ matchPercent: matchPct })
+  // Below 80% the line only repeats the match badge above it.
+  const encouragement = matchPct != null && matchPct >= 80 ? fitEncouragement({ matchPercent: matchPct }) : null
 
   const logo = publicBucketUrl("logos", company?.logo_url)
   const companyName: string = company?.company_name || "Company"
@@ -87,7 +88,7 @@ export function JobCard({
   const facts = [
     { label: "Pay", value: pay || "Pay on request" },
     { label: "Where", value: locationOrRemote || "Location TBA" },
-    { label: "Apply by", value: deadlineText || "Open until filled" },
+    { label: "Apply by", value: deadlineText?.replace(/^Apply by /, "") || "Open until filled" },
   ]
   const stop = (fn?: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -155,7 +156,7 @@ export function JobCard({
             <span className="rounded-full bg-sj-red-bg px-2.5 py-0.5 text-xs font-semibold text-sj-red">Closing soon</span>
           ) : null}
         </div>
-        <h2 className="font-display text-[1.25rem] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[1.5rem]">{job.title}</h2>
+        <h2 className="font-display text-[1.25rem] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[1.75rem]">{job.title}</h2>
         <p className="mt-1.5 text-sm text-sj-muted">
           {typeLabel} · posted {formatRelativeTime(job.created_at)}
         </p>
@@ -164,9 +165,9 @@ export function JobCard({
 
       <dl className="grid grid-cols-3 gap-2">
         {facts.map((f) => (
-          <div key={f.label} className="min-w-0 rounded-xl bg-sj-sand px-3 py-2.5">
+          <div key={f.label} className="min-w-0 rounded-xl border border-sj-line bg-white px-2.5 py-2.5 sm:px-3">
             <dt className="text-xs text-sj-muted">{f.label}</dt>
-            <dd className="mt-0.5 truncate text-sm font-semibold" title={f.value}>
+            <dd className="mt-0.5 line-clamp-2 break-words text-sm font-semibold" title={f.value}>
               {f.value}
             </dd>
           </div>
@@ -212,7 +213,7 @@ export function JobCard({
       {onOpenListing ? (
         <button
           type="button"
-          className="mt-auto w-fit text-sm font-semibold text-sj-ink underline underline-offset-2"
+          className="-mb-2 mt-auto inline-flex min-h-11 w-fit shrink-0 items-center text-sm font-semibold text-sj-ink underline underline-offset-2"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={stop(onOpenListing)}
         >

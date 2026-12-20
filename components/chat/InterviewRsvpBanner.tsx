@@ -91,9 +91,9 @@ export function InterviewRsvpBanner({
   }
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-sj-line bg-sj-lav-2 px-4 py-2.5">
       <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
-      <p className="min-w-0 flex-1 font-body text-xs text-foreground">
+      <p className="min-w-0 flex-1 basis-56 break-words text-[0.8125rem] font-medium text-sj-ink">
         {accepted ? "Interview confirmed" : mine ? "Interview proposed, waiting for a reply" : "Interview request"} · {when}
         {formatLabel ? ` · ${formatLabel}` : ""}
         {proposal.location_or_link ? ` · ${proposal.location_or_link}` : ""}
@@ -102,14 +102,14 @@ export function InterviewRsvpBanner({
         confirmCancel ? (
           <>
             <span className="text-xs text-muted-foreground">Cancel this interview?</span>
-            <Button type="button" size="sm" variant="ghost" className="h-8 rounded-full" onClick={() => setConfirmCancel(false)}>
+            <Button type="button" size="sm" variant="ghost" className="h-11 rounded-full sm:h-8" onClick={() => setConfirmCancel(false)}>
               Keep it
             </Button>
             <Button
               type="button"
               size="sm"
               variant="destructive"
-              className="h-8 rounded-full"
+              className="h-11 rounded-full sm:h-8"
               loading={busy === "cancelled"}
               loadingText="Cancelling…"
               onClick={() => void act("cancelled")}
@@ -118,7 +118,7 @@ export function InterviewRsvpBanner({
             </Button>
           </>
         ) : (
-          <Button type="button" size="sm" variant="outline" className="h-8 rounded-full" onClick={() => setConfirmCancel(true)}>
+          <Button type="button" size="sm" variant="outline" className="h-11 rounded-full sm:h-8" onClick={() => setConfirmCancel(true)}>
             Cancel
           </Button>
         )
@@ -128,7 +128,7 @@ export function InterviewRsvpBanner({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 rounded-full"
+            className="h-11 rounded-full sm:h-8"
             disabled={busy !== null}
             loading={busy === "declined"}
             loadingText="Declining…"
@@ -139,7 +139,7 @@ export function InterviewRsvpBanner({
           <Button
             type="button"
             size="sm"
-            className="h-8 rounded-full"
+            className="h-11 rounded-full sm:h-8"
             disabled={busy !== null}
             loading={busy === "accepted"}
             loadingText="Accepting…"

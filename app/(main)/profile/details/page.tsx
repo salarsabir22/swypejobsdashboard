@@ -1,20 +1,16 @@
 import Link from "next/link"
 import { parseResumeLibrary } from "@/lib/resume/schema"
 import { redirect } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
 import { getRequestUser, loadAppShellUser } from "@/lib/nav/app-shell-user"
 import { ProfileDetailsEditor, type ProfileDetails } from "@/components/profile/ProfileDetailsEditor"
 import { mergeContact } from "@/lib/profile/contact"
 import { parseCareerHistory } from "@/lib/profile/career"
 import { studentCompleteness } from "@/lib/profile/completeness"
-import { ProfileHero } from "@/components/profile/ProfileHero"
 import { DiscoverableCard } from "@/components/profile/DiscoverableCard"
 import { EmailPreferencesCard } from "@/components/profile/EmailPreferencesCard"
 import { AccountSettingsForm } from "@/components/account/AccountSettingsForm"
 import { DeleteAccountCard } from "@/components/account/DeleteAccountCard"
 import { loadEmailPreference } from "@/lib/profile/email-preference"
-import { publicStorageUrl } from "@/lib/storage/signed-url"
-import { Button } from "@/components/ui/button"
 
 /** A prefilled profile editor, separate from the first-run onboarding wizard. */
 export default async function ProfileDetailsPage() {
@@ -24,7 +20,7 @@ export default async function ProfileDetailsPage() {
   const [{ data: profile }, studentRes, emailsOn] = await Promise.all([
     supabase
       .from("profiles")
-      .select("role, full_name, avatar_url, cover_url, profile_video_url, bio")
+      .select("role, full_name, avatar_url, profile_video_url, bio")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -57,10 +53,6 @@ export default async function ProfileDetailsPage() {
     projects: career.projects.length > 0,
   })
   const firstIncomplete = completeness.items.find((item) => !item.done)
-  // Same public URLs as the profile page. Falling back to the raw storage path when signing
-  // failed produced a broken image, so Edit details showed initials and the default cover.
-  const avatarUrl = publicStorageUrl(supabase, "avatars", profile?.avatar_url)
-  const coverUrl = publicStorageUrl(supabase, "avatars", profile?.cover_url)
 
   const initial: ProfileDetails = {
     bio: profile?.bio || "",
@@ -78,75 +70,118 @@ export default async function ProfileDetailsPage() {
     portfolio: row?.portfolio_url || "",
   }
 
+  const providers = Array.isArray(user.app_metadata?.providers)
+    ? (user.app_metadata.providers as string[])
+    : [user.app_metadata?.provider].filter((p): p is string => typeof p === "string")
+  const schoolName = row?.university?.trim() || ""
+
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <ProfileHero
-        userId={user.id}
-        name={profile?.full_name || String(user.user_metadata?.full_name || user.user_metadata?.name || "Your profile")}
-        headline={[row?.degree, row?.university].filter(Boolean).join(" · ") || "Student"}
-        subline={<p className="font-body text-xs text-muted-foreground">{user.email}</p>}
-        avatarUrl={avatarUrl}
-        coverUrl={coverUrl}
-        editable
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-full" asChild>
-          <Link href="/profile" aria-label="Back to profile">
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-          </Link>
-        </Button>
-        <div className="min-w-0">
-          <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] text-foreground sm:text-[1.5rem]">Settings</h1>
-          <p className="text-sm text-sj-muted">
-            Your account, contact details and profile. Press Save when you are done.
-          </p>
-        </div>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div>
+        <Link href="/profile" className="inline-flex min-h-11 items-center text-sm text-sj-muted hover:text-sj-ink">
+          ← Me
+        </Link>
+        <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] text-sj-ink sm:text-[1.5rem]">Settings</h1>
+        <p className="mt-1 text-sm text-sj-muted">Your account, privacy, notifications and profile details.</p>
       </div>
-      <nav aria-label="Profile sections" className="flex flex-wrap gap-2">
+      <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
         {[
+          ["Account", "#account"],
+          ["Privacy", "#visibility"],
+          ["Notifications", "#notifications"],
           ["About", "#about"],
           ["Contact", "#contact"],
           ["Education", "#education"],
           ["Skills", "#skills"],
           ["Links", "#links"],
-          ["Visibility", "#visibility"],
-          ["Account & emails", "#account"],
+          ["Photo and cover", "/profile#profile-photo"],
           ["More education", "/profile/education"],
           ["Experience", "/profile/experience"],
-          ["Resume", "/resume"],
+          ["CV builder", "/resume"],
           ["Intro video", "/profile#profile-video"],
         ].map(([label, href]) => (
-          <Link key={label} href={href} className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-sj-lav-2">
+          <Link
+            key={label}
+            href={href}
+            className="inline-flex min-h-11 items-center rounded-full border border-sj-line bg-white px-3.5 text-[0.8125rem] font-medium text-sj-ink-2 hover:border-sj-line-2 hover:text-sj-ink sm:min-h-9"
+          >
             {label}
           </Link>
         ))}
       </nav>
-      <ProfileDetailsEditor
-        userId={user.id}
-        initial={initial}
-        completionPercent={completeness.percent}
-        completionHref={firstIncomplete?.href || "#about"}
-        nextIncompleteLabel={firstIncomplete?.label}
-        hasResume={Boolean(row?.resume_url)}
-      />
-      <DiscoverableCard
-        userId={user.id}
-        available={Boolean(row) && "discoverable" in (row as object)}
-        initialOn={Boolean((row as { discoverable?: boolean | null } | null)?.discoverable)}
-        initialNote={(row as { discoverable_note?: string | null } | null)?.discoverable_note || ""}
-      />
-      <section id="account" aria-labelledby="account-heading" className="scroll-mt-24 space-y-4">
-        <h2 id="account-heading" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
-          Account and emails
-        </h2>
-        <EmailPreferencesCard userId={user.id} enabled={emailsOn} role="student" />
-        <AccountSettingsForm
-          userId={user.id}
-          email={user.email ?? ""}
-          initialName={profile?.full_name || String(user.user_metadata?.full_name || user.user_metadata?.name || "")}
-        />
-        <DeleteAccountCard />
-      </section>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-6">
+          <section id="account" aria-label="Account" className="scroll-mt-24">
+            <AccountSettingsForm
+              userId={user.id}
+              email={user.email ?? ""}
+              initialName={profile?.full_name || String(user.user_metadata?.full_name || user.user_metadata?.name || "")}
+            />
+          </section>
+          <DiscoverableCard
+            userId={user.id}
+            available={Boolean(row) && "discoverable" in (row as object)}
+            initialOn={Boolean((row as { discoverable?: boolean | null } | null)?.discoverable)}
+            initialNote={(row as { discoverable_note?: string | null } | null)?.discoverable_note || ""}
+          />
+          <section id="notifications" aria-label="Notifications" className="scroll-mt-24">
+            <EmailPreferencesCard userId={user.id} enabled={emailsOn} role="student" />
+          </section>
+          <section aria-labelledby="details-heading" className="space-y-4">
+            <div>
+              <h2 id="details-heading" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
+                Profile details
+              </h2>
+              <p className="mt-0.5 text-sm text-sj-muted">Press Save details when you are done.</p>
+            </div>
+            <ProfileDetailsEditor
+              userId={user.id}
+              initial={initial}
+              completionPercent={completeness.percent}
+              completionHref={firstIncomplete?.href || "#about"}
+              nextIncompleteLabel={firstIncomplete?.label}
+              hasResume={Boolean(row?.resume_url)}
+            />
+          </section>
+          <DeleteAccountCard />
+        </div>
+
+        <aside className="space-y-4">
+          <section className="rounded-2xl border border-sj-line bg-white p-5" aria-labelledby="signin-heading">
+            <h2 id="signin-heading" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
+              Sign-in
+            </h2>
+            {providers.includes("google") ? (
+              <p className="mt-3 flex items-center justify-between gap-3 text-sm font-semibold text-sj-ink">
+                Google
+                <span className="rounded-full bg-sj-green-bg px-2.5 py-0.5 text-xs font-semibold text-sj-green">Connected</span>
+              </p>
+            ) : null}
+            <p className="mt-2 break-words text-sm text-sj-muted">{user.email}</p>
+            <Link href="#account-password" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-sj-violet-deep hover:underline">
+              Change password
+            </Link>
+          </section>
+          <section className="rounded-2xl border border-sj-line bg-white p-5" aria-labelledby="school-heading">
+            <h2 id="school-heading" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
+              Career center
+            </h2>
+            <p className="mt-3 break-words text-sm font-semibold text-sj-ink">{schoolName || "No university added yet"}</p>
+            <p className="mt-1 text-sm text-sj-muted">
+              {schoolName
+                ? "Your career center can see your profile and applications."
+                : "Add your university to connect with its career center."}
+            </p>
+            <Link
+              href={schoolName ? "/career-office" : "#education"}
+              className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-sj-violet-deep hover:underline"
+            >
+              {schoolName ? "Open your career center →" : "Add your university →"}
+            </Link>
+          </section>
+        </aside>
+      </div>
     </div>
   )
 }

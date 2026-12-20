@@ -4,6 +4,9 @@ import { canCampus } from "@/lib/campus/rbac"
 import { campusQueryHref, campusReportCards } from "@/lib/campus/reports"
 import { createClient } from "@/lib/supabase/server"
 import { CampusFrame } from "@/components/campus/CampusFrame"
+import { HiringFunnel } from "@/components/campus/HiringFunnel"
+import { fmtSmallCell, SMALL_CELL } from "@/lib/campus/privacy"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { CampusExportButtons } from "@/components/campus/CampusExportButtons"
 import { ExportCsvButton, SavedViewForm } from "@/components/campus/CampusActions"
 import { DashboardKpiCard } from "@/components/dashboard/DashboardKpiCard"
@@ -75,6 +78,20 @@ export default async function CampusReportsPage({
     source: s.source,
   }))
 
+  const { engagement } = snapshot
+  const step = (label: string) => engagement.funnel.find((row) => row.label === label)?.value ?? 0
+  const funnel = [
+    { label: "Signed up", value: step("Signup") },
+    { label: "Finished profile", value: step("Profile") },
+    { label: "First swipe", value: step("First swipe") },
+    { label: "Applied", value: step("Application") },
+    { label: "Interviewed", value: step("Interview") },
+    { label: "Got an offer", value: step("Offer") },
+    { label: "Hired", value: engagement.hiredRegistered ?? 0 },
+  ]
+  const programmes = engagement.byProgramme || []
+  const shownProgrammes = programmes.filter((row) => row.students >= SMALL_CELL).slice(0, 12)
+
   return (
     <CampusFrame
       snapshot={snapshot}
@@ -83,6 +100,75 @@ export default async function CampusReportsPage({
       title="Reports"
       description={`Download every CDC report for ${snapshot.period.label.toLowerCase()}, or open one report and export just that file. Overview packages all six reports in one CSV, Excel, or PDF.`}
     >
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0 space-y-5">
+          <DashboardPanel title="From sign-up to hire" description="Students registered at your campus, all time. Each student counts once per step.">
+            <HiringFunnel steps={funnel} />
+          </DashboardPanel>
+
+          <section className="overflow-hidden rounded-2xl border border-sj-line bg-white" aria-labelledby="by-programme">
+            <h2 id="by-programme" className="border-b border-sj-line px-5 py-4 font-heading text-lg font-semibold">
+              By programme
+            </h2>
+            {shownProgrammes.length ? (
+              <Table className="max-md:min-w-0 max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Programme</TableHead>
+                    <TableHead className="text-right">Students</TableHead>
+                    <TableHead className="text-right">Active</TableHead>
+                    <TableHead className="text-right">Applied</TableHead>
+                    <TableHead className="text-right">Hired</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {shownProgrammes.map((row) => (
+                    <TableRow key={row.programme}>
+                      <TableCell className="font-medium text-sj-ink">{row.programme}</TableCell>
+                      {[row.students, row.active, row.applied, row.hired].map((n, i) => (
+                        <TableCell key={i} className="text-right tabular-nums text-sj-ink-2">
+                          {fmtSmallCell(n)}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <p className="px-5 py-4 text-sm text-sj-muted">
+                No programme has {SMALL_CELL} or more students yet.
+              </p>
+            )}
+            {programmes.length > shownProgrammes.length && shownProgrammes.length ? (
+              <p className="border-t border-sj-line px-5 py-3 text-[0.8125rem] text-sj-muted">
+                Showing {shownProgrammes.length} of {programmes.length} programmes. Programmes with fewer than {SMALL_CELL} students are left out.
+              </p>
+            ) : null}
+          </section>
+        </div>
+
+        <aside className="rounded-2xl border border-sj-line bg-white p-5" aria-labelledby="how-we-count">
+          <h2 id="how-we-count" className="font-heading text-base font-semibold">
+            How we count
+          </h2>
+          <dl className="mt-3 space-y-3 text-sm">
+            {[
+              ["Finished profile", "University, degree, a CV and at least 3 skills."],
+              ["Active", `Swiped, saved or applied. Range: ${period.label.toLowerCase()}.`],
+              ["Applied", `In the funnel, any application ever. By programme, range: ${period.label.toLowerCase()}.`],
+              ["Got an offer", "An employer moved the student to Offer or Hired."],
+              ["Hired", "An employer marked the student as hired, all time. Survey answers aren’t included."],
+              ["Small numbers", `Counts under ${SMALL_CELL} show as “<${SMALL_CELL}” so no student can be picked out.`],
+            ].map(([term, meaning]) => (
+              <div key={term}>
+                <dt className="font-semibold text-sj-ink">{term}</dt>
+                <dd className="text-sj-muted">{meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+      </div>
+
       {canExport ? (
         <DashboardPanel
           title="Download all reports"

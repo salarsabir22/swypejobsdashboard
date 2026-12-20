@@ -5,10 +5,11 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
+import { CandidatesSwitch } from "@/components/find-people/CandidatesSwitch"
+import { FilterPills } from "@/components/dashboard/FilterPills"
 import { PeopleFilters, type FilterDef } from "@/components/find-people/PeopleFilters"
 import { PeopleGrid, type FindPerson, type InviteJob } from "@/components/find-people/PeopleGrid"
 import { publicBucketUrl } from "@/lib/storage/signed-url"
-import { cn } from "@/lib/utils"
 
 export const metadata = { title: "Find people" }
 
@@ -52,14 +53,7 @@ export default async function FindPeoplePage({
     <DashboardPageHeader
       title="Find people"
       description="Only people who chose to be found by verified employers appear here."
-      action={
-        <Link
-          href="/discover"
-          className="inline-flex h-9 items-center rounded-full border border-sj-line px-4 text-sm font-semibold text-sj-ink transition-colors hover:border-sj-lav-line hover:bg-sj-lav-2 hover:text-sj-violet-deep"
-        >
-          Applicants
-        </Link>
-      }
+      action={<CandidatesSwitch current="find" />}
     />
   )
 
@@ -162,20 +156,13 @@ export default async function FindPeoplePage({
     isAlumni: r.is_alumni === true,
   }))
 
-  const tab = (label: string, href: string, active: boolean) => (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "rounded-full px-3.5 py-1.5 text-sm transition-colors",
-        active
-          ? "bg-sj-lav font-semibold text-sj-violet-deep ring-1 ring-inset ring-sj-lav-line"
-          : "border border-sj-line bg-white font-medium text-sj-ink-2 hover:border-sj-lav-line hover:bg-sj-lav-2 hover:text-sj-violet-deep"
-      )}
-    >
-      {label}
-    </Link>
-  )
+  const listHref = (savedOnly: boolean) => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries({ field, city, year, school })) if (value) params.set(key, value)
+    if (savedOnly) params.set("saved", "1")
+    const qs = params.toString()
+    return qs ? `/find-people?${qs}` : "/find-people"
+  }
 
   return (
     <div className="space-y-6">
@@ -184,10 +171,14 @@ export default async function FindPeoplePage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* A filter with no choices (city, when nobody set one) was shown empty. */}
         <PeopleFilters filters={filters.filter((f) => f.options.length > 0)} />
-        <div className="flex gap-2">
-          {tab(`Everyone · ${rows.length}`, "/find-people", saved !== "1")}
-          {tab(`Saved · ${savedIds.size}`, "/find-people?saved=1", saved === "1")}
-        </div>
+        <FilterPills
+          label="Everyone or saved"
+          current={saved === "1" ? "saved" : "all"}
+          items={[
+            { id: "all", label: "Everyone", count: rows.length, href: listHref(false) },
+            { id: "saved", label: "Saved", count: savedIds.size, href: listHref(true) },
+          ]}
+        />
       </div>
 
       {jobs.length === 0 && rows.length > 0 ? (
@@ -200,7 +191,12 @@ export default async function FindPeoplePage({
       ) : null}
 
       {people.length > 0 ? (
-        <PeopleGrid people={people} jobs={jobs} />
+        <>
+          <PeopleGrid people={people} jobs={jobs} />
+          <p className="text-[0.8125rem] text-sj-muted">
+            When you invite someone, they see your job and decide whether to apply. You can message them once you’re both interested.
+          </p>
+        </>
       ) : rows.length === 0 ? (
         <DashboardEmptyState
           icon={UsersRound}

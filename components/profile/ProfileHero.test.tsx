@@ -134,4 +134,16 @@ describe("ProfileHero media", () => {
     expect(mocks.createSignedUrl).not.toHaveBeenCalled()
     expect(mocks.refresh).toHaveBeenCalled()
   })
+
+  it("leaves out the cover band in the plain layout but still saves a new photo", async () => {
+    const { container } = render(
+      <ProfileHero userId="student-1" name="Student" coverUrl="https://storage.test/cover.png" editable plain />
+    )
+    expect(container.querySelector("img")).toBeNull()
+    const inputs = container.querySelectorAll('input[type="file"]')
+    expect(inputs).toHaveLength(1)
+
+    fireEvent.change(inputs[0], { target: { files: [new File(["a"], "a.png", { type: "image/png" })] } })
+    await waitFor(() => expect(mocks.savedUpdates.some((update) => update.avatar_url?.includes("/student-1/avatar-"))).toBe(true))
+  })
 })

@@ -2,11 +2,11 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { Hash, Users, MessageCircle } from "lucide-react"
+import { MessageCircle } from "lucide-react"
 import { DiscoverHeader } from "@/components/discover"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { RoomRules } from "@/components/community/RoomRules"
 
 const CATEGORY_META: Record<string, { description: string }> = {
   tech: { description: "Engineering, infrastructure, and developer tools." },
@@ -66,13 +66,12 @@ export default async function CommunityPage() {
   const channelTotal = withCounts.length
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <DiscoverHeader
         title="Community"
         description={
           <>
-            Rooms for questions and tips. Be kind, no job spam. {channelTotal} room{channelTotal !== 1 ? "s" : ""}
-            {" "}·{" "}
+            Rooms for questions and tips.{" "}
             <Link href="/feed" className="font-semibold text-sj-ink underline-offset-2 hover:underline">
               Open the feed →
             </Link>
@@ -87,75 +86,40 @@ export default async function CommunityPage() {
         }
       />
 
+      {channelTotal ? <RoomRules className="rounded-2xl border" /> : null}
+
       {Object.entries(byCategory).map(([category, chans]) => {
         const meta = CATEGORY_META[category] || { description: "" }
         return (
           <div key={category} className="space-y-4">
-            <div className="flex flex-wrap items-start gap-3 border-b border-border pb-3">
-              <div className="min-w-0 flex-1">
-                <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">{categoryLabel(category)}</h2>
-                {meta.description ? (
-                  <p className="font-body mt-1 text-sm text-muted-foreground">{meta.description}</p>
-                ) : null}
-              </div>
-              <span className="font-data text-[10px] text-muted-foreground">
-                {chans.length} channel{chans.length !== 1 ? "s" : ""}
-              </span>
+            <div>
+              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">{categoryLabel(category)}</h2>
+              {meta.description ? <p className="mt-0.5 text-sm text-sj-muted">{meta.description}</p> : null}
             </div>
 
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
-              {chans.map((channel) => {
-                const memberCount = channel.memberCount
-                const isJoined = joinedIds.has(channel.id)
-                const isPopular = memberCount >= 5
-
-                return (
-                  <Link key={channel.id} href={`/community/${channel.id}`} className="group block h-full">
-                    <Card
-                      className={cn(
-                        "relative h-full overflow-hidden border-border shadow-sm transition-colors",
-                        "hover:border-border hover:bg-sj-lav-2"
-                      )}
-                    >
-                      {isJoined ? (
-                        <div className="absolute left-0 top-0 h-full w-0.5 bg-foreground/20" aria-hidden />
+            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
+              {chans.map((channel) => (
+                <li key={channel.id}>
+                  <Link
+                    href={`/community/${channel.id}`}
+                    className="flex h-full flex-col gap-1 rounded-2xl border border-sj-line bg-white p-4 transition-colors hover:border-sj-line-2 hover:bg-sj-lav-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
+                  >
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 break-words font-semibold text-sj-ink"># {channel.name}</span>
+                      {joinedIds.has(channel.id) ? (
+                        <Badge variant="secondary" className="shrink-0">
+                          Joined
+                        </Badge>
                       ) : null}
-                      <CardContent className="flex gap-4 p-5">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/30">
-                          <Hash className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-heading text-sm font-semibold text-foreground truncate group-hover:text-primary">
-                              #{channel.name}
-                            </p>
-                            {isJoined ? (
-                              <Badge variant="secondary" className="text-xs">
-                                Joined
-                              </Badge>
-                            ) : null}
-                            {isPopular && !isJoined ? (
-                              <Badge variant="outline" className="font-data text-[9px] text-muted-foreground">
-                                Active
-                              </Badge>
-                            ) : null}
-                          </div>
-                          {channel.description ? (
-                            <p className="font-body mt-1 line-clamp-2 text-xs text-muted-foreground">{channel.description}</p>
-                          ) : null}
-                          <div className="mt-3 flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 font-data text-[10px] text-muted-foreground">
-                              <Users className="h-3 w-3" />
-                              {memberCount} member{memberCount !== 1 ? "s" : ""}
-                            </span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
+                    </span>
+                    {channel.description ? <span className="line-clamp-2 text-sm text-sj-muted">{channel.description}</span> : null}
+                    <span className="mt-auto pt-1.5 text-[0.8125rem] text-sj-muted">
+                      {channel.memberCount} member{channel.memberCount !== 1 ? "s" : ""}
+                    </span>
                   </Link>
-                )
-              })}
-            </div>
+                </li>
+              ))}
+            </ul>
           </div>
         )
       })}
@@ -167,9 +131,9 @@ export default async function CommunityPage() {
               <MessageCircle className="h-7 w-7 text-muted-foreground" strokeWidth={1.5} />
             </div>
             <div className="max-w-md space-y-2">
-              <h2 className="font-heading text-lg font-semibold text-foreground">No channels</h2>
+              <h2 className="font-heading text-lg font-semibold text-foreground">No rooms yet</h2>
               <p className="font-body text-sm leading-relaxed text-muted-foreground">
-                None are set up yet. Contact your administrator if you expected to see channels here.
+                Rooms show up here once they are set up. Until then, the feed is open.
               </p>
             </div>
           </CardContent>

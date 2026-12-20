@@ -48,12 +48,12 @@ export function JoinChannelButton({ channelId, isMember, userId, showLabel, clas
       onClick={toggle}
       loading={loading}
       loadingText={isMember ? "Leaving…" : "Joining…"}
-      className={cn(showLabel ? "px-6" : "h-8 px-3 text-xs", className)}
+      className={cn(showLabel ? "h-11 px-6" : "h-11 px-3 text-xs sm:h-8", className)}
     >
       {isMember ? (
-        <><UserMinus className="h-4 w-4" />{showLabel && "Leave Channel"}</>
+        <><UserMinus className="h-4 w-4" />{showLabel ? "Leave room" : "Leave"}</>
       ) : (
-        <><UserPlus className="h-4 w-4" />{showLabel ? "Join Channel" : "Join"}</>
+        <><UserPlus className="h-4 w-4" />{showLabel ? "Join room" : "Join"}</>
       )}
     </Button>
   )

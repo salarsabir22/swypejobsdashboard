@@ -37,7 +37,7 @@ export function CampusSubnav({ staffRole, grants }: { staffRole?: string | null;
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+              "inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm transition-colors sm:min-h-9",
               active
                 ? "bg-sj-lav font-semibold text-sj-violet-deep ring-1 ring-inset ring-sj-lav-line"
                 : "border border-sj-line bg-white font-medium text-sj-ink-2 hover:border-sj-lav-line hover:bg-sj-lav-2 hover:text-sj-violet-deep"

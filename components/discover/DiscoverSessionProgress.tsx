@@ -36,8 +36,8 @@ export function DiscoverSessionProgress({
             {description ? ` · ${description}` : ""}
           </p>
           {loadedAt ? (
-            <p className="hidden shrink-0 font-data text-[10px] tabular-nums text-muted-foreground sm:block">
-              {formatDistanceToNow(loadedAt, { addSuffix: true })}
+            <p className="hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:block">
+              Updated {formatDistanceToNow(loadedAt, { addSuffix: true })}
             </p>
           ) : null}
         </div>

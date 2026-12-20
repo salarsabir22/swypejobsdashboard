@@ -4,7 +4,7 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
-import { ArrowLeft, Check, X } from "lucide-react"
+import { ArrowLeft, X } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -19,7 +19,7 @@ import { JOB_CATEGORIES } from "@/lib/company-options"
 import { notifyNewJobsInCategory } from "@/lib/engagement"
 import { JOB_RULES, hasJobErrors, validateJob, type JobFieldErrors } from "@/lib/jobs/validate"
 import { parseRequiredSemesters, parseScreeningQuestions, type ScreeningQuestion } from "@/lib/jobs/screening"
-import { parseDeadline, todayIso } from "@/lib/jobs/deadline"
+import { formatDeadline, parseDeadline, todayIso } from "@/lib/jobs/deadline"
 import { parseCgpa, parseJobTargeting } from "@/lib/jobs/targeting"
 import { formatSalary } from "@/lib/jobs/salary"
 import { JOB_CURRENCIES, resolveJobCurrency } from "@/lib/jobs/currency"
@@ -31,6 +31,7 @@ import { UniversityPicker } from "@/components/profile/UniversityPicker"
 import { PAKISTANI_UNIVERSITIES } from "@/lib/pakistan-universities"
 import { SearchablePicker } from "@/components/ui/searchable-picker"
 import { CITY_OTHER, PAKISTANI_CITIES } from "@/lib/pakistan-cities"
+import { cn } from "@/lib/utils"
 import type { Job } from "@/types"
 
 const SKILL_SUGGESTIONS = [
@@ -49,9 +50,9 @@ const SKILL_SUGGESTIONS = [
 ]
 
 const STEPS = [
-  { label: "Role", hint: "What the job is" },
-  { label: "Pay & location", hint: "Where and how much" },
-  { label: "Audience", hint: "Who sees it and how they apply" },
+  { label: "The role", next: "the role", hint: "What the job is and the skills it needs." },
+  { label: "Pay and place", next: "pay and place", hint: "Students see these first, so fill them in with care." },
+  { label: "Who can apply", next: "who can apply", hint: "Who sees the job and what you ask them." },
 ] as const
 
 /** Which step owns each validated field, so a failed check can jump back to it. */
@@ -108,7 +109,7 @@ function JobPreview({
   return (
     <Card className="" aria-label="Student preview">
       <CardHeader className="pb-3">
-        <CardDescription className="text-[11px] font-mediumr">How students see it</CardDescription>
+        <CardDescription className="text-xs font-medium">Live preview: what students see</CardDescription>
         <CardTitle className="font-heading text-lg leading-snug">{title.trim() || "Job title"}</CardTitle>
         <div className="flex flex-wrap gap-1.5 pt-1">
           {jobType ? <Badge variant="secondary">{JOB_TYPE_LABEL[jobType] ?? jobType}</Badge> : null}
@@ -117,9 +118,9 @@ function JobPreview({
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <dl className="space-y-1 text-muted-foreground">
-          <div className="flex gap-2"><dt className="w-16 shrink-0">Where</dt><dd className="text-foreground">{place || " - "}</dd></div>
-          <div className="flex gap-2"><dt className="w-16 shrink-0">Pay</dt><dd className="text-foreground">{pay ? `${pay} / month` : " - "}</dd></div>
-          {deadline ? <div className="flex gap-2"><dt className="w-16 shrink-0">Apply by</dt><dd className="text-foreground">{deadline}</dd></div> : null}
+          <div className="flex gap-2"><dt className="w-16 shrink-0">Where</dt><dd className="text-foreground">{place || "Not set yet"}</dd></div>
+          <div className="flex gap-2"><dt className="w-16 shrink-0">Pay</dt><dd className="text-foreground">{pay ? `${pay} / month` : "Not set yet"}</dd></div>
+          {deadline ? <div className="flex gap-2"><dt className="w-16 shrink-0">Apply by</dt><dd className="text-foreground">{formatDeadline(deadline) || deadline}</dd></div> : null}
         </dl>
         <p className="line-clamp-5 text-muted-foreground">{text || "Your description appears here."}</p>
         {skills.length ? (
@@ -391,7 +392,9 @@ export function JobEditor({
           </h1>
           {campus ? (
             <p className="text-sm text-muted-foreground">Editing as {campus.university} career office. The employer is notified.</p>
-          ) : null}
+          ) : editing ? null : (
+            <p className="text-sm text-muted-foreground">Free to post.</p>
+          )}
         </div>
         {campus ? (
           <Button asChild variant="outline" size="sm" className="ml-auto rounded-full">
@@ -412,21 +415,16 @@ export function JobEditor({
                 type="button"
                 onClick={() => (i <= step ? setStep(i) : goNext())}
                 aria-current={current ? "step" : undefined}
-                className={`flex w-full items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm transition-colors ${
-                  current ? "border-primary bg-primary/5" : "border-border hover:bg-sj-lav-2"
-                }`}
+                className={cn(
+                  "flex min-h-11 w-full flex-col items-start gap-0.5 border-t-[3px] pt-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                  current ? "border-sj-violet" : done ? "border-sj-ink" : "border-sj-line hover:border-sj-line-2"
+                )}
               >
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                    done || current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
+                <span className={cn("text-[0.8125rem]", current ? "font-semibold text-sj-violet-deep" : "text-sj-muted")}>
+                  Step {i + 1}
+                  {done ? " · done" : current ? " · now" : ""}
                 </span>
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{st.label}</span>
-                  <span className="hidden truncate text-xs text-muted-foreground sm:block">{st.hint}</span>
-                </span>
+                <span className="text-sm font-semibold leading-tight text-sj-ink sm:text-[0.9375rem]">{st.label}</span>
               </button>
             </li>
           )
@@ -436,9 +434,10 @@ export function JobEditor({
         <CardHeader>
           <CardTitle className="font-heading text-lg">{STEPS[step].label}</CardTitle>
           <CardDescription>
+            {STEPS[step].hint}{" "}
             {editing
               ? "Changes to the title, description, pay or location go back to the career office for review."
-              : "Each campus career office reviews new jobs before students see them. Fields marked required must be filled in."}
+              : "Fields marked required must be filled in."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -893,25 +892,25 @@ export function JobEditor({
             ) : null}
             <div className="flex gap-3">
               {step > 0 ? (
-                <Button type="button" variant="outline" className="h-11 rounded-xl px-6" onClick={() => setStep((n) => Math.max(0, n - 1))}>
+                <Button type="button" variant="outline" className="h-11 rounded-full px-6" onClick={() => setStep((n) => Math.max(0, n - 1))}>
                   Back
                 </Button>
               ) : null}
               {/* Distinct keys: without them React reuses one <button> and flips it to type="submit"
                   during the "Next" click, so the browser publishes the job on arrival at Audience. */}
               {step < lastStep ? (
-                <Button key="next" type="button" className="h-11 flex-1 rounded-xl" onClick={goNext}>
-                  Next: {STEPS[step + 1].label}
+                <Button key="next" type="button" className="h-11 flex-1 rounded-full" onClick={goNext}>
+                  Continue to {STEPS[step + 1].next}
                 </Button>
               ) : (
                 <Button
                   key="publish"
                   type="submit"
-                  className="h-11 flex-1 rounded-xl"
+                  className="h-11 flex-1 rounded-full"
                   loading={loading}
                   loadingText={editing ? "Saving…" : "Publishing…"}
                 >
-                  {editing ? "Save changes" : "Publish listing"}
+                  {editing ? "Save changes" : "Publish job"}
                 </Button>
               )}
             </div>
@@ -919,7 +918,7 @@ export function JobEditor({
         </CardContent>
       </Card>
       </div>
-      <aside className="lg:sticky lg:top-24">
+      <aside className="space-y-4 lg:sticky lg:top-24">
         <JobPreview
           title={title}
           jobType={jobType}
@@ -936,6 +935,14 @@ export function JobEditor({
           description={description}
           skills={requiredSkills}
         />
+        {editing || campus ? null : (
+          <Card>
+            <CardContent className="space-y-2 p-5 text-sm leading-relaxed text-sj-muted">
+              <h2 className="font-display text-base font-bold tracking-[-0.02em] text-sj-ink">What happens after you publish</h2>
+              <p>Each campus career office reviews the job before its students see it. You can follow the decision on the job’s page.</p>
+            </CardContent>
+          </Card>
+        )}
       </aside>
       </div>
     </div>

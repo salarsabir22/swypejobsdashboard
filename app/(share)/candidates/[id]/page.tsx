@@ -7,7 +7,14 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ShareButton } from "@/components/share/ShareButton"
 import { ProfileViewTracker } from "@/components/profile/ProfileViewTracker"
 import { ReportBlockMenu } from "@/components/moderation/ReportBlockMenu"
-import { ArrowLeft, Calendar, FileText, Github, Globe, GraduationCap, Linkedin, Mail, MessageCircle, Phone } from "lucide-react"
+import { ArrowLeft, Calendar, Check, FileText, Github, Globe, GraduationCap, Linkedin, Mail, MessageCircle, Minus, Phone } from "lucide-react"
+import { ApplicationAnswersList } from "@/components/jobs/ApplicationAnswersList"
+import { CandidateDecision } from "@/components/candidates/CandidateDecision"
+import { CandidateNotes } from "@/components/candidates/CandidateNotes"
+import { PIPELINE_LABEL, effectiveStage, skillOverlap } from "@/lib/match/fit"
+import { formatPkShortDate } from "@/lib/datetime"
+import { realProfileLink } from "@/lib/profile/real-link"
+import { cn } from "@/lib/utils"
 import { ProfilePosts } from "@/components/feed/ProfilePosts"
 import { ProfileHero } from "@/components/profile/ProfileHero"
 import { profileSharePath } from "@/lib/share/profile-path"
@@ -79,6 +86,13 @@ export default async function CandidatePublicPage({
 
   let hasMatch = false
   let chatHref: string | null = null
+  let matchId: string | null = null
+  let matchNotes = ""
+  let stageLabel: string | null = null
+  // The job this candidate is being looked at for. Only the recruiter's own job counts.
+  let reviewJob: { id: string; title: string; required_skills?: string[] | null; screening_questions?: unknown } | null = null
+  let appliedAt: string | null = null
+  let decision: "right" | "left" | null = null
   if (isRecruiter && user) {
     let matchQuery = supabase
       .from("matches")
@@ -90,6 +104,7 @@ export default async function CandidatePublicPage({
     const convRaw = match?.conversations as { id?: string } | { id?: string }[] | null | undefined
     const conv = Array.isArray(convRaw) ? convRaw[0] : convRaw
     chatHref = conv?.id ? `/chat/${conv.id}` : match?.id ? `/chat/${match.id}` : null
+    matchId = match?.id ?? null
 
     // Any match on this candidate (regardless of job) unlocks direct contact details.
     if (!match) {
@@ -104,6 +119,43 @@ export default async function CandidatePublicPage({
     } else {
       hasMatch = true
     }
+
+    const [detailRes, jobRes] = await Promise.all([
+      matchId ? supabase.from("matches").select("*").eq("id", matchId).maybeSingle() : Promise.resolve({ data: null }),
+      jobId
+        ? supabase.from("jobs").select("*").eq("id", jobId).eq("recruiter_id", user.id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ])
+    const detail = detailRes.data as {
+      recruiter_notes?: string | null
+      pipeline_status?: string | null
+      is_shortlisted?: boolean | null
+    } | null
+    matchNotes = detail?.recruiter_notes || ""
+    reviewJob = jobRes.data
+    if (reviewJob) {
+      if (detail) stageLabel = PIPELINE_LABEL[effectiveStage(detail)]
+      const [{ data: application }, { data: swipe }] = await Promise.all([
+        supabase
+          .from("job_swipes")
+          .select("created_at")
+          .eq("job_id", reviewJob.id)
+          .eq("student_id", id)
+          .eq("direction", "right")
+          .limit(1)
+          .maybeSingle(),
+        supabase
+          .from("candidate_swipes")
+          .select("direction")
+          .eq("recruiter_id", user.id)
+          .eq("job_id", reviewJob.id)
+          .eq("student_id", id)
+          .limit(1)
+          .maybeSingle(),
+      ])
+      appliedAt = (application?.created_at as string | undefined) ?? null
+      decision = swipe?.direction === "right" || swipe?.direction === "left" ? swipe.direction : null
+    }
   }
 
   const canSeeContact = isOwner || (recruiterRow?.is_approved === true && hasMatch)
@@ -111,10 +163,11 @@ export default async function CandidatePublicPage({
   const contactEmail = canSeeContact ? (student?.personal_email as string | null | undefined) || null : null
 
   const links = [
-    student?.linkedin_url && { href: student.linkedin_url, label: "LinkedIn", icon: Linkedin },
-    student?.github_url && { href: student.github_url, label: "GitHub", icon: Github },
-    student?.portfolio_url && { href: student.portfolio_url, label: "Portfolio", icon: Globe },
-    resumeHref && { href: resumeHref, label: "Resume", icon: FileText },
+    realProfileLink(student?.linkedin_url) && { href: realProfileLink(student?.linkedin_url), label: "LinkedIn", icon: Linkedin },
+    realProfileLink(student?.github_url) && { href: realProfileLink(student?.github_url), label: "GitHub", icon: Github },
+    realProfileLink(student?.portfolio_url) && { href: realProfileLink(student?.portfolio_url), label: "Portfolio", icon: Globe },
+    // Employers and the career office get the CV in its own card.
+    isOwner && resumeHref && { href: resumeHref, label: "Resume", icon: FileText },
   ].filter(Boolean) as { href: string; label: string; icon: typeof Linkedin }[]
 
   const school = [student?.university, student?.degree].filter(Boolean).join(" · ")
@@ -126,17 +179,54 @@ export default async function CandidatePublicPage({
     school ||
     (alumni ? "Alumni" : "Student")
 
+  const asked = (reviewJob?.required_skills || []).filter(Boolean)
+  const matchedSkills = skillOverlap(asked, student?.skills)
+  const matchedSet = new Set(matchedSkills)
+  const cities = ((student?.preferred_locations as string[] | null | undefined) || []).filter(Boolean)
+  const interests = ((student?.preferred_job_categories as string[] | null | undefined) || []).filter(Boolean)
+  const cgpa = Number(student?.cgpa) > 0 ? Number(student?.cgpa).toFixed(2) : null
+  const facts = [
+    cgpa ? { label: "CGPA", value: cgpa } : null,
+    student?.graduation_year ? { label: alumni ? "Graduated" : "Graduates", value: String(student.graduation_year) } : null,
+    cities.length ? { label: cities.length > 1 ? "Preferred cities" : "Preferred city", value: cities.slice(0, 3).join(", ") } : null,
+    interests.length ? { label: "Interested in", value: interests.slice(0, 3).join(", ") } : null,
+  ].filter((fact): fact is { label: string; value: string } => fact !== null)
+  const cvIsPdf = /\.pdf$/i.test(String(student?.resume_url || "").split("?")[0])
+  const showRecruiterCv = isRecruiter && recruiterRow?.is_approved === true
+  const isStaff = !isOwner && !isRecruiter && (viewer?.role === "university" || Boolean(staffRow))
+  const sharedWithEmployer = isRecruiter
+    ? [
+        { on: true, label: "Profile and skills" },
+        !showRecruiterCv
+          ? { on: false, label: "CV, once your company is verified" }
+          : { on: Boolean(resumeHref), label: resumeHref ? "CV" : "No CV uploaded yet" },
+        { on: Boolean(cgpa), label: cgpa ? "CGPA" : "CGPA not added" },
+        contactPhone || contactEmail
+          ? { on: true, label: contactPhone && contactEmail ? "Phone and email" : contactPhone ? "Phone number" : "Email" }
+          : { on: false, label: hasMatch ? "No phone or email to show" : "Phone and email, once you’re connected" },
+      ]
+    : []
+  const backHref = isRecruiter
+    ? reviewJob || !hasMatch
+      ? { href: "/discover", label: "Candidates" }
+      : { href: "/matches", label: "Pipeline" }
+    : isStaff
+      ? { href: "/campus/people", label: "People" }
+      : null
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {isRecruiter ? <ProfileViewTracker studentId={id} /> : null}
 
-      {isRecruiter ? (
-        <Button asChild variant="ghost" size="sm" className="-ml-2 h-8 rounded-full px-2 text-muted-foreground">
-          <Link href="/discover">
-            <ArrowLeft className="h-4 w-4" />
-            Discover
-          </Link>
-        </Button>
+      {backHref ? (
+        <Link
+          href={backHref.href}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-sj-muted hover:text-sj-ink sm:min-h-0"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          {backHref.label}
+          {reviewJob ? ` · ${reviewJob.title}` : ""}
+        </Link>
       ) : null}
 
       <ProfileHero
@@ -144,8 +234,8 @@ export default async function CandidatePublicPage({
         name={name}
         headline={headline}
         subline={
-          student?.graduation_year || alumni ? (
-            <p className="flex flex-wrap items-center gap-1.5 font-body text-xs text-muted-foreground">
+          student?.graduation_year || alumni || asked.length || appliedAt ? (
+            <div className="flex flex-wrap items-center gap-1.5 font-body text-xs text-muted-foreground">
               {student?.graduation_year ? (
                 <>
                   <Calendar className="h-3.5 w-3.5 shrink-0" />
@@ -158,12 +248,19 @@ export default async function CandidatePublicPage({
               {alumni && student?.mentorship_opt_in ? (
                 <span className="rounded-full border border-border px-2 py-0.5">Open to mentoring</span>
               ) : null}
-            </p>
+              {asked.length ? (
+                <Badge variant={matchedSkills.length ? "success" : "outline"}>
+                  {matchedSet.size} of {asked.length} skills you asked for
+                </Badge>
+              ) : null}
+              {appliedAt ? <Badge variant="outline">Applied {formatPkShortDate(appliedAt)}</Badge> : null}
+            </div>
           ) : null
         }
         avatarUrl={profile.avatar_url}
         coverUrl={profile.cover_url}
         editable={isOwner}
+        plain={!profile.cover_url}
         actions={
           <>
             {chatHref ? (
@@ -182,13 +279,44 @@ export default async function CandidatePublicPage({
         }
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="min-w-0 space-y-6">
+      {facts.length ? (
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+          {facts.map((fact) => (
+            <div key={fact.label} className="min-w-0 rounded-2xl border border-sj-line bg-white px-4 py-3">
+              <dt className="text-xs text-sj-muted">{fact.label}</dt>
+              <dd className="mt-0.5 break-words text-[0.9375rem] font-semibold text-sj-ink">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      <div
+        className={cn(
+          "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]",
+          reviewJob && "lg:grid-rows-[auto_1fr]"
+        )}
+      >
+        {/* First on phones, top of the right column on desktop. */}
+        {reviewJob && user ? (
+          <div className="lg:col-start-2 lg:row-start-1">
+            <CandidateDecision
+              recruiterId={user.id}
+              studentId={id}
+              jobId={reviewJob.id}
+              jobTitle={reviewJob.title}
+              applied={Boolean(appliedAt)}
+              decision={decision}
+              stageLabel={stageLabel}
+              chatHref={chatHref}
+            />
+          </div>
+        ) : null}
+        <div className={cn("min-w-0 space-y-6", reviewJob && "lg:col-start-1 lg:row-span-2 lg:row-start-1")}>
           {isCdcSuperAdmin ? (
             <Card className="shadow-none">
               <CardContent className="space-y-3 p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="flex items-center gap-2 font-heading text-sm font-semibold">
+                  <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
                     <FileText className="h-4 w-4" />
                     CV
                   </h2>
@@ -233,16 +361,22 @@ export default async function CandidatePublicPage({
           {profile.bio ? (
             <Card className="shadow-none">
               <CardContent className="p-5 sm:p-6">
-                <h2 className="mb-2 font-heading text-sm font-semibold">About</h2>
+                <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">About</h2>
                 <p className="font-body text-sm leading-relaxed text-muted-foreground">{profile.bio}</p>
               </CardContent>
             </Card>
           ) : null}
 
+          {reviewJob && appliedAt ? (
+            <div className="empty:hidden [&>div]:mt-0 [&>div]:border [&>div]:border-sj-line [&>div]:bg-white [&>div]:p-5">
+              <ApplicationAnswersList jobId={reviewJob.id} studentId={id} screeningQuestions={reviewJob.screening_questions} />
+            </div>
+          ) : null}
+
           {student?.university || student?.degree || student?.graduation_year ? (
             <Card className="shadow-none">
               <CardContent className="p-5 sm:p-6">
-                <h2 className="mb-3 font-heading text-sm font-semibold">Education</h2>
+                <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Education</h2>
                 <div className="flex gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
                     <GraduationCap className="h-5 w-5 text-foreground" />
@@ -270,7 +404,7 @@ export default async function CandidatePublicPage({
                 <CardContent className="space-y-5 p-5 sm:p-6">
                   {career.work.length ? (
                     <div>
-                      <h2 className="mb-3 font-heading text-sm font-semibold">Experience</h2>
+                      <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Experience</h2>
                       <ul className="space-y-3">
                         {career.work.map((w) => (
                           <li key={w.id}>
@@ -296,7 +430,7 @@ export default async function CandidatePublicPage({
                   ) : null}
                   {career.projects.length ? (
                     <div>
-                      <h2 className="mb-3 font-heading text-sm font-semibold">Projects</h2>
+                      <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Projects</h2>
                       <ul className="space-y-2">
                         {career.projects.map((p) => (
                           <li key={p.id}>
@@ -315,7 +449,7 @@ export default async function CandidatePublicPage({
                   ) : null}
                   {career.certifications.length ? (
                     <div>
-                      <h2 className="mb-3 font-heading text-sm font-semibold">Certifications</h2>
+                      <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Certifications</h2>
                       <div className="flex flex-wrap gap-2">
                         {career.certifications.map((c) => (
                           <Badge key={c.id} variant="outline" className="font-normal">
@@ -334,14 +468,21 @@ export default async function CandidatePublicPage({
           {student?.skills?.length ? (
             <Card className="shadow-none">
               <CardContent className="p-5 sm:p-6">
-                <h2 className="mb-3 font-heading text-sm font-semibold">Skills</h2>
+                <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Skills</h2>
                 <div className="flex flex-wrap gap-2">
-                  {student.skills.map((s: string) => (
-                    <Badge key={s} variant="secondary" className="font-normal">
-                      {s}
-                    </Badge>
-                  ))}
+                  {student.skills.map((s: string) => {
+                    const wanted = matchedSet.has(s.trim())
+                    return (
+                      <Badge key={s} variant={wanted ? "success" : "secondary"} className={wanted ? "gap-1" : "font-normal"}>
+                        {wanted ? <Check className="size-3" aria-hidden /> : null}
+                        {s}
+                      </Badge>
+                    )
+                  })}
                 </div>
+                {matchedSkills.length ? (
+                  <p className="mt-3 text-[0.8125rem] text-sj-muted">Ticked skills are ones you asked for.</p>
+                ) : null}
               </CardContent>
             </Card>
           ) : null}
@@ -349,7 +490,7 @@ export default async function CandidatePublicPage({
           {Array.isArray(student?.tools) && student.tools.length ? (
             <Card className="shadow-none">
               <CardContent className="p-5 sm:p-6">
-                <h2 className="mb-3 font-heading text-sm font-semibold">Tools</h2>
+                <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Tools</h2>
                 <div className="flex flex-wrap gap-2">
                   {(student.tools as string[]).map((t) => (
                     <Badge key={t} variant="outline" className="font-normal">
@@ -357,6 +498,30 @@ export default async function CandidatePublicPage({
                     </Badge>
                   ))}
                 </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {showRecruiterCv && resumeHref ? (
+            <Card className="shadow-none">
+              <CardContent className="space-y-3 p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">CV</h2>
+                  <Button asChild variant="outline" className="h-11 sm:h-9">
+                    <a href={resumeHref} target="_blank" rel="noopener noreferrer">
+                      <FileText className="h-4 w-4" />
+                      Open CV
+                    </a>
+                  </Button>
+                </div>
+                {cvIsPdf ? (
+                  <iframe
+                    src={resumeHref}
+                    title={`${name} CV`}
+                    loading="lazy"
+                    className="hidden h-[32rem] w-full rounded-xl border border-sj-line bg-white sm:block"
+                  />
+                ) : null}
               </CardContent>
             </Card>
           ) : null}
@@ -380,17 +545,19 @@ export default async function CandidatePublicPage({
           />
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24">
+        <aside className={cn("space-y-4 lg:sticky lg:top-24", reviewJob && "lg:col-start-2 lg:row-start-2")}>
+          {isRecruiter && matchId ? <CandidateNotes key={matchId} matchId={matchId} initial={matchNotes} /> : null}
+
           {contactPhone || contactEmail ? (
             <Card className="shadow-none">
               <CardContent className="p-5">
-                <h2 className="mb-3 font-heading text-sm font-semibold">Contact</h2>
+                <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Contact</h2>
                 <ul className="m-0 list-none space-y-1 p-0">
                   {contactPhone ? (
                     <li>
                       <a
                         href={`tel:${contactPhone}`}
-                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-sj-lav-2"
+                        className="flex items-center gap-2.5 min-h-11 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-sj-lav-2"
                       >
                         <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <span className="truncate">{contactPhone}</span>
@@ -401,7 +568,7 @@ export default async function CandidatePublicPage({
                     <li>
                       <a
                         href={`mailto:${contactEmail}`}
-                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-sj-lav-2"
+                        className="flex items-center gap-2.5 min-h-11 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-sj-lav-2"
                       >
                         <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <span className="truncate">{contactEmail}</span>
@@ -418,9 +585,29 @@ export default async function CandidatePublicPage({
             </Card>
           ) : null}
 
+          {sharedWithEmployer.length ? (
+            <Card className="shadow-none">
+              <CardContent className="p-5">
+                <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">What you can see</h2>
+                <ul className="m-0 list-none space-y-2 p-0 text-sm">
+                  {sharedWithEmployer.map((item) => (
+                    <li key={item.label} className={cn("flex items-start gap-2", item.on ? "text-sj-ink" : "text-sj-muted")}>
+                      {item.on ? (
+                        <Check className="mt-0.5 size-4 shrink-0 text-sj-green" aria-hidden />
+                      ) : (
+                        <Minus className="mt-0.5 size-4 shrink-0" aria-hidden />
+                      )}
+                      {item.label}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
+
           <Card className="shadow-none">
             <CardContent className="p-5">
-              <h2 className="mb-3 font-heading text-sm font-semibold">Credentials</h2>
+              <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Links</h2>
               {links.length > 0 ? (
                 <ul className="m-0 list-none space-y-1 p-0">
                   {links.map(({ href, label, icon: Icon }) => (
@@ -429,7 +616,7 @@ export default async function CandidatePublicPage({
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-sj-lav-2"
+                        className="flex items-center gap-2.5 min-h-11 rounded-xl px-2 py-2 font-body text-sm text-foreground transition-colors hover:bg-sj-lav-2"
                       >
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                         {label}

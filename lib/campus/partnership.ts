@@ -310,17 +310,17 @@ export async function listEmployerPartnerships(recruiterId: string) {
       .like("path", `${CAMPUS_PARTNERSHIP_PATH_PREFIX}/employer/%/${recruiterId}`),
   ])
   if (partners.error) throw new Error(partners.error.message)
-  const rows = new Map<string, { university: string; status: CampusPartnershipStatus; tier: string | null }>()
+  const rows = new Map<string, { university: string; status: CampusPartnershipStatus; tier: string | null; since: string | null }>()
   for (const row of partners.data || []) {
     const university = directoryUniversity(row.university)
-    if (!rows.has(university)) rows.set(university, { university, status: "active", tier: row.tier || null })
+    if (!rows.has(university)) rows.set(university, { university, status: "active", tier: row.tier || null, since: row.created_at || null })
   }
   for (const raw of records.data || []) {
     const record = parseRecord(raw)
     // "Active" comes from the partner row; the record adds pending, declined and ended.
     if (!record || record.status === "active") continue
     const university = directoryUniversity(record.university)
-    rows.set(university, { university, status: record.status, tier: rows.get(university)?.tier || null })
+    rows.set(university, { university, status: record.status, tier: rows.get(university)?.tier || null, since: record.updatedAt || null })
   }
   return [...rows.values()]
 }

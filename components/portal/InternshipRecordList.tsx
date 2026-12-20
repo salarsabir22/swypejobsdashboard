@@ -7,6 +7,7 @@ import { formatPkDate } from "@/lib/datetime"
 import { InternshipRecordForm, type InternshipRecord } from "@/components/portal/InternshipRecordForm"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { humanLabel } from "@/lib/status-label"
 import { StatusBadge } from "@/components/ui/status-badge"
 
 type Row = InternshipRecord & { status: string; kind: string }
@@ -37,25 +38,24 @@ export function InternshipRecordList({ records }: { records: Row[] }) {
 
   return (
     <>
-      <ul className="space-y-2">
+      <ul className="divide-y divide-sj-line overflow-hidden rounded-2xl border border-sj-line bg-white">
         {records.map((row) =>
           editingId === row.id ? (
-            <li key={row.id}>
+            <li key={row.id} className="p-3">
               <InternshipRecordForm record={row} onDone={() => setEditingId(null)} />
             </li>
           ) : (
             <li
               key={row.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
             >
               <div className="min-w-0">
-                <p className="font-medium">
-                  {row.role_title} · {row.employer_name}
+                <p className="text-[0.9375rem] font-semibold text-sj-ink">{row.role_title}</p>
+                <p className="text-[0.8125rem] text-sj-muted">
+                  {[row.employer_name, humanLabel(row.kind), dates(row)].filter(Boolean).join(" · ")}
                 </p>
-                {row.start_date ? <p className="text-sm text-muted-foreground">{dates(row)}</p> : null}
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <StatusBadge value={row.kind} />
                 <StatusBadge value={row.status} />
                 {row.status === "self_reported" ? (
                   <>

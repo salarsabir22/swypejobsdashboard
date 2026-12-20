@@ -15,12 +15,25 @@ const FEEDBACK_BOARD_URL = /^https:\/\//.test(process.env.NEXT_PUBLIC_USERJOT_UR
 
 export type HelpTopic = { href: string; title: string; body: string; answer?: string; keywords?: string }
 
-const KINDS = ["Something is not working", "A job looks fake", "An idea", "Something else"] as const
+/** "An idea" is saved as a suggestion; every other choice is saved as a problem. */
+const IDEA = "An idea"
+const KINDS: Record<string, string[]> = {
+  student: ["Something is not working", "A job looks fake", IDEA, "Something else"],
+  recruiter: ["A job or applicant problem", "Campus approval", "Account and team", IDEA, "Something else"],
+  campus: ["Approvals and employers", "Students and data", "Reports and exports", "Staff access", "Events and advising", IDEA, "Something else"],
+}
+const SEARCH_HINT: Record<string, string> = {
+  student: "Search help, e.g. undo an application",
+  recruiter: "Search, e.g. why is my job pending?",
+  campus: "Search, e.g. export a report",
+}
 
-export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: string | null; hours: string }) {
+export function HelpCenter({ topics, role, hours }: { topics: HelpTopic[]; role: string | null; hours: string }) {
   const { toast } = useToast()
+  const audience = role === "recruiter" ? "recruiter" : role === "university" || role === "admin" ? "campus" : "student"
+  const kinds = KINDS[audience]
   const [query, setQuery] = useState("")
-  const [kind, setKind] = useState<(typeof KINDS)[number]>(KINDS[0])
+  const [kind, setKind] = useState(kinds[0])
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -53,8 +66,8 @@ export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: strin
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        disliked: kind === "An idea" ? null : `[${kind}] ${body}`,
-        improve: kind === "An idea" ? body : null,
+        disliked: kind === IDEA ? null : `[${kind}] ${body}`,
+        improve: kind === IDEA ? body : null,
       }),
     }).catch(() => null)
     setSending(false)
@@ -70,7 +83,7 @@ export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: strin
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-sj-line bg-white p-5">
-        <Label htmlFor="help-search" className="text-sm font-semibold">
+        <Label htmlFor="help-search" className="text-lg font-bold">
           How can we help?
         </Label>
         <div className="relative mt-2">
@@ -79,8 +92,8 @@ export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: strin
             id="help-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search help, e.g. undo an application"
-            className="pl-10"
+            placeholder={SEARCH_HINT[audience]}
+            className="h-11 pl-10"
           />
         </div>
       </div>
@@ -91,7 +104,7 @@ export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: strin
             t.answer ? (
               // The answer first; the link opens the page to act on it (tiles used to jump straight there).
               <details key={t.href + t.title} className="group rounded-2xl border border-sj-line bg-white p-4 open:border-sj-line-2">
-                <summary className="cursor-pointer list-none">
+                <summary className="cursor-pointer list-none rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                   <span className="block font-semibold text-sj-ink">{t.title}</span>
                   <span className="mt-1 block text-sm leading-snug text-sj-muted">{t.body}</span>
                 </summary>
@@ -126,12 +139,12 @@ export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: strin
               <Label htmlFor="help-kind" className="text-sm font-semibold">
                 What is it about?
               </Label>
-              <Select value={kind} onValueChange={(v) => setKind(v as (typeof KINDS)[number])}>
-                <SelectTrigger id="help-kind">
+              <Select value={kind} onValueChange={(v) => setKind(v)}>
+                <SelectTrigger id="help-kind" className="max-sm:h-11">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {KINDS.map((k) => (
+                  {kinds.map((k) => (
                     <SelectItem key={k} value={k}>
                       {k}
                     </SelectItem>
@@ -152,17 +165,21 @@ export function HelpCenter({ topics, hours }: { topics: HelpTopic[]; role: strin
                   if (error) setError(null)
                 }}
                 placeholder="What happened, and what did you expect?"
-                aria-describedby={error ? "help-error" : undefined}
+                aria-describedby={error ? "help-error" : "help-hint"}
                 aria-invalid={Boolean(error)}
               />
               {error ? (
                 <p id="help-error" className="text-[0.8125rem] text-sj-red">
                   {error}
                 </p>
-              ) : null}
+              ) : (
+                <p id="help-hint" className="text-xs text-sj-muted">
+                  Please write at least 10 characters.
+                </p>
+              )}
             </div>
-            <div className="flex justify-end">
-              <Button type="submit" loading={sending} loadingText="Sending…" className="rounded-full px-6">
+            <div>
+              <Button type="submit" loading={sending} loadingText="Sending…" className="rounded-full px-6 max-sm:h-11">
                 Send
               </Button>
             </div>

@@ -31,7 +31,7 @@ export function PeopleDirectoryTabs({
             href={campusQueryHref(tab.href, snapshot)}
             aria-current={selected ? "page" : undefined}
             className={cn(
-              "shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+              "inline-flex min-h-11 shrink-0 items-center whitespace-pre rounded-full px-3.5 text-sm transition-colors sm:min-h-9",
               selected
                 ? "bg-sj-ink font-semibold text-white"
                 : "border border-sj-line bg-white font-medium text-sj-ink-2 hover:border-sj-line-2 hover:text-sj-ink"

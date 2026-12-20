@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { Check } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
@@ -35,7 +36,12 @@ export function AnnouncementAck({ announcementId, done }: { announcementId: stri
     window.dispatchEvent(new Event("notifications:changed"))
   }
 
-  if (acked) return <p className="text-[0.8125rem] text-muted-foreground">Acknowledged</p>
+  if (acked) return (
+    <p className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-sj-green">
+      <Check className="size-3.5" aria-hidden />
+      Acknowledged
+    </p>
+  )
   return (
     <Button type="button" size="sm" className="rounded-full" loading={busy} onClick={() => void ack()}>
       Acknowledge

@@ -135,13 +135,13 @@ export function NewJobFlow() {
 
       {path === "choose" ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <button type="button" onClick={() => setPath("manual")} className="rounded-2xl border border-border bg-card p-6 text-left transition hover:border-primary">
-            <p className="font-heading text-lg font-semibold">Enter manually</p>
-            <p className="mt-2 text-sm text-muted-foreground">Fill in the role yourself. Save it as a draft, or send it for career office review.</p>
+          <button type="button" onClick={() => setPath("manual")} className="flex flex-col items-start justify-start rounded-2xl border border-sj-line bg-white p-6 text-left transition-colors hover:border-sj-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <p className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Fill it in yourself</p>
+            <p className="mt-2 text-sm text-muted-foreground">Three short steps: the role, pay and place, then who can apply.</p>
           </button>
-          <button type="button" onClick={() => setPath("ats")} className="rounded-2xl border border-border bg-card p-6 text-left transition hover:border-primary">
-            <p className="font-heading text-lg font-semibold">Fetch from ATS</p>
-            <p className="mt-2 text-sm text-muted-foreground">Greenhouse, Workday, FlowHCM, or another approved connector. Review mapped fields before going live.</p>
+          <button type="button" onClick={() => setPath("ats")} className="flex flex-col items-start justify-start rounded-2xl border border-sj-line bg-white p-6 text-left transition-colors hover:border-sj-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <p className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Import from your hiring system</p>
+            <p className="mt-2 text-sm text-muted-foreground">Bring a job in from Greenhouse or Workday, then check every field before you publish.</p>
           </button>
         </div>
       ) : (
@@ -158,9 +158,8 @@ export function NewJobFlow() {
                 <Button
                   key={item.id}
                   type="button"
-                  size="sm"
+                  className="h-11 rounded-full sm:h-9"
                   variant={provider === item.id ? "default" : "outline"}
-                  className="rounded-full"
                   onClick={() => {
                     setProvider(item.id)
                     setListings(null)
@@ -187,9 +186,9 @@ export function NewJobFlow() {
                     value={source}
                     onChange={(e) => setSource(e.target.value)}
                     placeholder={current.placeholder}
-                    className="h-10 rounded-xl"
+                    className="h-11 rounded-xl"
                   />
-                  <Button type="submit" className="h-10 shrink-0 rounded-full" loading={busy === "list"} disabled={!source.trim()}>
+                  <Button type="submit" className="h-11 shrink-0 rounded-full" loading={busy === "list"} disabled={!source.trim()}>
                     Find jobs
                   </Button>
                 </div>

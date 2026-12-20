@@ -196,7 +196,7 @@ export function ResumeStudio({
       kind: target.kind,
       title:
         target.kind === "resume"
-          ? doc?.title || "this resume"
+          ? doc?.title || "this CV"
           : letters.find((item) => item.id === target.id)?.title || "this letter",
       isProfile: Boolean(doc?.isProfile),
     })
@@ -344,7 +344,7 @@ export function ResumeStudio({
         title: parsed.basics.label || file.name.replace(/\.json$/i, ""),
       })
       if (documents.length >= MAX_DOCS) {
-        toast({ variant: "destructive", title: `You can keep up to ${MAX_DOCS} resumes` })
+        toast({ variant: "destructive", title: `You can keep up to ${MAX_DOCS} CVs` })
         return
       }
       setDocuments((prev) => [next, ...prev])
@@ -370,7 +370,7 @@ export function ResumeStudio({
       }
     }
     if (documents.length >= MAX_DOCS) {
-      toast({ variant: "destructive", title: `You can keep up to ${MAX_DOCS} resumes` })
+      toast({ variant: "destructive", title: `You can keep up to ${MAX_DOCS} CVs` })
       return
     }
     const next = newResumeRecord(newResume, {
@@ -385,7 +385,7 @@ export function ResumeStudio({
   const duplicateResume = () => {
     if (!record) return
     if (documents.length >= MAX_DOCS) {
-      toast({ variant: "destructive", title: `You can keep up to ${MAX_DOCS} resumes` })
+      toast({ variant: "destructive", title: `You can keep up to ${MAX_DOCS} CVs` })
       return
     }
     const copy = newResumeRecord(structuredClone(record.resume), {
@@ -466,7 +466,7 @@ export function ResumeStudio({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <TabsList>
-              <TabsTrigger value="resume">Resumes</TabsTrigger>
+              <TabsTrigger value="resume">CVs</TabsTrigger>
               <TabsTrigger value="letter">Cover letters</TabsTrigger>
             </TabsList>
             <p className={cn("text-[0.8125rem] text-muted-foreground", saveState === "error" && "text-destructive")}>{saveLabel}</p>
@@ -507,7 +507,7 @@ export function ResumeStudio({
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" aria-label="More resume actions">
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" aria-label="More CV actions">
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -518,7 +518,7 @@ export function ResumeStudio({
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => addResume(false)}>
                     <Plus />
-                    Blank resume
+                    Blank CV
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={duplicateResume} disabled={!record}>
                     <Copy />
@@ -540,7 +540,7 @@ export function ResumeStudio({
                     onSelect={() => record && askDelete({ kind: "resume", id: record.id })}
                   >
                     <Trash2 />
-                    Delete resume
+                    Delete CV
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -613,7 +613,7 @@ export function ResumeStudio({
               </Button>
               <Button type="button" variant="ghost" size="sm" className="w-full justify-start rounded-xl" onClick={() => addResume(false)}>
                 <Plus className="h-4 w-4" />
-                Blank resume
+                Blank CV
               </Button>
             </aside>
 
@@ -627,17 +627,17 @@ export function ResumeStudio({
                   ) : (
                     <div className="flex items-center gap-2 rounded-2xl border border-border bg-secondary/50 px-4 py-3 text-[0.8125rem] text-foreground">
                       <Check className="h-4 w-4 text-[var(--lp-mint-ink,#157A4F)]" />
-                      Ready to send — name, education, and skills are in.
+                      Ready to send. Your name, education and skills are in.
                     </div>
                   )}
 
                   {ats ? (
-                    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-sm font-semibold tracking-[-0.02em]">ATS check</p>
-                        <p className="text-[1.6rem] font-semibold tabular-nums tracking-[-0.04em] text-primary">{ats.score}</p>
-                      </div>
-                      <ul className="space-y-1.5 text-[0.8125rem]">
+                    <details className="group overflow-hidden rounded-2xl border border-sj-line bg-white">
+                      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-sj-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                        <span>CV check · {ats.score} out of 100</span>
+                        <ChevronDown className="size-4 shrink-0 text-sj-muted transition-transform group-open:rotate-180" aria-hidden />
+                      </summary>
+                      <ul className="space-y-1.5 border-t border-sj-line p-4 text-[0.8125rem]">
                         {ats.tips.map((tip) => (
                           <li key={tip.label} className={tip.ok ? "text-muted-foreground" : "text-foreground"}>
                             {tip.ok ? "In: " : "Add: "}
@@ -645,11 +645,15 @@ export function ResumeStudio({
                           </li>
                         ))}
                       </ul>
-                    </div>
+                    </details>
                   ) : null}
 
-                  <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-                    <p className="text-sm font-semibold tracking-[-0.02em]">Fit to a role</p>
+                  <details className="group overflow-hidden rounded-2xl border border-sj-line bg-white">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-sj-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                      <span>Fit this CV to a job</span>
+                      <ChevronDown className="size-4 shrink-0 text-sj-muted transition-transform group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <div className="space-y-3 border-t border-sj-line p-4">
                     {targetJobs.length ? (
                       <Field label="Saved or applied role">
                         <Select
@@ -688,7 +692,7 @@ export function ResumeStudio({
                     </Field>
                     {fit && jobText.trim() ? (
                       <div className="space-y-2 text-[0.8125rem]">
-                        <p className="text-muted-foreground">{fit.coverage}% of the listed requirements show up on this resume.</p>
+                        <p className="text-muted-foreground">{fit.coverage}% of the listed requirements show up on this CV.</p>
                         {fit.matched.length ? <p>You already have: {fit.matched.join(", ")}.</p> : null}
                         {fit.missing.length ? (
                           <div className="space-y-2">
@@ -736,7 +740,7 @@ export function ResumeStudio({
                             onClick={() => {
                               if (!record) return
                               if (documents.length >= MAX_DOCS) {
-                                toast({ variant: "destructive", title: `You can keep up to ${MAX_DOCS} resumes` })
+                                toast({ variant: "destructive", title: `You can keep up to ${MAX_DOCS} CVs` })
                                 return
                               }
                               const job = selectedJob
@@ -758,7 +762,8 @@ export function ResumeStudio({
                         </div>
                       </div>
                     ) : null}
-                  </div>
+                    </div>
+                  </details>
 
                   <Field label="Version name">
                     <Input
@@ -774,8 +779,8 @@ export function ResumeStudio({
                     />
                   </Field>
 
-                  <section className="space-y-3 rounded-2xl" data-resume-section="basics">
-                    <p className="text-sm font-semibold tracking-[-0.02em]">Basics</p>
+                  <section className="space-y-3 rounded-2xl border border-sj-line bg-white p-4" data-resume-section="basics">
+                    <h2 className="font-display text-base font-bold text-sj-ink">Header</h2>
                     <Field label="Full name">
                       <Input value={resume.basics.name} onChange={(e) => patchBasics({ name: e.target.value })} />
                     </Field>
@@ -829,6 +834,7 @@ export function ResumeStudio({
                           placeholder="Two or three sentences about what you want next."
                           minHeight={110}
                         />
+                        <p className="text-[0.8125rem] text-sj-muted">2 to 3 lines is enough.</p>
                       </Field>
                     </div>
                   </section>
@@ -1223,6 +1229,7 @@ export function ResumeStudio({
                   />
                 </div>
                 <div className="min-w-0 xl:sticky xl:top-24">
+                  <h2 className="mb-2 px-1 text-[0.8125rem] font-semibold text-sj-ink">Preview</h2>
                   <ResumePreview
                     // Remount per version: inline link fields kept the previous version's LinkedIn.
                     key={record?.id || "preview"}
@@ -1235,7 +1242,7 @@ export function ResumeStudio({
               </>
             ) : (
               <div className="rounded-2xl border border-dashed border-border px-6 py-14 text-center xl:col-span-2">
-                <p className="text-[0.875rem] font-semibold tracking-[-0.02em]">No resumes yet</p>
+                <p className="text-[0.875rem] font-semibold tracking-[-0.02em]">No CVs yet</p>
                 <p className="mx-auto mt-2 max-w-md text-[0.875rem] text-muted-foreground">
                   Start from your profile or open a blank page.
                 </p>
@@ -1244,7 +1251,7 @@ export function ResumeStudio({
                     New from profile
                   </Button>
                   <Button type="button" variant="outline" className="rounded-full" onClick={() => addResume(false)}>
-                    Blank resume
+                    Blank CV
                   </Button>
                 </div>
               </div>
@@ -1363,7 +1370,7 @@ export function ResumeStudio({
               <div className="rounded-2xl border border-dashed border-border px-6 py-14 text-center xl:col-span-2">
                 <p className="text-[0.875rem] font-semibold tracking-[-0.02em]">No cover letters yet</p>
                 <p className="mx-auto mt-2 max-w-md text-[0.875rem] text-muted-foreground">
-                  Generate a first draft from your resume, then tailor it to the company.
+                  Generate a first draft from your CV, then tailor it to the company.
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                   <Button type="button" className="rounded-full" onClick={() => addLetter(true)}>
@@ -1409,7 +1416,7 @@ export function ResumeStudio({
       <Dialog open={Boolean(pendingDelete)} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {deleteCopy.kind === "letter" ? "cover letter" : "resume"}?</DialogTitle>
+            <DialogTitle>Delete {deleteCopy.kind === "letter" ? "cover letter" : "CV"}?</DialogTitle>
             <DialogDescription>
               {deleteCopy.title} will be removed
               {deleteCopy.kind === "resume" && deleteCopy.isProfile ? ", including the CV on your profile." : "."}{" "}
@@ -1470,7 +1477,7 @@ function EditorList<T extends { id: string }>({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-11 w-11 sm:h-8 sm:w-8"
                   aria-label="Move up"
                   disabled={index === 0}
                   onClick={() => onMove(item.id, -1)}
@@ -1481,7 +1488,7 @@ function EditorList<T extends { id: string }>({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-11 w-11 sm:h-8 sm:w-8"
                   aria-label="Move down"
                   disabled={index === items.length - 1}
                   onClick={() => onMove(item.id, 1)}
@@ -1490,7 +1497,7 @@ function EditorList<T extends { id: string }>({
                 </Button>
               </>
             ) : null}
-            <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Remove" onClick={() => onRemove(item.id)}>
+            <Button type="button" variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8" aria-label="Remove" onClick={() => onRemove(item.id)}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>

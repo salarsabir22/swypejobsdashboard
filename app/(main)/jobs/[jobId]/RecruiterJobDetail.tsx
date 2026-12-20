@@ -19,7 +19,8 @@ import { ShareButton } from "@/components/share/ShareButton"
 import { Skeleton } from "@/components/ui/skeleton"
 
 function formatJobType(raw: string) {
-  return raw.replace(/_/g, " ")
+  const words = raw.replace(/_/g, " ")
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 type JobRow = Omit<Job, "recruiter_profiles"> & { recruiter_profiles: RecruiterProfile | null }

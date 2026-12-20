@@ -10,6 +10,7 @@ import { CampusGroupsList } from "@/components/campus/CampusGroupsList"
 import { StudentIdGroupDialog } from "@/components/campus/StudentIdGroupDialog"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
+import { FilterPills } from "@/components/dashboard/FilterPills"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { Button } from "@/components/ui/button"
 
@@ -66,19 +67,19 @@ export default async function CampusGroupsPage({
       snapshot={snapshot}
       showRange={false}
       title="Groups"
-      description="Named cohorts saved from student, alumni, or employer directories."
+      description="Saved lists of students, alumni or employers, ready to reuse."
     >
       <PeopleDirectoryTabs active="groups" snapshot={snapshot} counts={{ groups: groups.length }} />
 
       <DashboardPanel
         title={title}
         badge={`${groups.length.toLocaleString()} ${groups.length === 1 ? "group" : "groups"}`}
-        description="Create a group from filtered results, selected directory rows, a student-ID match (e.g. 2024), or an imported list."
+        description="Start from People: filter or tick rows, then choose Create group. You can also match student IDs or import a list."
         action={
           <div className="flex flex-wrap gap-2">
             {canMutate && kind !== "employers" ? <StudentIdGroupDialog kind={kind} /> : null}
-            <Button asChild size="sm" className="rounded-full">
-              <Link href={campusQueryHref(createHref, snapshot)}>+ Create from directory</Link>
+            <Button asChild size="sm" className="h-11 rounded-full sm:h-9">
+              <Link href={campusQueryHref(createHref, snapshot)}>+ New group</Link>
             </Button>
           </div>
         }
@@ -87,17 +88,15 @@ export default async function CampusGroupsPage({
           <p className="text-sm text-destructive">{loadError}</p>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              <Button asChild size="sm" variant={kind === "students" ? "default" : "outline"} className="rounded-full">
-                <Link href={campusQueryHref("/campus/people/groups?kind=students", snapshot)}>Student groups</Link>
-              </Button>
-              <Button asChild size="sm" variant={kind === "alumni" ? "default" : "outline"} className="rounded-full">
-                <Link href={campusQueryHref("/campus/people/groups?kind=alumni", snapshot)}>Alumni groups</Link>
-              </Button>
-              <Button asChild size="sm" variant={kind === "employers" ? "default" : "outline"} className="rounded-full">
-                <Link href={campusQueryHref("/campus/people/groups?kind=employers", snapshot)}>Employer groups</Link>
-              </Button>
-            </div>
+            <FilterPills
+              label="Kind of group"
+              current={kind}
+              items={[
+                { id: "students", label: "Students", href: campusQueryHref("/campus/people/groups?kind=students", snapshot) },
+                { id: "alumni", label: "Alumni", href: campusQueryHref("/campus/people/groups?kind=alumni", snapshot) },
+                { id: "employers", label: "Employers", href: campusQueryHref("/campus/people/groups?kind=employers", snapshot) },
+              ]}
+            />
             <CampusGroupsList groups={groups} canMutate={canMutate} />
           </div>
         )}

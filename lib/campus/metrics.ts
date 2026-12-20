@@ -450,6 +450,9 @@ async function buildCampusSnapshot(
   const internStudents = new Set(internApps.map((a) => a.student_id)).size
   const converted = outcomes.filter((o) => (o as { internship_converted?: boolean }).internship_converted).length
 
+  const salaries = outcomes
+    .map((o) => Number((o as { salary?: unknown }).salary))
+    .filter((pay) => Number.isFinite(pay) && pay > 0)
   const salaryGroup = (keyFn: (o: Record<string, unknown>) => string) => {
     const groups = new Map<string, number[]>()
     for (const raw of outcomes) {
@@ -744,6 +747,16 @@ async function buildCampusSnapshot(
     const o = raw as { student_id?: string; status?: string }
     if (o.student_id && (o.status === "employed" || o.status === "grad_school")) placedStudentIds.add(o.student_id)
   }
+  const byProgramme = [...deptBuckets.entries()]
+    .map(([programme, members]) => ({
+      programme,
+      students: members.length,
+      active: members.filter((s) => inCampusRange(lastActivity(s.id), period)).length,
+      applied: members.filter((s) => applicantsByStudent.has(s.id)).length,
+      placed: members.filter((s) => placedStudentIds.has(s.id)).length,
+      hired: members.filter((s) => hiredStudentIds.has(s.id)).length,
+    }))
+    .sort((a, b) => b.students - a.students || a.programme.localeCompare(b.programme))
   const placedStudents = placedStudentIds.size
 
   // One row per employer behind the employer numbers, so staff can see who they are.
@@ -802,6 +815,7 @@ async function buildCampusSnapshot(
       internshipParticipation: sourced(pct(internStudents, students.length), internStudents, "platform"),
       // Converted ÷ survey records: both sides come from first-destination data (was mixing in platform applicants, which gave 130%).
       internshipConversion: sourced(outcomes.length ? pct(converted, outcomes.length) : null, outcomes.length, outcomes.length ? "survey" : "platform", "From first-destination records"),
+      medianSalary: sourced(median(salaries), salaries.length, "survey"),
       salariesByMajor: salaryGroup((o) => {
         const stu = studentMap.get(String(o.student_id))
         return programLabel(stu?.degree) || "Unknown major"
@@ -812,7 +826,7 @@ async function buildCampusSnapshot(
       }),
       salariesByDegree: salaryGroup((o) => degreeLevel(studentMap.get(String(o.student_id))?.degree)),
       cohorts,
-      timeToFirstOfferDays: sourced(average(offerTimes), offerTimes.length, "platform"),
+      timeToFirstOfferDays: sourced(median(offerTimes), offerTimes.length, "platform"),
       industries: countBy([
         ...hired.map((m) => recruiterMap.get(m.recruiter_id)?.industry),
         ...outcomes.map((o) => (o as { industry?: string }).industry),
@@ -863,6 +877,8 @@ async function buildCampusSnapshot(
         { label: "Interview", value: interviewStudents },
         { label: "Offer", value: offerStudents },
       ],
+      hiredRegistered: students.filter((s) => hiredStudentIds.has(s.id)).length,
+      byProgramme,
       rsvps: rsvps.length,
       appointments: appointments.length,
       resumeReviews: reviews.length,
@@ -891,6 +907,10 @@ async function buildCampusSnapshot(
       byWorkMode: countBy(activeJobs.map((j) => workMode(j))),
       supplyGaps: supplyGaps.sort((a, b) => b.gap - a.gap),
       topEmployers,
+      topHiring: [...hiresByRecruiter.entries()]
+        .map(([id, hires]) => ({ name: recruiterMap.get(id)?.company_name || "Employer", hires }))
+        .sort((a, b) => b.hires - a.hires || a.name.localeCompare(b.name))
+        .slice(0, 8),
       employers: employerRows,
       repeatEmployers: [...hiresByRecruiter.values()].filter((n) => n > 1).length,
       responseRate: sourced(pct(responded, appCount), responded, "platform"),
@@ -981,7 +1001,7 @@ export const loadCampusSnapshot = cache(async (
   const university = universityFilter ?? access.university
   const period = parseCampusRange(rangeId, bounds || undefined)
   const cacheKey = [
-    "campus-snapshot-v5", // v5: current students only, swipe-based activity, one placement per student
+    "campus-snapshot-v6", // v6: placed and hired per programme, median salary, top hiring employers
     university || "all",
     access.staffRole,
     period.id,

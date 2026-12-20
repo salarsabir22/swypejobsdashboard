@@ -146,7 +146,7 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
         <div className="space-y-3 px-3 pb-2">
           {orgCard}
           {user.role === "recruiter" ? (
-            <Button asChild className="h-10 w-full rounded-full">
+            <Button asChild className="h-10 w-full rounded-full max-lg:h-11">
               <Link href="/jobs/new" onClick={onNavigate}>
                 <Plus className="h-4 w-4" />
                 Post a job
@@ -262,7 +262,7 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
         <div className="flex h-full items-center gap-1 px-2">
           <Drawer direction="left" handleOnly open={menuOpen} onOpenChange={setMenuOpen}>
             <DrawerTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full" aria-label="Open menu">
+              <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full" aria-label="Open menu">
                 <Menu className="h-5 w-5" />
               </Button>
             </DrawerTrigger>

@@ -22,13 +22,13 @@ export default async function CampusServicesPage({ searchParams }: { searchParam
       snapshot={snapshot}
       showRange={false}
       title="Advising"
-      description="Alumni mentorship, career surveys for HEC/NBEAC, CDC advising, and today’s employer interviews with your students."
+      description="Sessions students booked, interviews today, alumni mentors and career surveys."
     >
+      <DashboardPanel title="Sessions">
+        <AppointmentDesk canMutate={canCampus(snapshot.access, "mutate")} />
+      </DashboardPanel>
       <DashboardPanel title="Interviews today">
         <InterviewsTodayPanel />
-      </DashboardPanel>
-      <DashboardPanel title="Advising appointments">
-        <AppointmentDesk canMutate={canCampus(snapshot.access, "mutate")} />
       </DashboardPanel>
       <div className="grid gap-4 lg:grid-cols-2">
         <DashboardPanel title="Alumni mentors" badge={`${mentors?.length ?? 0}`}>

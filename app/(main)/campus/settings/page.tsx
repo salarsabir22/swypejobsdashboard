@@ -19,35 +19,35 @@ export default async function CampusSettingsPage({
       snapshot={snapshot}
       showRange={false}
       title="Integrations"
-      description="Campus sign-in, identity conflicts, and connected services."
+      description="Campus sign-in, access requests and connected services. Only directors can open this page."
     >
       <Suspense fallback={null}>
         <FocusAnchor id="sso" />
       </Suspense>
-      <DashboardPanel title="Campus SSO">
+      <DashboardPanel title="Campus sign-in and accounts">
         <div id="sso" className="scroll-mt-24">
           <SsoDesk identities={identities.rows} conflicts={conflicts.rows} missingTable={identities.missingTable || conflicts.missingTable} />
         </div>
       </DashboardPanel>
       <div className="grid gap-4 lg:grid-cols-2">
-        <DashboardPanel title="Identity protocol">
+        <DashboardPanel title="How people sign in">
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>Google Workspace on iobm.edu.pk is the current stand-in for campus SSO.</li>
-            <li>OIDC and SAML routes exist; they stay dark until IoBM issues client credentials.</li>
-            <li>Identities are keyed by NameID or OIDC sub, not email.</li>
+            <li>Students, alumni and staff sign in with Google Workspace on iobm.edu.pk.</li>
+            <li>Contact SwypeJobs support to switch to SAML or OIDC.</li>
+            <li>Accounts are matched by their campus sign-in ID, not by email.</li>
           </ul>
         </DashboardPanel>
-        <DashboardPanel title="Email and OTP">
+        <DashboardPanel title="Employers">
           <p className="text-sm text-muted-foreground">
-            Students and alumni sign in through campus SSO. Employers register with a confirmed work email, and their jobs reach students only after your team approves them.
+            Employers register with a confirmed work email, and their jobs reach students only after your team approves them.
           </p>
         </DashboardPanel>
         <DashboardPanel title="Data ownership">
           <p className="text-sm text-muted-foreground">
-            IoBM owns campus student, alumni, and employer records in this tenant. Equity views require consent and are written to the campus audit log.
+            IoBM owns campus student, alumni, and employer records here. Fair access numbers need student consent, and every view is logged.
           </p>
         </DashboardPanel>
-        <DashboardPanel title="Approved integrations">
+        <DashboardPanel title="Job boards">
           <p className="text-sm text-muted-foreground">
             Job board connections (LinkedIn, Indeed, Rozee) are not available yet. Contact SwypeJobs support if your office needs one.
           </p>

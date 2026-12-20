@@ -192,9 +192,9 @@ export function SsoDesk({
       ) : null}
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold">Open role conflicts</h3>
+        <h3 className="text-sm font-semibold">Access requests</h3>
         {!conflicts.length ? (
-          <p className="text-sm text-muted-foreground">No open student / faculty / employer conflicts.</p>
+          <p className="text-sm text-muted-foreground">Nobody is waiting for a role change.</p>
         ) : (
           <ul className="space-y-3">
             {conflicts.map((row) => (
@@ -262,17 +262,18 @@ export function SsoDesk({
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Roster sync</h3>
         <p className="text-sm text-muted-foreground">
-          One person per line: email, optional subject, affiliation (student, alumni, faculty, departed).
+          One person per line: email, sign-in ID (optional), then student, alumni, faculty or departed.
         </p>
         <textarea
+          aria-label="Campus roster"
           className="min-h-32 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
           value={roster}
           onChange={(e) => setRoster(e.target.value)}
           placeholder={"sara@iobm.edu.pk, SAML123, student\ngrad@gmail.com, , alumni\nleft@iobm.edu.pk, , departed"}
         />
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <label className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
           <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} />
-          Deprovision anyone on IoBM SSO who is missing from this roster
+          Remove access for anyone who is not on this roster
         </label>
         <Button
           size="sm"
@@ -285,9 +286,9 @@ export function SsoDesk({
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold">Campus identities</h3>
+        <h3 className="text-sm font-semibold">Linked campus accounts</h3>
         {!identities.length ? (
-          <p className="text-sm text-muted-foreground">No linked NameID/sub records yet.</p>
+          <p className="text-sm text-muted-foreground">No linked accounts yet.</p>
         ) : (
           <ul className="space-y-2">
             {identities.map((row) => (

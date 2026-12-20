@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { extractStoragePath, signedStorageUrl } from "@/lib/storage/signed-url"
 import { profileMediaPath } from "@/lib/storage/profile-media"
-import { getInitials } from "@/lib/utils"
+import { cn, getInitials } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -23,6 +23,7 @@ export function ProfileHero({
   coverUrl,
   editable = false,
   photoKind = "avatar",
+  plain = false,
   actions,
 }: {
   userId: string
@@ -33,6 +34,8 @@ export function ProfileHero({
   coverUrl?: string | null
   editable?: boolean
   photoKind?: "avatar" | "logo"
+  /** No cover band: the photo, name and buttons sit on one white card. */
+  plain?: boolean
   actions?: ReactNode
 }) {
   const router = useRouter()
@@ -184,57 +187,61 @@ export function ProfileHero({
   }
 
   const rounded = photoKind === "logo"
+  const photoSize = plain ? "h-20 w-20 sm:h-[5.25rem] sm:w-[5.25rem]" : "h-24 w-24 ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]"
+  const textClamp = plain ? "break-words" : "truncate"
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="apple-vibrancy-header relative h-32 sm:h-40">
-        {cover ? (
-          <button
-            type="button"
-            className="absolute inset-0 h-full w-full"
-            aria-label="View cover photo"
-            onClick={() => setViewer({ src: cover, alt: "Cover photo" })}
-          >
-            <img
-              src={cover}
-              alt=""
-              className="h-full w-full object-cover"
-              onError={() => void refreshImageUrl("cover")}
-              onLoad={() => markImageLoaded("cover")}
-            />
-          </button>
-        ) : null}
-        <div className="pointer-events-none absolute inset-0 bg-black/15" />
-        {editable ? (
-          <>
-            <input
-              ref={coverInput}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              className="hidden"
-              onChange={onFile("cover")}
-            />
-            <Button
+      {plain ? null : (
+        <div className="apple-vibrancy-header relative h-32 sm:h-40">
+          {cover ? (
+            <button
               type="button"
-              size="sm"
-              variant="secondary"
-              className="absolute bottom-3 right-3 h-8 rounded-full bg-white/95 text-foreground hover:bg-white"
-              disabled={busy !== null}
-              loading={busy === "cover"}
-              loadingText="Uploading…"
-              onClick={() => coverInput.current?.click()}
+              className="absolute inset-0 h-full w-full"
+              aria-label="View cover photo"
+              onClick={() => setViewer({ src: cover, alt: "Cover photo" })}
             >
-              <Camera className="h-3.5 w-3.5" />
-              {cover ? "Change cover" : "Add cover"}
-            </Button>
-          </>
-        ) : null}
-      </div>
+              <img
+                src={cover}
+                alt=""
+                className="h-full w-full object-cover"
+                onError={() => void refreshImageUrl("cover")}
+                onLoad={() => markImageLoaded("cover")}
+              />
+            </button>
+          ) : null}
+          <div className="pointer-events-none absolute inset-0 bg-black/15" />
+          {editable ? (
+            <>
+              <input
+                ref={coverInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={onFile("cover")}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="absolute bottom-3 right-3 h-8 rounded-full bg-white/95 text-foreground hover:bg-white"
+                disabled={busy !== null}
+                loading={busy === "cover"}
+                loadingText="Uploading…"
+                onClick={() => coverInput.current?.click()}
+              >
+                <Camera className="h-3.5 w-3.5" />
+                {cover ? "Change cover" : "Add cover"}
+              </Button>
+            </>
+          ) : null}
+        </div>
+      )}
 
-      <div className="px-5 pb-6 sm:px-8">
+      <div className={plain ? "p-5 sm:p-6" : "px-5 pb-6 sm:px-8"}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 gap-4">
-            <div id="profile-photo" tabIndex={-1} className="relative -mt-12 shrink-0 sm:-mt-14">
+            <div id="profile-photo" tabIndex={-1} className={cn("relative shrink-0", plain ? "self-start" : "-mt-12 sm:-mt-14")}>
               {photo ? (
                 <button
                   type="button"
@@ -243,7 +250,7 @@ export function ProfileHero({
                   onClick={() => setViewer({ src: photo, alt: "Profile photo" })}
                 >
                   {rounded ? (
-                    <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl bg-card ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
+                    <div className={cn("flex items-center justify-center overflow-hidden rounded-2xl bg-card", photoSize)}>
                       <img
                         src={photo}
                         alt=""
@@ -253,24 +260,24 @@ export function ProfileHero({
                       />
                     </div>
                   ) : (
-                    <Avatar className="h-24 w-24 ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
+                    <Avatar className={photoSize}>
                       <AvatarImage
                         src={photo}
                         alt=""
                         onError={() => void refreshImageUrl("photo")}
                         onLoad={() => markImageLoaded("photo")}
                       />
-                      <AvatarFallback className="text-xl font-semibold">{getInitials(name)}</AvatarFallback>
+                      <AvatarFallback className={cn("text-xl font-semibold", plain && "bg-sj-lav text-sj-violet-deep")}>{getInitials(name)}</AvatarFallback>
                     </Avatar>
                   )}
                 </button>
               ) : rounded ? (
-                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl bg-card ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
+                <div className={cn("flex items-center justify-center overflow-hidden rounded-2xl bg-card", photoSize)}>
                   <span className="font-heading text-xl font-semibold text-muted-foreground">{getInitials(name)}</span>
                 </div>
               ) : (
-                <Avatar className="h-24 w-24 ring-4 ring-card sm:h-[6.5rem] sm:w-[6.5rem]">
-                  <AvatarFallback className="text-xl font-semibold">{getInitials(name)}</AvatarFallback>
+                <Avatar className={photoSize}>
+                  <AvatarFallback className={cn("text-xl font-semibold", plain && "bg-sj-lav text-sj-violet-deep")}>{getInitials(name)}</AvatarFallback>
                 </Avatar>
               )}
               {editable ? (
@@ -294,15 +301,15 @@ export function ProfileHero({
                 </>
               ) : null}
             </div>
-            <div className="min-w-0 pt-3 sm:pt-4">
-              <h1 className="truncate font-display text-[1.375rem] font-bold tracking-[-0.02em] text-foreground sm:text-[1.5rem]">
+            <div className={cn("min-w-0", plain ? "self-center" : "pt-3 sm:pt-4")}>
+              <h1 className={cn(textClamp, "font-display text-[1.375rem] font-bold tracking-[-0.02em] text-foreground sm:text-[1.5rem]")}>
                 {name}
               </h1>
-              {headline ? <p className="mt-1 truncate font-body text-sm text-muted-foreground">{headline}</p> : null}
+              {headline ? <p className={cn(textClamp, "mt-1 font-body text-sm text-muted-foreground")}>{headline}</p> : null}
               {subline ? <div className="mt-1">{subline}</div> : null}
             </div>
           </div>
-          {actions ? <div className="flex flex-wrap items-center gap-2 sm:pt-4">{actions}</div> : null}
+          {actions ? <div className={cn("flex flex-wrap items-center gap-2", plain ? "sm:shrink-0" : "sm:pt-4")}>{actions}</div> : null}
         </div>
       </div>
       <Dialog open={Boolean(viewer)} onOpenChange={(open) => { if (!open) setViewer(null) }}>

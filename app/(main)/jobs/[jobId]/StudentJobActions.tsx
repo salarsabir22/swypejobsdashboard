@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Bookmark, X, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { applyHref, jobAsksQuestions } from "@/lib/jobs/screening"
 import { useRouter } from "next/navigation"
@@ -17,6 +16,7 @@ export function StudentJobActions({
   userId,
   jobId,
   jobTitle,
+  companyName,
   screeningQuestions,
   closed = false,
   profileIncomplete = false,
@@ -24,6 +24,7 @@ export function StudentJobActions({
   userId: string
   jobId: string
   jobTitle: string
+  companyName?: string | null
   screeningQuestions?: unknown
   /** Application deadline has passed; only existing responses are shown. */
   closed?: boolean
@@ -37,18 +38,17 @@ export function StudentJobActions({
   const [loadingState, setLoadingState] = useState<"idle" | "fetch" | "act">("fetch")
   const [pendingAction, setPendingAction] = useState<Direction | null>(null)
 
-  const loadSwipe = useCallback(async () => {
-    setLoadingState("fetch")
-    const supabase = createClient()
-    const { data } = await supabase
+  const loadSwipe = useCallback(() => {
+    return createClient()
       .from("job_swipes")
       .select("direction")
       .eq("student_id", userId)
       .eq("job_id", jobId)
       .maybeSingle()
-    const d = data?.direction as Direction | undefined
-    setDirection(d ?? null)
-    setLoadingState("idle")
+      .then(({ data }) => {
+        setDirection((data?.direction as Direction | undefined) ?? null)
+        setLoadingState("idle")
+      })
   }, [userId, jobId])
 
   useEffect(() => {
@@ -90,165 +90,141 @@ export function StudentJobActions({
     setLoadingState("idle")
   }
 
+  /** Apply to a role already saved or passed on: one response per job, so the old one goes first. */
+  const undoAndApply = async () => {
+    // The apply page takes it from here; a saved role stays saved until the form is sent.
+    if (direction === "saved" && needsApplyForm) {
+      router.push(applyHref(jobId))
+      return
+    }
+    setLoadingState("act")
+    setPendingAction("right")
+    const supabase = createClient()
+    await supabase.from("job_swipes").delete().eq("student_id", userId).eq("job_id", jobId)
+    if (needsApplyForm) {
+      setPendingAction(null)
+      setLoadingState("idle")
+      router.push(applyHref(jobId))
+      return
+    }
+    const { error } = await supabase.from("job_swipes").insert({
+      student_id: userId,
+      job_id: jobId,
+      direction: "right",
+    })
+    if (error) {
+      toast({ variant: "destructive", title: "Could not apply", description: error.message })
+      setPendingAction(null)
+      setLoadingState("idle")
+      void loadSwipe()
+      return
+    }
+    setDirection("right")
+    toast({ title: "Applied", description: jobTitle })
+    setPendingAction(null)
+    setLoadingState("idle")
+  }
+
   if (loadingState === "fetch") {
     return (
       <div className="space-y-4" role="status" aria-label="Loading your status">
         <Skeleton className="h-4 w-48" />
-        <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
-          <Skeleton className="h-11 flex-1 rounded-xl" />
-          <Skeleton className="h-11 flex-1 rounded-xl" />
-          <Skeleton className="h-11 flex-1 rounded-xl" />
-        </div>
+        <Skeleton className="h-11 w-full rounded-full" />
+        <Skeleton className="h-11 w-full rounded-full" />
       </div>
     )
   }
 
   if (direction === "right") {
     return (
-      <Card className="border-primary/20 bg-muted/30 shadow-none">
-        <CardContent className="space-y-3 p-5">
-          <CardDescription className="text-foreground/90">
-            You have applied to this role. Recruiters see your profile when they review applicants.
-          </CardDescription>
-          <Button variant="link" className="h-auto p-0 text-primary" asChild>
-            <Link href="/matches">View applications</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  if (direction === "saved") {
-    return (
-      <Card className="border-border bg-muted/30 shadow-none">
-        <CardContent className="space-y-3 p-5">
-          <CardDescription className="text-foreground/90">
-            Saved for later. Open Saved jobs when you’re ready to apply.
-          </CardDescription>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="link" className="h-auto p-0 text-primary" asChild>
-              <Link href="/saved">View saved roles</Link>
-            </Button>
-            <Button variant="link" className="h-auto p-0 text-muted-foreground" asChild>
-              <Link href="/discover">Back to Discover</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  if (direction === "left") {
-    const undoAndApply = async () => {
-      setLoadingState("act")
-      setPendingAction("right")
-      const supabase = createClient()
-      await supabase.from("job_swipes").delete().eq("student_id", userId).eq("job_id", jobId)
-      if (needsApplyForm) {
-        setPendingAction(null)
-        setLoadingState("idle")
-        router.push(applyHref(jobId))
-        return
-      }
-      const { error } = await supabase.from("job_swipes").insert({
-        student_id: userId,
-        job_id: jobId,
-        direction: "right",
-      })
-      if (error) {
-        toast({ variant: "destructive", title: "Could not apply", description: error.message })
-        setPendingAction(null)
-        setLoadingState("idle")
-        void loadSwipe()
-        return
-      }
-      setDirection("right")
-      toast({ title: "Applied", description: jobTitle })
-      setPendingAction(null)
-      setLoadingState("idle")
-    }
-
-    return (
-      <Card className="">
-        <CardContent className="space-y-4 p-5">
-          <p className="font-body text-sm text-muted-foreground">
-            You passed on this listing. If that was a mistake, undo and apply.
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              className="rounded-full"
-              loading={pendingAction === "right"}
-              loadingText="Applying…"
-              onClick={() => void undoAndApply()}
-            >
-              Undo & apply
-            </Button>
-            <Button variant="outline" className="rounded-full" asChild>
-              <Link href="/discover">Discover more roles</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-3">
+        <p className="flex items-center gap-2 font-semibold text-sj-ink">
+          <Check className="size-4 shrink-0 text-sj-green" strokeWidth={2.5} aria-hidden />
+          You applied
+        </p>
+        <p className="text-sm text-sj-ink-2">Recruiters see your profile when they review applicants.</p>
+        <Button variant="outline" className="h-11 w-full" asChild>
+          <Link href="/matches">View applications</Link>
+        </Button>
+      </div>
     )
   }
 
   if (closed) {
     return (
-      <Card className="">
-        <CardContent className="space-y-4 p-5">
-          <p className="font-body text-sm text-muted-foreground">
-            Applications for this role have closed. You can still browse similar openings.
-          </p>
-          <Button className="rounded-full" asChild>
-            <Link href="/discover">Discover more roles</Link>
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="space-y-3">
+        <p className="text-sm text-sj-ink-2">Applications for this role have closed. You can still browse similar openings.</p>
+        <Button className="h-11 w-full" asChild>
+          <Link href="/discover">Discover more roles</Link>
+        </Button>
+      </div>
+    )
+  }
+
+  if (direction === "saved" || direction === "left") {
+    const saved = direction === "saved"
+    return (
+      <div className="space-y-2.5">
+        <p className="pb-1 text-sm text-sj-ink-2">
+          {saved ? "Saved for later. Apply when you’re ready." : "You passed on this listing. If that was a mistake, undo and apply."}
+        </p>
+        <Button
+          type="button"
+          variant="gradient"
+          className="h-11 w-full"
+          loading={pendingAction === "right"}
+          loadingText="Applying…"
+          onClick={() => void undoAndApply()}
+        >
+          {saved ? "Apply" : "Undo & apply"}
+        </Button>
+        <Button variant="outline" className="h-11 w-full" asChild>
+          <Link href={saved ? "/saved" : "/discover"}>{saved ? "View saved roles" : "Discover more roles"}</Link>
+        </Button>
+      </div>
     )
   }
 
   const busy = loadingState === "act"
 
   return (
-    <div className="space-y-4">
-      <p className="font-body text-sm text-muted-foreground">Apply, save for later, or pass.</p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
+    <div className="space-y-2.5">
+      <p className="pb-1 text-sm text-sj-ink-2">Applying sends your profile and CV to {companyName || "the employer"}.</p>
+      <Button
+        type="button"
+        variant="gradient"
+        className="h-11 w-full"
+        disabled={busy}
+        loading={pendingAction === "right"}
+        loadingText="Applying…"
+        onClick={() => void act("right")}
+      >
+        Apply
+      </Button>
+      <div className="grid grid-cols-2 gap-2.5">
         <Button
           type="button"
-          variant="action"
-          className="h-11 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
-          disabled={busy}
-          loading={pendingAction === "left"}
-          loadingText="Passing…"
-          onClick={() => void act("left")}
-        >
-          <X className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
-          Pass
-        </Button>
-        <Button
-          type="button"
-          variant="action"
-          className="h-11 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
+          variant="outline"
+          className="h-11"
           disabled={busy}
           loading={pendingAction === "saved"}
           loadingText="Saving…"
           onClick={() => void act("saved")}
         >
-          <Bookmark className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+          <Bookmark strokeWidth={1.75} aria-hidden />
           Save
         </Button>
         <Button
           type="button"
-          variant="action"
-          className="h-11 min-w-[6.5rem] flex-1 gap-2 rounded-xl"
+          variant="outline"
+          className="h-11"
           disabled={busy}
-          loading={pendingAction === "right"}
-          loadingText="Applying…"
-          onClick={() => void act("right")}
+          loading={pendingAction === "left"}
+          loadingText="Passing…"
+          onClick={() => void act("left")}
         >
-          <Check className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
-          Apply
+          <X strokeWidth={1.75} aria-hidden />
+          Not for me
         </Button>
       </div>
     </div>

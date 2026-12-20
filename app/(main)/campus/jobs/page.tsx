@@ -7,6 +7,7 @@ import { withCampusMatch } from "@/lib/campus/directory"
 import { humanLabel } from "@/lib/status-label"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
+import { FilterPills } from "@/components/dashboard/FilterPills"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -16,10 +17,26 @@ import { canCampus } from "@/lib/campus/rbac"
 import { ReferralStatusSelect } from "@/components/campus/ReferralStatusSelect"
 import type { ReferralStatus } from "@/lib/campus/referrals"
 import { formatPkDate } from "@/lib/datetime"
+import { formatSalary } from "@/lib/jobs/salary"
+import { deadlinePassed, formatDeadline } from "@/lib/jobs/deadline"
 
 const PAGE_SIZE = 25
 // Enough for any one campus; the table pages through them 25 at a time.
 const MAX_LISTINGS = 1000
+
+type JobRow = {
+  id: string
+  title: string
+  job_type: string | null
+  is_active: boolean | null
+  recruiter_profiles: { company_name: string | null } | { company_name: string | null }[] | null
+  salary_min?: number | null
+  salary_max?: number | null
+  salary_currency?: string | null
+  compensation_note?: string | null
+  application_deadline?: string | null
+}
+const JOB_FIELDS = "id, title, job_type, is_active, created_at, location, recruiter_profiles(company_name)"
 
 type ListingStatus = "live" | "awaiting_review" | "held" | "rejected" | "archived"
 const STATUS_FILTERS: { id: ListingStatus | "all"; label: string }[] = [
@@ -50,11 +67,11 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
   const canEdit = isCampusSuperAdmin(snapshot.access)
   const supabase = await createClient()
 
-  const { data: jobs } = await supabase
-    .from("jobs")
-    .select("id, title, job_type, is_active, created_at, location, recruiter_profiles(company_name)")
-    .order("created_at", { ascending: false })
-    .limit(MAX_LISTINGS)
+  const jobQuery = (fields: string) =>
+    supabase.from("jobs").select(fields).order("created_at", { ascending: false }).limit(MAX_LISTINGS)
+  // Pay and closing date are extras: fall back to the plain list if this database lacks a column.
+  const fullJobs = await jobQuery(`${JOB_FIELDS}, salary_min, salary_max, salary_currency, compensation_note, application_deadline`)
+  const jobs = (fullJobs.error ? (await jobQuery(JOB_FIELDS)).data : fullJobs.data) as JobRow[] | null
   const { data: reviews } = await supabase.from("campus_job_reviews").select("job_id, university, status")
   // Counts come from this campus's students only, with the service client (RLS hides other
   // people's applications). Applied = applications, not matches (QA DATA-5).
@@ -124,6 +141,9 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
       title: job.title,
       company: company?.company_name || "Employer",
       type: humanLabel(job.job_type, "Role"),
+      pay: formatSalary({ min: job.salary_min, max: job.salary_max, currency: job.salary_currency, note: job.compensation_note }),
+      closes: formatDeadline(job.application_deadline),
+      closed: deadlinePassed(job.application_deadline),
       status: listingStatus(job.is_active, reviewMap.get(job.id), Boolean(university)),
       ...pipeline,
     }
@@ -199,17 +219,152 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
       title="Jobs"
       description={
         canEdit
-          ? "Active, expired, and archived jobs and internships. Preview any listing as students see it, or edit it as CDC super admin."
-          : "Active, expired, and archived jobs and internships. Preview any listing as students see it."
+          ? "Every job and internship, from waiting for review to closed. Preview one as students see it, or edit it."
+          : "Every job and internship, from waiting for review to closed. Preview one as students see it."
+      }
+      actions={
+        <Button asChild className="h-11 rounded-full sm:h-10">
+          <Link href="/campus/approvals">
+            Review pending{statusCounts.get("awaiting_review") ? ` (${statusCounts.get("awaiting_review")})` : ""}
+          </Link>
+        </Button>
       }
     >
+      <div id="listings" className="scroll-mt-24">
       <DashboardPanel
-        title="Hiring stages for listings below"
-        description={`Totals for the ${rows.length} ${rows.length === 1 ? "role" : "roles"} in the table below${statusFilter !== "all" || search ? " (filtered)" : ""}.`}
+        title="Listings"
+        description={rows.length > PAGE_SIZE ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + pageRows.length} of ${rows.length}` : undefined}
+      >
+        <div className="mb-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <form action="/campus/jobs" method="get" className="flex min-w-[14rem] flex-1 gap-2" role="search">
+              {(["campus", "range", "from", "to"] as const).map((key) =>
+                params[key] ? <input key={key} type="hidden" name={key} value={params[key] as string} /> : null
+              )}
+              {statusFilter !== "all" ? <input type="hidden" name="status" value={statusFilter} /> : null}
+              <input
+                type="search"
+                name="q"
+                defaultValue={params.q || ""}
+                placeholder="Search role or company"
+                aria-label="Search listings"
+                className="h-11 w-full rounded-full border border-border bg-background px-4 text-sm sm:h-9"
+              />
+              <Button type="submit" size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+                Search
+              </Button>
+            </form>
+          </div>
+          <FilterPills
+            label="Filter by status"
+            current={statusFilter}
+            items={STATUS_FILTERS.map((f) => ({ ...f, count: statusCounts.get(f.id) || 0, href: pageHref(1, f.id) }))}
+          />
+        </div>
+        {!rows.length ? (
+          statusFilter !== "all" || search ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No listings match these filters.</p>
+          ) :
+          <DashboardEmptyState
+            icon={Briefcase}
+            title="No jobs yet"
+            description="When employers post roles for this campus, they appear here with application counts."
+          />
+        ) : (
+          <>
+          <ul className="space-y-3 md:hidden">
+            {pageRows.map((row) => (
+              <li key={row.id} id={`m-${row.id}`} className="rounded-2xl border border-border p-3.5">
+                <p className="font-medium leading-snug">{row.title}</p>
+                <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">
+                  {[row.company, row.type, row.pay].filter(Boolean).join(" · ")}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                  <StatusBadge value={row.status} />
+                  {row.closes ? <span>{row.closed ? "Closed" : "Closes"} {row.closes}</span> : null}
+                </div>
+                {/* One line of counts: four boxes of zeros made every card twice as tall. */}
+                <p className="mt-2 text-[0.8125rem] tabular-nums text-muted-foreground">
+                  {row.applied} applied · {row.shortlisted} shortlisted · {row.interview} interview · {row.hired} hired
+                </p>
+                <div className="mt-2.5 flex gap-2">{listingActions(row, true)}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Job</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Applied</TableHead>
+                <TableHead>Shortlisted</TableHead>
+                <TableHead>Interview</TableHead>
+                <TableHead>Hired</TableHead>
+                <TableHead>Closes</TableHead>
+                <TableHead className="text-right">Listing</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pageRows.map((row) => (
+                <TableRow key={row.id} id={row.id} className={row.id === params.job ? "bg-primary/5" : undefined}>
+                  <TableCell>
+                    <p className="font-medium">{row.title}</p>
+                    <p className="text-muted-foreground">
+                      {row.company} · {row.type}
+                    </p>
+                    {row.pay ? <p className="text-[0.8125rem] text-muted-foreground">{row.pay}</p> : null}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge value={row.status} className="whitespace-nowrap" />
+                  </TableCell>
+                  <TableCell>{row.applied}</TableCell>
+                  <TableCell>{row.shortlisted}</TableCell>
+                  <TableCell>{row.interview}</TableCell>
+                  <TableCell>{row.hired}</TableCell>
+                  <TableCell className="whitespace-nowrap text-[0.8125rem] text-muted-foreground">
+                    {row.closes ? (row.closed ? `Closed ${row.closes}` : row.closes) : "—"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1.5">{listingActions(row)}</div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          </div>
+          {totalPages > 1 ? (
+            <nav aria-label="Listings pages" className="mt-4 flex items-center justify-between gap-3">
+              {page > 1 ? (
+                <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+                  <Link href={pageHref(page - 1)}>← Newer</Link>
+                </Button>
+              ) : (
+                <span />
+              )}
+              <span className="text-[0.8125rem] text-muted-foreground">
+                Page {page} of {totalPages}
+              </span>
+              {page < totalPages ? (
+                <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+                  <Link href={pageHref(page + 1)}>Older →</Link>
+                </Button>
+              ) : (
+                <span />
+              )}
+            </nav>
+          ) : null}
+          </>
+        )}
+      </DashboardPanel>
+      </div>
+      <DashboardPanel
+        title="Where applications stand"
+        description={`Totals for the ${rows.length} ${rows.length === 1 ? "role" : "roles"} in the list above${statusFilter !== "all" || search ? " (filtered)" : ""}.`}
       >
         <div className="flex flex-wrap gap-3 text-sm">
           {stageCounts.map((row) => (
-            <span key={row.label} className="rounded-full bg-secondary px-3 py-1.5">
+            <span key={row.label} className="rounded-full border border-sj-line px-3 py-1.5 tabular-nums">
               {row.label} · {row.value}
             </span>
           ))}
@@ -249,138 +404,6 @@ export default async function CampusJobsPage({ searchParams }: { searchParams: P
           </DashboardPanel>
         </div>
       ) : null}
-      <div id="listings" className="scroll-mt-24">
-      <DashboardPanel
-        title="Listings"
-        description={rows.length > PAGE_SIZE ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + pageRows.length} of ${rows.length}` : undefined}
-      >
-        <div className="mb-4 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <form action="/campus/jobs" method="get" className="flex min-w-[14rem] flex-1 gap-2" role="search">
-              {(["campus", "range", "from", "to"] as const).map((key) =>
-                params[key] ? <input key={key} type="hidden" name={key} value={params[key] as string} /> : null
-              )}
-              {statusFilter !== "all" ? <input type="hidden" name="status" value={statusFilter} /> : null}
-              <input
-                type="search"
-                name="q"
-                defaultValue={params.q || ""}
-                placeholder="Search role or company"
-                aria-label="Search listings"
-                className="h-11 w-full rounded-full border border-border bg-background px-4 text-sm sm:h-9"
-              />
-              <Button type="submit" size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
-                Search
-              </Button>
-            </form>
-            <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
-              <Link href="/campus/approvals">Review pending jobs</Link>
-            </Button>
-          </div>
-          <div className="flex flex-wrap gap-1.5" aria-label="Filter by status">
-            {STATUS_FILTERS.map((f) => (
-              <Link
-                key={f.id}
-                href={pageHref(1, f.id)}
-                aria-current={statusFilter === f.id ? "page" : undefined}
-                className={`rounded-full border px-3 py-1 text-[0.8125rem] ${statusFilter === f.id ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
-              >
-                {f.label} · {statusCounts.get(f.id) || 0}
-              </Link>
-            ))}
-          </div>
-        </div>
-        {!rows.length ? (
-          statusFilter !== "all" || search ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No listings match these filters.</p>
-          ) :
-          <DashboardEmptyState
-            icon={Briefcase}
-            title="No jobs yet"
-            description="When employers post roles for this campus, they appear here with application counts."
-          />
-        ) : (
-          <>
-          <ul className="space-y-3 md:hidden">
-            {pageRows.map((row) => (
-              <li key={row.id} id={`m-${row.id}`} className="rounded-2xl border border-border p-3.5">
-                <p className="font-medium leading-snug">{row.title}</p>
-                <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">
-                  {row.company} · {row.type}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <StatusBadge value={row.status} />
-                </div>
-                {/* One line of counts: four boxes of zeros made every card twice as tall. */}
-                <p className="mt-2 text-[0.8125rem] tabular-nums text-muted-foreground">
-                  {row.applied} applied · {row.shortlisted} shortlisted · {row.interview} interview · {row.hired} hired
-                </p>
-                <div className="mt-2.5 flex gap-2">{listingActions(row, true)}</div>
-              </li>
-            ))}
-          </ul>
-          <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Applied</TableHead>
-                <TableHead>Shortlisted</TableHead>
-                <TableHead>Interview</TableHead>
-                <TableHead>Hired</TableHead>
-                <TableHead className="text-right">Listing</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pageRows.map((row) => (
-                <TableRow key={row.id} id={row.id} className={row.id === params.job ? "bg-primary/5" : undefined}>
-                  <TableCell>
-                    <p className="font-medium">{row.title}</p>
-                    <p className="text-muted-foreground">
-                      {row.company} · {row.type}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge value={row.status} />
-                  </TableCell>
-                  <TableCell>{row.applied}</TableCell>
-                  <TableCell>{row.shortlisted}</TableCell>
-                  <TableCell>{row.interview}</TableCell>
-                  <TableCell>{row.hired}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1.5">{listingActions(row)}</div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          </div>
-          {totalPages > 1 ? (
-            <nav aria-label="Listings pages" className="mt-4 flex items-center justify-between gap-3">
-              {page > 1 ? (
-                <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
-                  <Link href={pageHref(page - 1)}>← Newer</Link>
-                </Button>
-              ) : (
-                <span />
-              )}
-              <span className="text-[0.8125rem] text-muted-foreground">
-                Page {page} of {totalPages}
-              </span>
-              {page < totalPages ? (
-                <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
-                  <Link href={pageHref(page + 1)}>Older →</Link>
-                </Button>
-              ) : (
-                <span />
-              )}
-            </nav>
-          ) : null}
-          </>
-        )}
-      </DashboardPanel>
-      </div>
     </CampusFrame>
   )
 }

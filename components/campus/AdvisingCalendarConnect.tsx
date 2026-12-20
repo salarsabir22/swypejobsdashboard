@@ -45,17 +45,17 @@ export function AdvisingCalendarConnect() {
             {status?.connected
               ? "Students booking advising only see times you’re free (Mon–Fri, 9am–5pm). Confirmed sessions are added to your calendar with a Meet link and the student is invited."
               : status && !status.configured
-                ? "Google Calendar isn’t configured for this workspace yet. Ask a platform admin to add the Google OAuth keys."
+                ? "Google Calendar isn’t set up for SwypeJobs yet. Contact SwypeJobs support to turn it on."
                 : "Connect your calendar so students can book from your real availability instead of guessing a time."}
           </p>
         </div>
       </div>
       {status?.connected ? (
-        <Button type="button" variant="outline" size="sm" className="rounded-full" loading={busy} onClick={() => void disconnect()}>
+        <Button type="button" variant="outline" size="sm" className="h-11 rounded-full sm:h-9" loading={busy} onClick={() => void disconnect()}>
           Disconnect
         </Button>
       ) : status?.configured ? (
-        <Button asChild size="sm" className="rounded-full">
+        <Button asChild size="sm" className="h-11 rounded-full sm:h-9">
           <a href="/api/calendar/google/start?next=/campus/appointments">Connect Google Calendar</a>
         </Button>
       ) : null}

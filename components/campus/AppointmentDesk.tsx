@@ -102,14 +102,26 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
     if (await patch({ id: moving.id, startsAt })) setMoving(null)
   }
 
+  // Anything staff can still act on comes first, soonest first; finished sessions follow, newest first.
+  const isOpen = (row: Row) => appointmentState(row.status, row.starts_at, mountedAt).actions.length > 0
+  const at = (row: Row) => new Date(row.starts_at || 0).getTime() || 0
+  const open = rows.filter(isOpen).sort((a, b) => at(a) - at(b))
+  const done = rows.filter((row) => !isOpen(row)).sort((a, b) => at(b) - at(a))
+  const ordered = [...open, ...done]
+
   return (
     <div className="space-y-3">
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <ul className="space-y-3">
-        {rows.map((row) => {
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {rows.length ? (
+        <p className="text-sm text-sj-muted">
+          {open.length} to handle or coming up · {done.length} finished
+        </p>
+      ) : null}
+      <ul className="divide-y divide-sj-line">
+        {ordered.map((row) => {
           const state = appointmentState(row.status, row.starts_at)
           return (
-          <li key={row.id} className="space-y-2 rounded-2xl border border-border p-4">
+          <li key={row.id} className="space-y-2 py-4 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1.5">
                 <p className="font-medium">{row.student_name} · {row.topic}</p>
@@ -126,7 +138,7 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
               <label className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-muted-foreground">{state.display === "requested" ? "Assign to" : "Reassign to"}</span>
                 <select
-                  className="h-8 rounded-full border border-border bg-background px-3 text-sm"
+                  className="h-11 max-w-full rounded-full border border-border bg-background px-3 text-sm sm:h-9"
                   value={state.display === "requested" ? picked[row.id] || me : row.advisor_id || ""}
                   onChange={(e) => {
                     const value = e.target.value
@@ -149,8 +161,8 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
                     key={action}
                     type="button"
                     size="sm"
-                    variant="outline"
-                    className="rounded-full"
+                    variant={action === "confirmed" || action === "completed" ? "default" : "outline"}
+                    className="h-11 rounded-full sm:h-9"
                     disabled={busyId === row.id}
                     onClick={() =>
                       void patch({
@@ -168,7 +180,7 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="rounded-full"
+                    className="h-11 rounded-full sm:h-9"
                     onClick={() => setMoving({ id: row.id, at: row.starts_at ? toPkLocal(row.starts_at) : "" })}
                   >
                     Change time
@@ -181,10 +193,10 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
                 <Label htmlFor={`move-${row.id}`}>New time ({APP_TIMEZONE_LABEL})</Label>
                 <DateTimePicker id={`move-${row.id}`} value={moving.at} onChange={(at) => setMoving({ id: row.id, at })} min={toPkLocal(mountedAt)} minuteStep={15} />
                 <div className="flex gap-2">
-                  <Button type="button" size="sm" loading={busyId === row.id} onClick={() => void saveMove()}>
+                  <Button type="button" size="sm" className="h-11 rounded-full sm:h-9" loading={busyId === row.id} onClick={() => void saveMove()}>
                     Save new time
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setMoving(null)}>
+                  <Button type="button" size="sm" variant="ghost" className="h-11 rounded-full sm:h-9" onClick={() => setMoving(null)}>
                     Keep current time
                   </Button>
                 </div>
@@ -203,8 +215,8 @@ export function AppointmentDesk({ canMutate = true }: { canMutate?: boolean }) {
           <li>
             <DashboardEmptyState
               icon={Calendar}
-              title="No requests yet"
-              description="When a student books advising, the request appears here for you to confirm."
+              title="No sessions yet"
+              description="When a student books advising, it shows here for you to confirm."
             />
           </li>
         ) : null}

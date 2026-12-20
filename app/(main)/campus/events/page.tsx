@@ -1,4 +1,4 @@
-import { Calendar, Plus, Users } from "lucide-react"
+import { Calendar, Plus } from "lucide-react"
 import { loadCampusPage } from "@/lib/campus/page-data"
 import { canCampus } from "@/lib/campus/rbac"
 import { createClient } from "@/lib/supabase/server"
@@ -21,7 +21,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { formatPkDateTime } from "@/lib/datetime"
+import { DateTile } from "@/components/dashboard/DateTile"
+import { formatPkWeekdayDateTime } from "@/lib/datetime"
+import { humanLabel } from "@/lib/status-label"
 
 /** Started events move to Past, most recent first (QA FEAT-5). */
 function splitByStart<T extends { starts_at: string | null }>(rows: T[], now = Date.now()) {
@@ -105,34 +107,38 @@ export default async function CampusEventsPage({
     return `${list.length} event${list.length === 1 ? "" : "s"} · ${total.toLocaleString()} registration${total === 1 ? "" : "s"}`
   }
   const renderEvents = (list: typeof eventRows, isPast = false) => (
-    <ul className="space-y-2">
+    <ul className="-my-5 divide-y divide-sj-line">
       {list.map((row) => {
         const { description, meta } = parseEventSummary(row.summary)
         const attendees = rsvpsByEvent.get(row.id) || []
         const registration = registrationState(meta, { count: attendees.length, startsAt: row.starts_at })
         return (
-          <li key={row.id} id={row.id} className="scroll-mt-24 space-y-1 rounded-2xl border border-border px-4 py-3">
+          <li key={row.id} id={row.id} className="flex scroll-mt-24 gap-4 py-5">
+            <DateTile value={row.starts_at} muted={isPast} />
+            <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-medium">{row.title}</p>
+                <p className="text-[0.9375rem] font-semibold text-sj-ink">{row.title}</p>
                 <p className="text-sm text-muted-foreground">
-                  {row.starts_at ? formatPkDateTime(row.starts_at) : "Date to be announced"}
-                  {" · "}
-                  {eventFormatLabel(meta.format)}
-                  {row.location ? ` · ${row.location}` : ""}
+                  {[
+                    row.kind ? humanLabel(row.kind) : null,
+                    eventFormatLabel(meta.format),
+                    row.location,
+                    row.starts_at ? formatPkWeekdayDateTime(row.starts_at) : "Date to be announced",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium tabular-nums">
-                  <Users className="size-3.5" strokeWidth={1.75} />
+                <span className="text-sm font-semibold tabular-nums text-sj-ink">
                   {attendees.length}
-                  {meta.registration.capacity !== null ? ` / ${meta.registration.capacity}` : ""} registered
+                  {meta.registration.capacity !== null ? ` / ${meta.registration.capacity}` : ""} {isPast ? "registered" : "going"}
                 </span>
                 {meta.registration.required ? <StatusBadge value="Registration required" /> : null}
                 {meta.registration.capacity !== null || meta.registration.closesAt ? (
                   <StatusBadge value={registration.label} />
                 ) : null}
-                <StatusBadge value={row.kind} />
                 {canCreate ? (
                   <EventRowActions
                     id={row.id}
@@ -187,8 +193,9 @@ export default async function CampusEventsPage({
                 </ul>
               </details>
             ) : (
-              <p className="text-[0.8125rem] text-muted-foreground">No registrations yet.</p>
+              <p className="text-[0.8125rem] text-muted-foreground">{isPast ? "Nobody registered." : "No registrations yet."}</p>
             )}
+            </div>
           </li>
         )
       })}

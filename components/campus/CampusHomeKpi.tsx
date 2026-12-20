@@ -46,8 +46,8 @@ export function CampusHomeKpi({
       <span className="mt-2.5 font-display text-[1.625rem] font-bold sm:mt-3 sm:text-[1.875rem] leading-none tracking-[-0.02em] tabular-nums text-sj-ink">
         {value}
       </span>
-      {/* Two cards per row on phones: keep the detail to two short lines there. */}
-      {detail ? <span className="mt-auto line-clamp-2 pt-2.5 text-[12px] leading-snug text-sj-muted sm:line-clamp-none sm:pt-3 sm:text-[0.8125rem]">{detail}</span> : null}
+      {/* Two cards per row on phones: keep the detail to three short lines there. */}
+      {detail ? <span className="mt-auto line-clamp-3 pt-2.5 text-[12px] leading-snug text-sj-muted sm:line-clamp-none sm:pt-3 sm:text-[0.8125rem]">{detail}</span> : null}
     </Link>
   )
 }

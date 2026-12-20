@@ -233,12 +233,12 @@ export function ProfileDetailsEditor({
     <div className="space-y-6">
       <Link
         href={completionHref}
-        className="inline-flex min-h-10 items-center rounded-full bg-primary/10 px-4 text-sm font-medium text-primary hover:bg-primary/15"
+        className="inline-flex min-h-11 items-center rounded-full border border-sj-lav-line bg-sj-lav-2 px-4 py-2 text-sm font-medium text-sj-violet-deep hover:bg-sj-lav"
       >
         Your profile is {completionPercent}% complete
-        {nextIncompleteLabel ? <span className="ml-1 text-primary/75">· Add {nextIncompleteLabel}</span> : null}
+        {nextIncompleteLabel ? <span className="ml-1">· Add {nextIncompleteLabel}</span> : null}
       </Link>
-      <Card className="" id="about">
+      <Card className="scroll-mt-24" id="about">
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">About you</h2>
@@ -259,7 +259,7 @@ export function ProfileDetailsEditor({
         </CardContent>
       </Card>
 
-      <Card className="" id="contact">
+      <Card className="scroll-mt-24" id="contact">
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">Contact</h2>
@@ -302,7 +302,7 @@ export function ProfileDetailsEditor({
         </CardContent>
       </Card>
 
-      <Card className="" id="education">
+      <Card className="scroll-mt-24" id="education">
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">Education & CGPA</h2>
@@ -355,7 +355,7 @@ export function ProfileDetailsEditor({
         </CardContent>
       </Card>
 
-      <Card className="" id="skills">
+      <Card className="scroll-mt-24" id="skills">
         <CardContent className="space-y-5 p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-heading text-base font-semibold">Skills & interests</h2>
@@ -468,7 +468,7 @@ export function ProfileDetailsEditor({
         </CardContent>
       </Card>
 
-      <Card className="" id="links">
+      <Card className="scroll-mt-24" id="links">
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="font-heading text-base font-semibold">Links</h2>

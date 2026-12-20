@@ -42,7 +42,7 @@ import {
   normalizeIobmStudentId,
   type IobmCollegeId,
 } from "@/lib/sso/iobm-programs"
-import { cn } from "@/lib/utils"
+import { cn, getInitials } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { UserRole } from "@/types"
 import { GENDER_OPTIONS, normalizeGender } from "@/lib/profile/requirements-options"
@@ -66,14 +66,14 @@ import {
 ───────────────────────────────────────────── */
 const STEPS_STUDENT = [
   {
-    title: "Photo, bio & contact",
-    description: "Photo, short bio, gender, phone number, and a personal email so employers can reach you.",
+    title: "How should employers reach you?",
+    description: "Employers see your phone and email only after you match with them.",
     required: true,
   },
-  { title: "Education", description: "School, degree, and graduation year.", required: true },
-  { title: "Experience", description: "Jobs, internships, projects, or fellowships (optional).", required: false },
-  { title: "Skills & interests", description: "Skills and preferred role categories.", required: true },
-  { title: "Links & resume", description: "LinkedIn and CV (both required), other links, and optional intro video.", required: true },
+  { title: "Where did you learn?", description: "Your school, what you studied, and when you finish.", required: true },
+  { title: "What have you done so far?", description: "Jobs, internships, projects or fellowships. Small ones count.", required: false },
+  { title: "Skills and interests", description: "Pick at least three skills. We use them to rank jobs for you.", required: true },
+  { title: "Links and CV", description: "Your LinkedIn and CV are required. The rest is optional.", required: true },
 ]
 const STEPS_RECRUITER = [
   { title: "Company", description: "Company name, description, and website.", required: true },
@@ -1048,32 +1048,74 @@ function HelpText({ children, id }: { children: React.ReactNode; id?: string }) 
   )
 }
 
-function OnboardingGuidancePanel({
-  role,
-  step,
-  totalSteps,
-}: {
-  role: UserRole
-  step: number
-  totalSteps: number
-}) {
-  const roleTips =
-    role === "student"
-      ? [
-          "Use skills recruiters actively search for (React, SQL, Python).",
-          "Keep bio clear and specific to the roles you want.",
-          "Add at least one trusted profile link or CV.",
-        ]
-      : [
-          "Company summary should explain mission and hiring style.",
-          "Hiring focus should name exact roles and seniority.",
-          "Use a professional intro video only if it adds value.",
-        ]
+function StudentHelp({ children, id }: { children: React.ReactNode; id?: string }) {
+  return (
+    <p id={id} className="mt-1.5 text-[0.8125rem] leading-relaxed text-sj-muted">
+      {children}
+    </p>
+  )
+}
 
-  const nextUp =
-    role === "student"
-      ? ["Role matching in Discover", "Direct recruiter messages", "Profile visibility insights"]
-      : ["Candidate feed in Discover", "Mutual matches", "Pipeline and chat workflows"]
+/** Beside the student steps: the card employers get, filled in as the student types. */
+function StudentPreview({
+  name,
+  photo,
+  bio,
+  degree,
+  school,
+  year,
+  skills,
+}: {
+  name: string
+  photo: string | null
+  bio: string
+  degree: string
+  school: string
+  year: string
+  skills: string[]
+}) {
+  const line = [degree, school, year].map((part) => part.trim()).filter(Boolean).join(" · ")
+  return (
+    <aside aria-labelledby="student-preview-heading" className="min-w-0 space-y-3 lg:sticky lg:top-8 lg:self-start">
+      <h2 id="student-preview-heading" className="text-sm font-semibold text-sj-muted">
+        What employers will see
+      </h2>
+      <div className="space-y-3.5 rounded-2xl border border-sj-line bg-white p-5">
+        <div className="flex items-center gap-3">
+          <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sj-lav font-bold text-sj-violet-deep">
+            {photo ? <img src={photo} alt="" className="size-full object-cover" /> : getInitials(name || "You")}
+          </span>
+          <span className="min-w-0">
+            <span className="block break-words font-bold text-sj-ink">{name || "Your name"}</span>
+            <span className="block break-words text-[0.8125rem] text-sj-muted">{line || "Your degree, school and finish year"}</span>
+          </span>
+        </div>
+        {bio.trim() ? <p className="line-clamp-4 break-words text-sm leading-relaxed text-sj-ink-2">{bio}</p> : null}
+        {skills.length ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {skills.map((skill) => (
+              <li key={skill} className="max-w-full break-words rounded-full border border-sj-line px-2.5 py-1 text-[0.8125rem] text-sj-ink-2">
+                {skill}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[0.8125rem] text-sj-muted">Your skills show here once you pick them.</p>
+        )}
+        <p className="text-[0.8125rem] text-sj-muted">Employers can’t see your phone or email until you match.</p>
+      </div>
+    </aside>
+  )
+}
+
+/** Recruiter steps only. Students get StudentPreview instead. */
+function OnboardingGuidancePanel({ step, totalSteps }: { step: number; totalSteps: number }) {
+  const roleTips = [
+    "Company summary should explain mission and hiring style.",
+    "Hiring focus should name exact roles and seniority.",
+    "Use a professional intro video only if it adds value.",
+  ]
+  const nextUp = ["Candidate feed in Discover", "Mutual matches", "Pipeline and chat workflows"]
 
   return (
     <aside className="hidden w-full lg:flex lg:w-1/2">
@@ -1146,6 +1188,8 @@ export default function OnboardingPage() {
   const [draftReady, setDraftReady] = useState(false)
 
   /* Student fields */
+  /** Shown in the preview only; the name itself is set at sign-up. */
+  const [displayName, setDisplayName] = useState("")
   const [bio, setBio] = useState("")
   const [phone, setPhone] = useState("")
   const [personalEmail, setPersonalEmail] = useState("")
@@ -1266,9 +1310,11 @@ export default function OnboardingPage() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("bio, avatar_url, cover_url")
+        .select("full_name, bio, avatar_url, cover_url")
         .eq("id", user.id)
         .maybeSingle()
+      const metaName = user.user_metadata?.full_name ?? user.user_metadata?.name
+      setDisplayName(profile?.full_name || (typeof metaName === "string" ? metaName : ""))
       if (profile?.bio) setBio(profile.bio)
       if (profile?.avatar_url) setAvatarPreview(profile.avatar_url)
       if (profile?.cover_url) setCoverPreview(profile.cover_url)
@@ -1590,61 +1636,8 @@ export default function OnboardingPage() {
   const portfolioError =
     portfolioUrl.trim() && !isValidHttpUrl(portfolioUrl) ? "Enter a valid URL." : null
 
+  // Recruiter steps only. Students see their errors beside each field and a live preview.
   const stepChecklist = (() => {
-    if (role === "student") {
-      if (step === 0) {
-        return [
-          { label: "Short bio added", done: bio.trim().length >= 30 },
-          { label: "Photo uploaded (recommended)", done: Boolean(avatarPreview || avatarFile) },
-          { label: "Phone number added", done: isValidPhone(phone) },
-          { label: "Personal email added", done: isValidPersonalEmail(personalEmail) },
-          { label: "Gender selected", done: Boolean(gender) },
-        ]
-      }
-      if (step === 1) {
-        const items = [
-          { label: "University entered", done: university.trim().length > 1 },
-          { label: "Degree entered", done: degree.trim().length > 1 },
-          { label: "Graduation year selected", done: Boolean(graduationYear) },
-        ]
-        if (campusLocked) {
-          items.splice(
-            1,
-            0,
-            { label: "Student ID entered", done: isValidIobmStudentId(campusStudentId) },
-            { label: "College selected", done: Boolean(iobmCollegeId) },
-            { label: "Program selected", done: degree.trim().length > 1 }
-          )
-          // Remove the generic "Degree entered" row; program covers it for IoBM.
-          const degreeIdx = items.findIndex((item) => item.label === "Degree entered")
-          if (degreeIdx >= 0) items.splice(degreeIdx, 1)
-        }
-        return items
-      }
-      if (step === 2) {
-        return [
-          { label: "At least one role added (optional)", done: career.work.length > 0 },
-          {
-            label: "Title and company on every entry",
-            done:
-              career.work.length > 0 &&
-              career.work.every((entry) => entry.position.trim() && entry.name.trim()),
-          },
-        ]
-      }
-      if (step === 3) {
-        return [
-          { label: "At least 3 skills", done: skills.length >= 3 },
-          { label: "At least 1 preferred category", done: preferredCategories.length >= 1 },
-        ]
-      }
-      return [
-        { label: "LinkedIn profile added", done: isLinkedInUrl(linkedinUrl) },
-        { label: "CV uploaded", done: Boolean(resumeFile || existingResumeUrl) },
-        { label: "All entered links use https://", done: [linkedinUrl, githubUrl, portfolioUrl].every(isValidHttpUrl) },
-      ]
-    }
-
     if (step === 0) {
       return [
         { label: "Company name entered", done: companyName.trim().length > 1 },
@@ -1975,6 +1968,7 @@ export default function OnboardingPage() {
   const totalSteps = steps.length
   const progress = Math.round(((step + 1) / totalSteps) * 100)
   const currentStep = steps[step]
+  const isStudent = role === "student"
 
   if (!role) {
     return (
@@ -2031,12 +2025,46 @@ export default function OnboardingPage() {
       </header>
 
       {/* ── Main two-column layout ── */}
-      <div className="relative z-10 flex flex-1 flex-col lg:flex-row">
+      <div
+        className={cn(
+          "relative z-10",
+          isStudent
+            ? "mx-auto grid w-full max-w-[1080px] flex-1 content-start gap-10 px-4 py-6 sm:px-8 sm:py-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+            : "flex flex-1 flex-col lg:flex-row"
+        )}
+      >
 
         {/* ──────── LEFT: Form (50%) ──────── */}
-        <div className="flex w-full flex-col justify-start px-4 py-5 sm:px-6 sm:py-8 lg:w-1/2 lg:justify-center lg:px-10 xl:px-12">
-          <div className="mx-auto w-full max-w-lg">
+        <div
+          className={
+            isStudent
+              ? "min-w-0"
+              : "flex w-full flex-col justify-start px-4 py-5 sm:px-6 sm:py-8 lg:w-1/2 lg:justify-center lg:px-10 xl:px-12"
+          }
+        >
+          <div className={isStudent ? "w-full" : "mx-auto w-full max-w-lg"}>
             {/* Step overview */}
+            {isStudent ? (
+              <div className="mb-6 space-y-5">
+                <div className="space-y-2.5">
+                  <p className="text-sm font-semibold text-sj-muted">
+                    Step {step + 1} of {totalSteps}
+                    {currentStep.required ? "" : " · optional"}
+                  </p>
+                  <div className="flex gap-1.5" aria-hidden>
+                    {Array.from({ length: totalSteps }, (_, i) => (
+                      <div key={i} className={cn("h-1.5 flex-1 rounded-full transition-colors", i <= step ? "bg-sj-violet" : "bg-sj-line")} />
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <h1 className="font-display text-[1.625rem] font-bold leading-[1.1] tracking-[-0.025em] text-sj-ink sm:text-[2rem]">
+                    {currentStep.title}
+                  </h1>
+                  <p className="text-[0.9375rem] leading-relaxed text-sj-muted">{currentStep.description}</p>
+                </div>
+              </div>
+            ) : (
             <div className="mb-6 space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 space-y-1">
@@ -2092,14 +2120,91 @@ export default function OnboardingPage() {
                 </div>
               </div>
             </div>
+            )}
 
-            <Card className="overflow-hidden rounded-2xl">
-              <CardContent className="space-y-5 px-5 pb-6 pt-6 sm:px-6">
+            <Card className={isStudent ? "rounded-none border-0 bg-transparent shadow-none" : "overflow-hidden rounded-2xl"}>
+              <CardContent className={isStudent ? "space-y-5 p-0" : "space-y-5 px-5 pb-6 pt-6 sm:px-6"}>
               {/* ── STUDENT STEP 0: Photo & Bio ── */}
               {role === "student" && step === 0 && (
                 <div className="space-y-6">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <Label className={labelClass} htmlFor="student-phone">Phone (WhatsApp) <RequiredMark /></Label>
+                      <Input
+                        id="student-phone"
+                        className={inputFieldClass}
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        placeholder="+92 300 1234567"
+                        value={phone}
+                        aria-required="true"
+                        aria-invalid={showFieldError("phone") && Boolean(phoneError)}
+                        aria-describedby={showFieldError("phone") && phoneError ? "student-phone-error student-phone-help" : "student-phone-help"}
+                        onBlur={() => markFieldTouched("phone")}
+                        onChange={(e) => setPhone(e.target.value)}
+                      />
+                      {showFieldError("phone") && phoneError ? (
+                        <p id="student-phone-error" role="alert" className="mt-1 text-xs text-destructive">{phoneError}</p>
+                      ) : null}
+                      <StudentHelp id="student-phone-help">Employers see it only after you match.</StudentHelp>
+                    </div>
+                    <div>
+                      <Label className={labelClass} htmlFor="student-personal-email">Personal email <RequiredMark /></Label>
+                      <Input
+                        id="student-personal-email"
+                        className={inputFieldClass}
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        placeholder="you@gmail.com"
+                        value={personalEmail}
+                        aria-required="true"
+                        aria-invalid={showFieldError("personalEmail") && Boolean(personalEmailError)}
+                        aria-describedby={showFieldError("personalEmail") && personalEmailError ? "student-email-error student-email-help" : "student-email-help"}
+                        onBlur={() => markFieldTouched("personalEmail")}
+                        onChange={(e) => setPersonalEmail(e.target.value)}
+                      />
+                      {showFieldError("personalEmail") && personalEmailError ? (
+                        <p id="student-email-error" role="alert" className="mt-1 text-xs text-destructive">{personalEmailError}</p>
+                      ) : null}
+                      <StudentHelp id="student-email-help">The one you will keep for years, not your university inbox.</StudentHelp>
+                    </div>
+                    <div>
+                      <Label className={labelClass} htmlFor="student-gender">Gender <RequiredMark /></Label>
+                      <Select
+                        value={gender}
+                        onValueChange={(next) => {
+                          setGender(next)
+                          markFieldTouched("gender")
+                        }}
+                      >
+                        <SelectTrigger
+                          id="student-gender"
+                          aria-required="true"
+                          aria-invalid={showFieldError("gender") && Boolean(genderError)}
+                          aria-describedby={showFieldError("gender") && genderError ? "student-gender-error student-gender-help" : "student-gender-help"}
+                          onBlur={() => markFieldTouched("gender")}
+                          className={cn(inputFieldClass, "w-full justify-between pr-3")}
+                        >
+                          <SelectValue placeholder="Select…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GENDER_OPTIONS.map((option) => (
+                            <SelectItem key={option.id} value={option.id}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {showFieldError("gender") && genderError ? (
+                        <p id="student-gender-error" role="alert" className="mt-1 text-xs text-destructive">{genderError}</p>
+                      ) : null}
+                      <StudentHelp id="student-gender-help">Required by your career office for reporting. Only shown to employers if a role is limited by gender.</StudentHelp>
+                    </div>
+                  </div>
                   <div>
-                    <Label className={labelClass}>Profile photo</Label>
+                    <Label className={labelClass}>Profile photo (optional)</Label>
                     <label className="group relative mt-1.5 flex cursor-pointer flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-border bg-muted/30 p-5 transition-colors hover:border-primary/30 hover:bg-sj-lav-2 sm:flex-row sm:items-center sm:gap-5">
                       <div className="relative shrink-0">
                         <div className="flex size-24 aspect-square shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-border bg-background">
@@ -2134,6 +2239,22 @@ export default function OnboardingPage() {
                       </div>
                     </label>
                   </div>
+                  <div>
+                    <Label className={labelClass} htmlFor="student-bio">Short bio (optional)</Label>
+                    <Textarea
+                      id="student-bio"
+                      className={textareaFieldClass}
+                      placeholder="Brief background and what you are looking for next."
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      rows={4}
+                      maxLength={300}
+                    />
+                    <div className="mt-1.5 flex items-start justify-between">
+                      <StudentHelp>Two or three sentences. You can change it later in your profile.</StudentHelp>
+                      <span className="ml-2 shrink-0 font-data text-[10px] text-muted-foreground">{bio.length}/300</span>
+                    </div>
+                  </div>
                   <div className="space-y-1.5">
                     <Label className={labelClass} htmlFor="student-cover">Cover photo (optional)</Label>
                     <label
@@ -2162,97 +2283,6 @@ export default function OnboardingPage() {
                       />
                     </label>
                   </div>
-                  <div>
-                    <Label className={labelClass}>Short Bio</Label>
-                    <Textarea
-                      className={textareaFieldClass}
-                      placeholder="Brief background and what you are looking for next."
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      rows={4}
-                      maxLength={300}
-                    />
-                    <div className="mt-1.5 flex items-start justify-between">
-                      <HelpText>Two or three sentences: background and what you&apos;re looking for — editable later under Profile → Edit details.</HelpText>
-                      <span className="ml-2 shrink-0 font-data text-[10px] text-muted-foreground">{bio.length}/300</span>
-                    </div>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <Label className={labelClass} htmlFor="student-phone">Phone number <RequiredMark /></Label>
-                      <Input
-                        id="student-phone"
-                        className={inputFieldClass}
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        placeholder="+92 300 1234567"
-                        value={phone}
-                        aria-required="true"
-                        aria-invalid={showFieldError("phone") && Boolean(phoneError)}
-                        aria-describedby={showFieldError("phone") && phoneError ? "student-phone-error student-phone-help" : "student-phone-help"}
-                        onBlur={() => markFieldTouched("phone")}
-                        onChange={(e) => setPhone(e.target.value)}
-                      />
-                      {showFieldError("phone") && phoneError ? (
-                        <p id="student-phone-error" role="alert" className="mt-1 text-xs text-destructive">{phoneError}</p>
-                      ) : null}
-                      <HelpText id="student-phone-help">How employers reach you for shortlisting. Required even for university students.</HelpText>
-                    </div>
-                    <div>
-                      <Label className={labelClass} htmlFor="student-personal-email">Personal email <RequiredMark /></Label>
-                      <Input
-                        id="student-personal-email"
-                        className={inputFieldClass}
-                        type="email"
-                        inputMode="email"
-                        autoComplete="email"
-                        placeholder="you@gmail.com"
-                        value={personalEmail}
-                        aria-required="true"
-                        aria-invalid={showFieldError("personalEmail") && Boolean(personalEmailError)}
-                        aria-describedby={showFieldError("personalEmail") && personalEmailError ? "student-email-error student-email-help" : "student-email-help"}
-                        onBlur={() => markFieldTouched("personalEmail")}
-                        onChange={(e) => setPersonalEmail(e.target.value)}
-                      />
-                      {showFieldError("personalEmail") && personalEmailError ? (
-                        <p id="student-email-error" role="alert" className="mt-1 text-xs text-destructive">{personalEmailError}</p>
-                      ) : null}
-                      <HelpText id="student-email-help">Where recruiters reach you after graduation — not your university inbox.</HelpText>
-                    </div>
-                    <div>
-                      <Label className={labelClass} htmlFor="student-gender">Gender <RequiredMark /></Label>
-                      <Select
-                        value={gender}
-                        onValueChange={(next) => {
-                          setGender(next)
-                          markFieldTouched("gender")
-                        }}
-                      >
-                        <SelectTrigger
-                          id="student-gender"
-                          aria-required="true"
-                          aria-invalid={showFieldError("gender") && Boolean(genderError)}
-                          aria-describedby={showFieldError("gender") && genderError ? "student-gender-error student-gender-help" : "student-gender-help"}
-                          onBlur={() => markFieldTouched("gender")}
-                          className={cn(inputFieldClass, "w-full justify-between pr-3")}
-                        >
-                          <SelectValue placeholder="Select…" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {GENDER_OPTIONS.map((option) => (
-                            <SelectItem key={option.id} value={option.id}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {showFieldError("gender") && genderError ? (
-                        <p id="student-gender-error" role="alert" className="mt-1 text-xs text-destructive">{genderError}</p>
-                      ) : null}
-                      <HelpText id="student-gender-help">Required by your career office for reporting. Only shown to employers if a role is limited by gender.</HelpText>
-                    </div>
-                  </div>
                 </div>
               )}
 
@@ -2261,14 +2291,14 @@ export default function OnboardingPage() {
                 <div className="space-y-4">
                   <div>
                     <Label className={labelClass} htmlFor="student-university">
-                      University / Institution <RequiredMark />
+                      School or programme <RequiredMark />
                     </Label>
                     {campusLocked ? (
                       <>
                         <p className="mt-1.5 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
                           {IOBM_UNIVERSITY_NAME}
                         </p>
-                        <HelpText>Your school is set from IoBM campus sign-in.</HelpText>
+                        <StudentHelp>Your school is set from IoBM campus sign-in.</StudentHelp>
                       </>
                     ) : (
                       <>
@@ -2284,7 +2314,7 @@ export default function OnboardingPage() {
                         {showFieldError("university") && universityError ? (
                           <p id="student-university-error" role="alert" className="mt-1 text-xs text-destructive">{universityError}</p>
                         ) : null}
-                        <HelpText>All HEC-recognized universities in Pakistan. Type to search, or pick Other to enter your own.</HelpText>
+                        <StudentHelp>All HEC-recognized universities in Pakistan. Type to search, or pick Other to enter your own.</StudentHelp>
                       </>
                     )}
                   </div>
@@ -2315,7 +2345,7 @@ export default function OnboardingPage() {
                         {showFieldError("studentId") && studentIdError ? (
                           <p id="student-id-error" role="alert" className="mt-1 text-xs text-destructive">{studentIdError}</p>
                         ) : null}
-                        <HelpText id="campus-student-id-help">{IOBM_STUDENT_ID_HELP}</HelpText>
+                        <StudentHelp id="campus-student-id-help">{IOBM_STUDENT_ID_HELP}</StudentHelp>
                       </div>
                       <div>
                         <Label className={labelClass} htmlFor="iobm-college">
@@ -2352,7 +2382,7 @@ export default function OnboardingPage() {
                         {showFieldError("college") && collegeError ? (
                           <p id="college-error" role="alert" className="mt-1 text-xs text-destructive">{collegeError}</p>
                         ) : null}
-                        <HelpText>Choose your IoBM college first — programmes update to match.</HelpText>
+                        <StudentHelp>Choose your IoBM college first — programmes update to match.</StudentHelp>
                       </div>
                       <div>
                         <Label className={labelClass} htmlFor="iobm-program">
@@ -2387,13 +2417,13 @@ export default function OnboardingPage() {
                         {showFieldError("program") && programError ? (
                           <p id="program-error" role="alert" className="mt-1 text-xs text-destructive">{programError}</p>
                         ) : null}
-                        <HelpText>Shown for your selected college only.</HelpText>
+                        <StudentHelp>Shown for your selected college only.</StudentHelp>
                       </div>
                     </>
                   ) : (
                     <div>
                       <Label className={labelClass} htmlFor="student-degree">
-                        Degree & Field of Study <RequiredMark />
+                        Degree and field of study <RequiredMark />
                       </Label>
                       <Input
                         id="student-degree"
@@ -2409,12 +2439,12 @@ export default function OnboardingPage() {
                       {showFieldError("degree") && degreeError ? (
                         <p id="degree-error" role="alert" className="mt-1 text-xs text-destructive">{degreeError}</p>
                       ) : null}
-                      <HelpText>Include both the level (B.Sc. / M.Sc. / PhD) and the field</HelpText>
+                      <StudentHelp>Include both the level (B.Sc. / M.Sc. / PhD) and the field</StudentHelp>
                     </div>
                   )}
                   <div>
                     <Label className={labelClass} htmlFor="student-graduation-year">
-                      Expected Graduation Year <RequiredMark />
+                      Finish year <RequiredMark />
                     </Label>
                     <Select
                       value={graduationYear || undefined}
@@ -2446,9 +2476,10 @@ export default function OnboardingPage() {
                     ) : null}
                   </div>
                   <div>
-                    <Label className={labelClass}>CGPA (optional)</Label>
+                    <Label className={labelClass} htmlFor="student-cgpa">CGPA (optional)</Label>
                     <Input
                       className={inputFieldClass}
+                      id="student-cgpa"
                       inputMode="decimal"
                       placeholder="e.g. 3.40"
                       value={cgpa}
@@ -2457,7 +2488,7 @@ export default function OnboardingPage() {
                         if (v === "" || (Number(v) >= 0 && Number(v) <= 4)) setCgpa(v)
                       }}
                     />
-                    <HelpText>On a 4.00 scale. Some employers set a minimum CGPA; without one you won’t see those roles.</HelpText>
+                    <StudentHelp>Out of 4.00. Some employers set a minimum CGPA; without one you won’t see those roles.</StudentHelp>
                   </div>
                   {campusLocked ? null : (
                     <div>
@@ -2497,7 +2528,7 @@ export default function OnboardingPage() {
                           ))}
                         </SelectContent>
                       </Select>
-                      <HelpText>Some internships are only shown to 7th and 8th semester students.</HelpText>
+                      <StudentHelp>Some internships are only shown to 7th and 8th semester students.</StudentHelp>
                     </div>
                   ) : (
                     <>
@@ -2548,10 +2579,10 @@ export default function OnboardingPage() {
                     }}
                     emptyHint="Add a job, internship, project, or fellowship — or skip this and add it later from your profile."
                   />
-                  <HelpText>
+                  <StudentHelp>
                     Optional, but it makes your profile stand out. Everything here can be added or edited any time from
                     Profile → Experience.
-                  </HelpText>
+                  </StudentHelp>
                 </div>
               )}
 
@@ -2598,46 +2629,29 @@ export default function OnboardingPage() {
                     {showFieldError("skills") && skillsError ? (
                       <p id="student-skills-error" role="alert" className="mt-1 text-xs text-destructive">{skillsError}</p>
                     ) : null}
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {SKILL_SUGGESTIONS.filter((s) => !skills.includes(s))
-                        .slice(0, 8)
-                        .map((s) => (
+                    {/* Picked skills stay in place, filled in; tapping one again removes it. */}
+                    <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Skills to pick from">
+                      {[...skills, ...SKILL_SUGGESTIONS.filter((s) => !skills.includes(s)).slice(0, 8)].map((s) => {
+                        const on = skills.includes(s)
+                        return (
                           <Button
                             key={s}
                             type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-auto rounded-full border-dashed px-2.5 py-1 text-xs font-normal text-muted-foreground"
-                            onClick={() => addSkill(s)}
-                          >
-                            + {s}
-                          </Button>
-                        ))}
-                    </div>
-                    {skills.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {skills.map((s) => (
-                          <Badge
-                            key={s}
-                            variant="secondary"
-                            className="gap-1 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-normal"
+                            variant={on ? "default" : "outline"}
+                            aria-pressed={on}
+                            className="h-auto min-h-11 max-w-full whitespace-normal px-3.5 py-1.5 sm:min-h-10"
+                            onClick={() => {
+                              if (on) setSkills(skills.filter((sk) => sk !== s))
+                              else addSkill(s)
+                            }}
                           >
                             {s}
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setSkills(skills.filter((sk) => sk !== s))}
-                              className="ml-0.5 h-4 w-4 hover:text-muted-foreground"
-                              aria-label={`Remove ${s}`}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                    <HelpText>Add up to 20 skills so we can match you to relevant roles — editable later under Profile → Edit details.</HelpText>
+                            {on ? <X aria-hidden /> : null}
+                          </Button>
+                        )
+                      })}
+                    </div>
+                    <StudentHelp>Up to 20. You can change them later in your profile.</StudentHelp>
                   </div>
 
                   <div>
@@ -2656,15 +2670,15 @@ export default function OnboardingPage() {
                       placeholder="e.g. Jira, Monday.com, HubSpot, Salesforce, Power BI"
                       addLabel="Add tool"
                     />
-                    <HelpText>Optional. Employers can ask for specific tools, and matching ones count toward your match.</HelpText>
+                    <StudentHelp>Optional. Employers can ask for specific tools, and matching ones count toward your match.</StudentHelp>
                   </div>
 
                   <div>
                     <p id="student-categories-label" className={labelClass}>
-                      Preferred Job Categories <RequiredMark />
+                      Jobs you want <RequiredMark />
                     </p>
                     <div
-                      className="mt-1.5 flex flex-wrap gap-1.5"
+                      className="mt-1.5 flex flex-wrap gap-2"
                       role="group"
                       aria-labelledby="student-categories-label"
                       aria-required="true"
@@ -2675,9 +2689,9 @@ export default function OnboardingPage() {
                         <Button
                           key={c}
                           type="button"
-                          variant={preferredCategories.includes(c) ? "secondary" : "outline"}
-                          size="sm"
-                          className="h-auto rounded-full px-2.5 py-1 text-xs font-normal"
+                          variant={preferredCategories.includes(c) ? "default" : "outline"}
+                          aria-pressed={preferredCategories.includes(c)}
+                          className="min-h-11 px-3.5 sm:min-h-10"
                           onClick={() => {
                             markFieldTouched("categories")
                             setPreferredCategories((prev) =>
@@ -2692,7 +2706,7 @@ export default function OnboardingPage() {
                     {showFieldError("categories") && categoriesError ? (
                       <p id="student-categories-error" role="alert" className="mt-1 text-xs text-destructive">{categoriesError}</p>
                     ) : null}
-                    <HelpText>You can change these later under Profile → Edit details.</HelpText>
+                    <StudentHelp>You can change these later under Profile → Edit details.</StudentHelp>
                   </div>
                 </div>
               )}
@@ -2734,7 +2748,7 @@ export default function OnboardingPage() {
                     )
                   })}
                   <div>
-                    <Label className={labelClass}>Resume / CV (PDF) <RequiredMark /></Label>
+                    <Label className={labelClass}>CV (PDF, up to 10 MB) <RequiredMark /></Label>
                     <label
                       className={cn(
                         "mt-1.5 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-4 transition-all",
@@ -2754,10 +2768,10 @@ export default function OnboardingPage() {
                     {attemptedStep === step && resumeError ? (
                       <p role="alert" className="mt-1 text-xs text-destructive">{resumeError}</p>
                     ) : null}
-                    <HelpText>
+                    <StudentHelp>
                       Recruiters can download your CV when you apply. After setup, you can also build one in Resume and add
                       internships, projects, and certifications under Profile → Experience.
-                    </HelpText>
+                    </StudentHelp>
                   </div>
                   <div>
                     <Label className={labelClass}>Profile video (optional)</Label>
@@ -2920,8 +2934,8 @@ export default function OnboardingPage() {
 
               </CardContent>
 
-              <CardFooter className="flex flex-col items-stretch border-t border-border bg-muted/30 p-0">
-                <div className="w-full px-5 py-4 sm:px-6">
+              <CardFooter className={cn("flex flex-col items-stretch p-0", isStudent ? "pt-6" : "border-t border-border bg-muted/30")}>
+                <div className={isStudent ? "w-full" : "w-full px-5 py-4 sm:px-6"}>
                   {stepError && (
                     <div
                       role="alert"
@@ -2938,7 +2952,7 @@ export default function OnboardingPage() {
                         <Button
                           type="button"
                           variant="secondary"
-                          className="h-10 rounded-xl px-5 font-body text-sm"
+                          className="h-11 px-5"
                           onClick={() => {
                             setStep(step - 1)
                             setStepError(null)
@@ -2951,7 +2965,7 @@ export default function OnboardingPage() {
                         <Button
                           type="button"
                           variant="ghost"
-                          className="h-10 rounded-xl px-3 font-body text-sm text-muted-foreground"
+                          className="h-11 px-3 text-sj-muted"
                           onClick={() => {
                             setStep(step + 1)
                             setStepError(null)
@@ -2965,7 +2979,7 @@ export default function OnboardingPage() {
                       {step < totalSteps - 1 ? (
                         <Button
                           type="button"
-                          className="h-10 w-full rounded-xl px-8 font-body text-sm font-semibold sm:w-auto"
+                          className="h-11 w-full px-8 sm:w-auto"
                           onClick={() => {
                             if (canProceed()) setStep(step + 1)
                           }}
@@ -2975,13 +2989,14 @@ export default function OnboardingPage() {
                       ) : (
                         <Button
                           type="button"
-                          className="h-10 w-full gap-2 rounded-xl px-8 font-body text-sm font-semibold sm:w-auto"
+                          variant={isStudent ? "gradient" : "default"}
+                          className="h-11 w-full px-8 sm:w-auto"
                           onClick={handleComplete}
                           loading={loading || uploading}
                           loadingText={uploading ? "Uploading…" : "Saving…"}
                         >
-                          <CheckCircle2 className="h-4 w-4" />
-                          Finish
+                          {isStudent ? null : <CheckCircle2 className="h-4 w-4" />}
+                          {isStudent ? "Finish and see jobs" : "Finish"}
                         </Button>
                       )}
                     </div>
@@ -2992,7 +3007,19 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        <OnboardingGuidancePanel role={role} step={step} totalSteps={totalSteps} />
+        {isStudent ? (
+          <StudentPreview
+            name={displayName}
+            photo={avatarPreview}
+            bio={bio}
+            degree={degree}
+            school={university}
+            year={graduationYear}
+            skills={skills}
+          />
+        ) : (
+          <OnboardingGuidancePanel step={step} totalSteps={totalSteps} />
+        )}
       </div>
     </div>
   )

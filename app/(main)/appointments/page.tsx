@@ -1,8 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
-import { ArrowLeft, Calendar, Handshake } from "lucide-react"
+import { Handshake } from "lucide-react"
 import { useToast } from "@/lib/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { DateTimePicker } from "@/components/ui/date-picker"
@@ -14,7 +13,7 @@ import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { CareerCenterTabs } from "@/components/student/CareerCenterTabs"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { APPOINTMENT_TOPICS } from "@/lib/campus/appointments"
-import { APP_TIMEZONE_LABEL, formatPkDateTime, pkLocalToIso, toPkLocal } from "@/lib/datetime"
+import { formatPkDateTime, pkLocalToIso, toPkLocal } from "@/lib/datetime"
 
 type Appointment = {
   id: string
@@ -104,6 +103,7 @@ export default function AppointmentsPage() {
     return [...map.entries()]
   })()
   const useSlots = slotsConnected && slots.length > 0 && !showManual
+  const chosenSlot = useSlots ? slots.find((row) => row.start === slot) : undefined
 
   const book = async () => {
     setAttemptedSubmit(true)
@@ -193,20 +193,14 @@ export default function AppointmentsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-6">
       <DashboardPageHeader
         title="Career center"
-        description={`Book resume review, 1:1 coaching, career advice, and interview prep with ${careerOffice}.`}
-        action={
-          <Button variant="outline" size="icon" className="h-10 w-10" asChild>
-            <Link href="/career-office" aria-label="Back to Career center">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-        }
+        description={`Book time with ${careerOffice === "Your career office" ? "your career office" : careerOffice}${hours ? ` · ${hours}` : ""}`}
       />
       <CareerCenterTabs />
 
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       {loaded && !campusConnected ? (
         <DashboardEmptyState
           icon={Handshake}
@@ -220,12 +214,16 @@ export default function AppointmentsPage() {
             event.preventDefault()
             void book()
           }}
-          className="space-y-4 rounded-2xl border border-border p-5"
+          aria-labelledby="book-session-heading"
+          className="min-w-0 space-y-4 rounded-2xl border border-sj-line bg-white p-5"
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <h2 id="book-session-heading" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
+            Book a session
+          </h2>
+          <div className={useSlots ? "grid gap-3" : "grid gap-3 sm:grid-cols-2"}>
             <div className="space-y-1.5">
               <Label htmlFor="appt-topic">
-                Session type <span className="text-destructive" aria-hidden="true">*</span>
+                What do you need? <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
               <Select
                 value={topic}
@@ -272,7 +270,7 @@ export default function AppointmentsPage() {
               />
               {hours ? (
                 <p id="appt-when-hint" className="text-[0.8125rem] text-muted-foreground">
-                  CDC hours: {hours}. 30-minute sessions, times in {APP_TIMEZONE_LABEL}.
+                  Open {hours}. Each session is 30 minutes.
                 </p>
               ) : null}
             </div>
@@ -280,16 +278,16 @@ export default function AppointmentsPage() {
           {useSlots ? (
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium">
-                Pick an open slot <span className="text-destructive" aria-hidden="true">*</span>
+                Open slots <span className="text-destructive" aria-hidden="true">*</span>
               </legend>
               <p className="text-[0.8125rem] text-muted-foreground">
-                Live from your career office’s Google Calendar. 30-minute sessions.
+                From your advisors’ calendars. Each session is 30 minutes.
               </p>
               <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
                 {slotsByDay.map(([day, daySlots]) => (
                   <div key={day} className="space-y-1.5">
                     <p className="text-[0.8125rem] font-semibold text-sj-muted">{day}</p>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                       {daySlots.map((row) => (
                         <button
                           key={row.start}
@@ -301,8 +299,8 @@ export default function AppointmentsPage() {
                           }}
                           className={
                             slot === row.start
-                              ? "rounded-full border border-foreground bg-foreground px-3 py-1.5 text-[0.8125rem] text-background"
-                              : "rounded-full border border-border px-3 py-1.5 text-[0.8125rem] hover:border-foreground"
+                              ? "min-h-11 rounded-full border border-sj-ink bg-sj-ink px-2 text-sm font-semibold text-white"
+                              : "min-h-11 rounded-full border border-sj-line-2 bg-white px-2 text-sm font-medium text-sj-ink hover:border-sj-ink"
                           }
                         >
                           {row.label}
@@ -314,7 +312,7 @@ export default function AppointmentsPage() {
               </div>
               <button
                 type="button"
-                className="text-[0.8125rem] text-muted-foreground underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center text-left text-[0.8125rem] font-medium text-sj-ink underline underline-offset-4"
                 onClick={() => {
                   setShowManual(true)
                   setSlot(null)
@@ -326,18 +324,18 @@ export default function AppointmentsPage() {
           ) : slotsConnected && showManual ? (
             <button
               type="button"
-              className="text-[0.8125rem] text-muted-foreground underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center text-left text-[0.8125rem] font-medium text-sj-ink underline underline-offset-4"
               onClick={() => setShowManual(false)}
             >
               Back to open slots
             </button>
           ) : slotsLoaded && slotsConnected && !slots.length ? (
-            <p className="text-[0.8125rem] text-muted-foreground">No open slots in the next two weeks — request a preferred time instead.</p>
+            <p className="text-[0.8125rem] text-muted-foreground">No open slots in the next two weeks. Ask for a time instead.</p>
           ) : null}
           {topicError ? <p id="appt-topic-error" className="text-sm text-destructive" role="alert">{topicError}</p> : null}
           {preferredTimeError ? <p id="appt-when-error" className="text-sm text-destructive" role="alert">{preferredTimeError}</p> : null}
           <div className="space-y-1.5">
-            <Label htmlFor="appt-note">What do you want to cover?</Label>
+            <Label htmlFor="appt-note">Anything to share first? (optional)</Label>
             <Textarea
               id="appt-note"
               rows={3}
@@ -346,7 +344,7 @@ export default function AppointmentsPage() {
                 setNote(e.target.value)
                 setRequestSent(false)
               }}
-              placeholder="Resume draft ready, role targets, interview coming up…"
+              placeholder="e.g. I have an interview coming up"
             />
           </div>
           {requestSent ? (
@@ -354,40 +352,48 @@ export default function AppointmentsPage() {
               Request sent. {careerOffice} will confirm the time.
             </p>
           ) : null}
-          <Button type="submit" className="rounded-full" disabled={requestSent} loading={saving} loadingText="Sending…">
-            {requestSent ? "Request sent" : "Request session"}
+          <Button type="submit" className="h-11 px-5" disabled={requestSent} loading={saving} loadingText="Sending…">
+            {requestSent ? "Request sent" : chosenSlot ? `Request ${chosenSlot.dayLabel}, ${chosenSlot.label}` : "Request session"}
           </Button>
         </form>
       )}
 
-      {rows.length ? (
-        <ul className="space-y-3">
-          {rows.map((row) => (
-            <li
-              key={row.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3"
-            >
-              <div className="space-y-1.5">
-                <p className="font-medium">{row.topic}</p>
-                <p className="text-sm text-muted-foreground">{formatPkDateTime(row.starts_at)}</p>
-                {row.note ? <p className="text-sm text-muted-foreground">{row.note}</p> : null}
-                <StatusBadge value={row.status} />
-              </div>
-              {row.status === "requested" ? (
-                <Button type="button" variant="ghost" size="sm" onClick={() => void cancel(row.id)}>
-                  Cancel
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : loaded && campusConnected ? (
-        <DashboardEmptyState
-          icon={Calendar}
-          title="No sessions yet"
-          description="Pick a session type and time above. The career office will confirm from their desk."
-        />
+      {loaded && (campusConnected || rows.length > 0) ? (
+        <section aria-labelledby="your-sessions-heading" className="min-w-0 rounded-2xl border border-sj-line bg-white p-5">
+          <h2 id="your-sessions-heading" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
+            Your sessions
+          </h2>
+          {rows.length ? (
+            <ul className="mt-1 divide-y divide-sj-line">
+              {rows.map((row) => (
+                <li key={row.id} className="flex items-start justify-between gap-3 py-3.5">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-semibold text-sj-ink">{row.topic}</p>
+                    <p className="text-[0.8125rem] text-sj-muted">{formatPkDateTime(row.starts_at)}</p>
+                    {row.note ? <p className="break-words text-[0.8125rem] text-sj-muted">{row.note}</p> : null}
+                    <StatusBadge value={row.status} />
+                  </div>
+                  {row.status === "requested" ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-11 sm:h-8"
+                      aria-label={`Cancel ${row.topic}, ${formatPkDateTime(row.starts_at)}`}
+                      onClick={() => void cancel(row.id)}
+                    >
+                      Cancel
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-sj-muted">No sessions yet. Pick what you need and a time, and your career office confirms it.</p>
+          )}
+        </section>
       ) : null}
+      </div>
     </div>
   )
 }

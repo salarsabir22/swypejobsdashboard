@@ -33,6 +33,7 @@ import {
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/lib/hooks/use-toast"
+import { formatPkShortDate } from "@/lib/datetime"
 import type { ChatPeer } from "@/lib/chat/inbox"
 import { isBlockedWith } from "@/lib/moderation/blocks"
 import { insertAtSelection } from "@/lib/chat/text-insertion"
@@ -65,6 +66,9 @@ export function ChatThread({
   matchId: matchIdProp,
   onMuteChange,
   onActivity,
+  jobId,
+  stage,
+  createdAt,
 }: {
   conversationId: string
   currentUserId: string
@@ -73,6 +77,10 @@ export function ChatThread({
   backHref?: string
   onBack?: () => void
   matchId?: string | null
+  jobId?: string | null
+  stage?: string | null
+  /** When the chat opened. */
+  createdAt?: string | null
   onMuteChange?: (muted: boolean) => void
   /** Called when the newest saved message changes, so the inbox preview stays current. */
   onActivity?: () => void
@@ -628,6 +636,8 @@ export function ChatThread({
       <ChatChannelHeader
         peer={peer}
         jobTitle={jobTitle}
+        jobId={jobId}
+        stage={stage}
         typing={peerTyping}
         backHref={backHref}
         onBack={onBack}
@@ -666,8 +676,14 @@ export function ChatThread({
       <div className="jm-chat-thread min-h-0 flex-1 overflow-y-auto px-2 py-3 sm:px-4">
         {matchId ? (
           // Disclosure (QA FEAT-2): the student's career office can read job conversations.
-          <p className="mx-auto mb-3 max-w-md rounded-full bg-muted/60 px-3 py-1 text-center text-[11px] text-muted-foreground">
+          <p className="mx-auto mb-3 max-w-md rounded-xl bg-sj-stone px-3 py-1.5 text-center text-xs text-sj-muted">
             Job chats on SwypeJobs are visible to the student’s university career office.
+          </p>
+        ) : null}
+        {/* The load stops at 80 messages, so only then may there be older ones above. */}
+        {matchId && createdAt && messages.length < 80 ? (
+          <p className="mb-3 text-center text-xs text-sj-muted">
+            {formatPkShortDate(createdAt)} · Chat opened{jobTitle ? ` for ${jobTitle}` : ""}
           </p>
         ) : null}
         {messages.length === 0 ? (
@@ -697,7 +713,7 @@ export function ChatThread({
               <div key={msg.id}>
                 {showDay ? (
                   <div className="my-3 flex justify-center" role="separator">
-                    <span className="rounded-full bg-muted/80 px-3 py-1 font-data text-[11px] text-muted-foreground">
+                    <span className="rounded-full bg-sj-stone px-3 py-1 text-xs text-sj-muted">
                       {formatDaySeparator(new Date(msg.created_at))}
                     </span>
                   </div>
@@ -780,7 +796,7 @@ export function ChatThread({
           e.preventDefault()
           void sendMessage()
         }}
-        className="shrink-0 bg-gradient-to-t from-background via-background/95 to-transparent px-2 pb-2.5 pt-1.5 sm:px-4"
+        className="shrink-0 border-t border-sj-line bg-white px-2 py-2.5 sm:px-4 sm:py-3"
       >
         {blocked ? (
           <p className="px-4 pb-3 text-center font-body text-sm text-muted-foreground">
@@ -803,7 +819,7 @@ export function ChatThread({
             />
             <ChatAttachTray open={attachOpen} onClose={() => setAttachOpen(false)} onFiles={queueFiles} />
             <div className="flex items-end gap-2">
-            <div className="flex min-w-0 flex-1 items-end gap-0.5 rounded-full border border-border bg-card py-0.5 pl-1 pr-4 shadow-[0_10px_28px_rgba(0,0,0,0.22)] focus-within:border-primary/40">
+            <div className="flex min-w-0 flex-1 items-end gap-0.5 rounded-3xl border border-sj-line-2 bg-white py-0.5 pl-1 pr-4 focus-within:border-sj-violet focus-within:ring-2 focus-within:ring-sj-lav">
               <Button
                 type="button"
                 variant="ghost"
@@ -841,7 +857,7 @@ export function ChatThread({
                 }}
                 minRows={1}
                 maxRows={5}
-                placeholder={pendingFiles.length ? "Add a caption…" : "Message"}
+                placeholder={pendingFiles.length ? "Add a caption…" : "Write a message"}
                 aria-label={pendingFiles.length ? "Caption" : "Message"}
                 className="max-h-36 min-h-10 flex-1 resize-none bg-transparent py-2.5 font-body text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground"
               />

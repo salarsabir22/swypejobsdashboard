@@ -28,15 +28,18 @@ export function ChatChannelPreview({
       )
     : "No messages yet"
   const time = formatPreviewTime(conversation.lastMessage?.created_at)
+  const viewerIsStudent = Boolean(conversation.peer.profilePath?.startsWith("/company/"))
+  const jobLine = [conversation.jobTitle, conversation.stage].filter(Boolean).join(" · ")
   const hasUnread = conversation.unreadCount > 0
 
   return (
     <button
       type="button"
       onClick={onSelect}
+      aria-current={active ? "true" : undefined}
       className={cn(
-        "mx-2 mb-1 flex w-[calc(100%-1rem)] min-w-0 max-w-full items-center justify-start gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-left",
-        active ? "bg-primary/12 ring-1 ring-primary/25" : "hover:bg-sj-lav-2"
+        "flex w-full min-w-0 max-w-full items-start justify-start gap-3 overflow-hidden border-b border-l-[3px] border-b-sj-stone px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        active ? "border-l-sj-violet bg-sj-lav-2" : "border-l-transparent hover:bg-sj-lav-2"
       )}
     >
       <ChatUserAvatar name={name} image={conversation.peer.avatar_url} size="md" />
@@ -44,25 +47,23 @@ export function ChatChannelPreview({
         <div className="flex min-w-0 items-baseline gap-2">
           <p
             className={cn(
-              "min-w-0 flex-1 truncate font-heading text-[0.875rem] tracking-tight text-foreground",
-              hasUnread ? "font-semibold" : "font-medium"
+              "min-w-0 flex-1 truncate text-[0.9375rem] text-sj-ink",
+              hasUnread ? "font-bold" : "font-semibold"
             )}
           >
-            {name}
+            {viewerIsStudent && conversation.peer.subline && conversation.peer.subline !== name
+              ? `${name}, ${conversation.peer.subline}`
+              : name}
           </p>
           {time ? (
-            <span className="shrink-0 font-data text-[10px] text-muted-foreground">{time}</span>
+            <span className="shrink-0 text-xs text-sj-muted">{time}</span>
           ) : null}
         </div>
-        {conversation.jobTitle ? (
-          <p className="truncate text-xs text-primary/80">
-            {conversation.jobTitle}
-          </p>
-        ) : null}
+        {jobLine ? <p className="truncate text-[0.8125rem] text-sj-muted">{jobLine}</p> : null}
         <p
           className={cn(
             "mt-0.5 truncate font-body text-[0.8125rem]",
-            hasUnread ? "text-foreground" : "text-muted-foreground"
+            hasUnread ? "font-semibold text-sj-ink" : "text-sj-muted"
           )}
         >
           {preview}

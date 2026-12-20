@@ -13,6 +13,11 @@ import { ProfileHero } from "@/components/profile/ProfileHero"
 import { ProfilePosts } from "@/components/feed/ProfilePosts"
 import { profileSharePath } from "@/lib/share/profile-path"
 
+function jobTypeLabel(raw: string) {
+  const words = raw.replace(/_/g, " ")
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 export default async function CompanyPublicPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const supabase = await createClient()
@@ -49,6 +54,7 @@ export default async function CompanyPublicPage({ params }: { params: Promise<{ 
         avatarUrl={company.logo_url}
         coverUrl={host?.cover_url}
         editable={isOwner}
+        plain={!isOwner && !host?.cover_url}
         photoKind="logo"
         actions={
           <>
@@ -70,8 +76,8 @@ export default async function CompanyPublicPage({ params }: { params: Promise<{ 
           {company.description ? (
             <Card className="shadow-none">
               <CardContent className="p-5 sm:p-6">
-                <h2 className="mb-2 font-heading text-sm font-semibold">About</h2>
-                <p className="font-body text-sm leading-relaxed text-muted-foreground">{company.description}</p>
+                <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">About</h2>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-sj-ink-2">{company.description}</p>
               </CardContent>
             </Card>
           ) : null}
@@ -79,39 +85,21 @@ export default async function CompanyPublicPage({ params }: { params: Promise<{ 
           {company.hiring_focus ? (
             <Card className="shadow-none">
               <CardContent className="p-5 sm:p-6">
-                <h2 className="mb-2 font-heading text-sm font-semibold">Hiring focus</h2>
-                <p className="font-body text-sm leading-relaxed text-muted-foreground">{company.hiring_focus}</p>
+                <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Hiring focus</h2>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-sj-ink-2">{company.hiring_focus}</p>
               </CardContent>
             </Card>
           ) : null}
 
-          <ProfilePosts
-            profileUserId={id}
-            headline={[company.company_name, company.industry].filter(Boolean).join(" · ") || "Recruiter"}
-            currentUser={
-              user && viewer
-                ? {
-                    id: user.id,
-                    fullName: viewer.full_name || "You",
-                    avatarUrl: viewer.avatar_url,
-                    role: (viewer.role as UserRole) || "student",
-                    headline: null,
-                    bio: viewer.bio,
-                    profilePath: profileSharePath(viewer.role, user.id),
-                  }
-                : null
-            }
-          />
-
           <section className="space-y-3">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-heading text-base font-semibold">Open roles</h2>
+              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Open jobs</h2>
               <p className="font-body text-xs text-muted-foreground">
-                {listings.length} live listing{listings.length === 1 ? "" : "s"}
+                {listings.length} open job{listings.length === 1 ? "" : "s"}
               </p>
             </div>
             {listings.length === 0 ? (
-              <p className="font-body text-sm text-muted-foreground">No live roles right now.</p>
+              <p className="font-body text-sm text-muted-foreground">No open jobs right now.</p>
             ) : (
               <ul className="m-0 list-none space-y-2 p-0">
                 {listings.map((job) => {
@@ -130,15 +118,15 @@ export default async function CompanyPublicPage({ params }: { params: Promise<{ 
                           <div className="min-w-0 flex-1">
                             <p className="font-heading text-sm font-semibold">{job.title}</p>
                             <p className="mt-0.5 font-body text-xs text-muted-foreground">
-                              {job.job_type.replace(/_/g, " ")}
+                              {jobTypeLabel(job.job_type)}
                               {place ? ` · ${place}` : ""}
                               {pay ? ` · ${pay}` : ""}
                               {" · "}
                               {formatDate(job.created_at)}
                             </p>
                           </div>
-                          <Button asChild size="sm" variant={isStudent ? "default" : "outline"} className="shrink-0 rounded-full">
-                            <Link href={`/jobs/${job.id}`}>{isStudent ? "Apply" : "Open listing"}</Link>
+                          <Button asChild variant={isStudent ? "default" : "outline"} className="h-11 shrink-0 sm:h-9">
+                            <Link href={`/jobs/${job.id}`}>{isStudent ? "See job" : "Open job"}</Link>
                           </Button>
                         </CardContent>
                       </Card>
@@ -148,12 +136,30 @@ export default async function CompanyPublicPage({ params }: { params: Promise<{ 
               </ul>
             )}
           </section>
+
+          <ProfilePosts
+            profileUserId={id}
+            headline={[company.company_name, company.industry].filter(Boolean).join(" · ") || "Recruiter"}
+            currentUser={
+              user && viewer
+                ? {
+                    id: user.id,
+                    fullName: viewer.full_name || "You",
+                    avatarUrl: viewer.avatar_url,
+                    role: (viewer.role as UserRole) || "student",
+                    headline: null,
+                    bio: viewer.bio,
+                    profilePath: profileSharePath(viewer.role, user.id),
+                  }
+                : null
+            }
+          />
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-24">
           <Card className="shadow-none">
             <CardContent className="space-y-3 p-5">
-              <h2 className="font-heading text-sm font-semibold">Details</h2>
+              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Details</h2>
               {company.industry ? (
                 <p className="flex items-start gap-2 font-body text-sm text-muted-foreground">
                   <Briefcase className="mt-0.5 h-4 w-4 shrink-0" />

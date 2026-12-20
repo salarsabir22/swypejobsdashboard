@@ -176,8 +176,8 @@ function recruiterSections(): SidebarSection[] {
     {
       footer: true,
       items: [
-        { href: "/help", label: "Help and feedback", icon: CircleHelp },
         { href: "/profile", label: "Settings", icon: Settings },
+        { href: "/help", label: "Help and feedback", icon: CircleHelp },
       ],
     },
   ]

@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -18,11 +19,21 @@ const TABS = [
 export function CareerCenterTabs({ alumni = false }: { alumni?: boolean }) {
   const pathname = usePathname()
   const tabs = alumni ? [...TABS, { href: "/mentorship", label: "Mentorship" }] : TABS
+  const navRef = useRef<HTMLElement>(null)
+
+  // Phones: bring the open tab into view. "Calendar" used to start hidden past the right edge.
+  useEffect(() => {
+    const nav = navRef.current
+    const current = nav?.querySelector<HTMLElement>("[aria-current=page]")
+    if (nav && current) nav.scrollLeft = current.offsetLeft - nav.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2
+  }, [pathname])
+
   return (
     // Phones: the row scrolls sideways; the fade on the right shows there is more.
     <nav
+      ref={navRef}
       aria-label="Career center"
-      className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none]"
+      className="flex gap-5 overflow-x-auto border-b border-sj-line [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none]"
     >
       {tabs.map((tab) => {
         const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`)
@@ -32,10 +43,10 @@ export function CareerCenterTabs({ alumni = false }: { alumni?: boolean }) {
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-10 shrink-0 items-center rounded-full px-3.5 text-sm transition-colors sm:min-h-9",
+              "inline-flex min-h-11 shrink-0 items-center border-b-2 text-sm transition-colors focus-visible:outline-offset-[-2px]",
               active
-                ? "bg-sj-ink font-semibold text-white"
-                : "border border-sj-line bg-white font-medium text-sj-ink-2 hover:border-sj-line-2 hover:text-sj-ink"
+                ? "border-sj-violet font-semibold text-sj-ink"
+                : "border-transparent font-medium text-sj-muted hover:border-sj-line-2 hover:text-sj-ink"
             )}
           >
             {tab.label}

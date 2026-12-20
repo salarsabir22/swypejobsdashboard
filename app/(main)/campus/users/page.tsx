@@ -1,8 +1,10 @@
+import Link from "next/link"
 import { Shield } from "lucide-react"
 import { loadCampusPage } from "@/lib/campus/page-data"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { formatIobmStaffRole } from "@/lib/sso/iobm"
+import { campusQueryHref } from "@/lib/campus/reports"
 import { campusCapabilities } from "@/lib/campus/rbac"
 import {
   STAFF_PERMISSIONS,
@@ -90,16 +92,16 @@ export default async function CampusUsersPage({
       snapshot={snapshot}
       showRange={false}
       title="Team and access"
-      description="Every CDC staff profile on this campus, with on/off switches for what each person can open. Directors keep full access; only the CDC Super Admin can flip these."
+      description="Who is on your team and what each person can open. Every change is logged."
     >
       <DashboardPanel
-        title="CDC staff access"
+        title="Your team"
         badge={`${rows.length} ${rows.length === 1 ? "person" : "people"}`}
         action={canManage ? <StaffInviteButton /> : undefined}
         description={
           canManage
-            ? "Turn on job approvals for an advisor, or limit someone to international programs. Switches override the staff-role default for that person only."
-            : "Read-only. Only the CDC Super Admin (director) or a platform admin can change these switches."
+            ? "Switch a page on or off for one person. Directors always have full access."
+            : "You can look, but only a director can change access."
         }
       >
         {staffResult.error || !rows.length ? (
@@ -113,7 +115,7 @@ export default async function CampusUsersPage({
         )}
       </DashboardPanel>
 
-      <DashboardPanel title="How the switches map" description="Each switch opens a set of console pages for that person.">
+      <DashboardPanel title="What each switch opens">
         <ul className="grid gap-2 sm:grid-cols-2">
           {STAFF_PERMISSIONS.map((permission) => (
             <li key={permission.id} className="rounded-xl border border-border p-3">
@@ -123,21 +125,25 @@ export default async function CampusUsersPage({
           ))}
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">
-          Access changes take effect on the next page load. Clearing a person’s switches removes everything except the CDC
-          home page.
+          Staff join by invitation from a director. Changes apply the next time that person opens a page. With every switch
+          off they only see Today.
         </p>
       </DashboardPanel>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <DashboardPanel title="Employer verification" badge={`${pendingEmployers?.length ?? 0} pending`}>
+        <DashboardPanel title="Employer invitations" badge={`${pendingEmployers?.length ?? 0} pending`}>
           <p className="text-sm text-muted-foreground">
-            Review partnership requests under Employers. Unverified companies cannot post campus-restricted jobs.
+            Partnership requests are in{" "}
+            <Link href={campusQueryHref("/campus/employers", snapshot)} className="font-semibold text-sj-ink underline underline-offset-2">
+              Employers
+            </Link>
+            . Unverified companies cannot post jobs only for your campus.
           </p>
         </DashboardPanel>
-        <DashboardPanel title="SSO identities">
+        <DashboardPanel title="Campus sign-in">
           <p className="text-sm text-muted-foreground">
-            Merge conflicts and deprovision leavers under Settings & Integrations. Student and alumni verification is the
-            IoBM roster, not a second signup form.
+            Merge duplicate accounts and remove people who left under Integrations. Students and alumni are checked against
+            the campus roster.
           </p>
         </DashboardPanel>
       </div>

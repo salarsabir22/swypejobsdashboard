@@ -2,6 +2,7 @@ import { loadCampusPage } from "@/lib/campus/page-data"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { canCampus } from "@/lib/campus/rbac"
 import { OPPORTUNITY_FIELDS, type CampusOpportunity } from "@/lib/campus/opportunities"
+import { deadlinePassed } from "@/lib/jobs/deadline"
 import { sameCampus } from "@/lib/jobs/curation"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { OpportunityManager } from "@/components/campus/OpportunityManager"
@@ -40,8 +41,10 @@ export default async function CampusOpportunitiesPage({
       return sameCampus(row.university, access.university)
     })
     .sort((a, b) => {
-      const liveDelta = Number(a.is_active === false) - Number(b.is_active === false)
-      if (liveDelta !== 0) return liveDelta
+      // Open first, then closed (deadline passed), then hidden.
+      const rank = (row: CampusOpportunity) => (row.is_active === false ? 2 : deadlinePassed(row.deadline) ? 1 : 0)
+      const rankDelta = rank(a) - rank(b)
+      if (rankDelta !== 0) return rankDelta
       const aDeadline = a.deadline ? Date.parse(a.deadline) : Number.MAX_SAFE_INTEGER
       const bDeadline = b.deadline ? Date.parse(b.deadline) : Number.MAX_SAFE_INTEGER
       return aDeadline - bDeadline
@@ -61,6 +64,7 @@ export default async function CampusOpportunitiesPage({
   }
 
   const liveCount = rows.filter((row) => row.is_active !== false).length
+  const openCount = rows.filter((row) => row.is_active !== false && !deadlinePassed(row.deadline)).length
   const totalViews = Object.values(viewCounts).reduce((sum, value) => sum + value, 0)
 
   return (
@@ -68,18 +72,18 @@ export default async function CampusOpportunitiesPage({
       snapshot={snapshot}
       showRange={false}
       title="Study abroad and scholarships"
-      description="Programmes students see on their career center page. Edit, hide or publish any listing, and see how many students opened each."
+      description="Programmes students see on their career center page. Closed ones move to the bottom on their own."
     >
       <div className="grid gap-3 sm:grid-cols-3">
-        <DashboardKpiCard icon={Globe} label="Listings" value={rows.length.toLocaleString()} hint="Created for this campus" />
-        <DashboardKpiCard icon={Radio} label="Live for students" value={liveCount.toLocaleString()} hint="Visible on /opportunities" />
-        <DashboardKpiCard icon={Eye} label="Student opens" value={totalViews.toLocaleString()} hint="Distinct students per listing" />
+        <DashboardKpiCard icon={Globe} label="Programmes" value={rows.length.toLocaleString()} hint="Open, closed and hidden" />
+        <DashboardKpiCard icon={Radio} label="Open now" value={openCount.toLocaleString()} hint={`${liveCount.toLocaleString()} visible to students`} />
+        <DashboardKpiCard icon={Eye} label="Student opens" value={totalViews.toLocaleString()} hint="Each student counts once per programme" />
       </div>
 
       <DashboardPanel
-        title="All listings"
-        badge={`${liveCount} live`}
-        description="Edit any listing after it goes live, hide it from students, or publish it again."
+        title="Programmes"
+        badge={`${openCount} open`}
+        description="Edit a programme at any time, hide it from students, or publish it again."
       >
         <OpportunityManager opportunities={rows} viewCounts={viewCounts} canMutate={canMutate} />
       </DashboardPanel>

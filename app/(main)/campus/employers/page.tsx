@@ -29,6 +29,15 @@ import { formatPkDate } from "@/lib/datetime"
 
 const FILTER_PARAM_KEYS = ["q", "industry", "size", "inactive", "inactive_n", "suspended"] as const
 
+type RequestCompany = {
+  id: string
+  company_name: string | null
+  industry: string | null
+  employee_count: string | null
+  website_url: string | null
+  is_approved: boolean | null
+}
+
 export default async function CampusEmployersPage({
   searchParams,
 }: {
@@ -87,10 +96,10 @@ export default async function CampusEmployersPage({
   const { data: requestCompanies } = requestRecords.length
     ? await createAdminClient()
         .from("recruiter_profiles")
-        .select("id, company_name")
+        .select("id, company_name, industry, employee_count, website_url, is_approved")
         .in("id", requestRecords.map((row) => row.userId))
-    : { data: [] as { id: string; company_name: string | null }[] }
-  const companyNames = new Map((requestCompanies || []).map((row) => [row.id, row.company_name]))
+    : { data: [] as RequestCompany[] }
+  const companies = new Map(((requestCompanies || []) as RequestCompany[]).map((row) => [row.id, row]))
 
   const totalPages = Math.max(1, Math.ceil(directory.total / CAMPUS_EMPLOYER_DIRECTORY_PAGE_SIZE))
   const hasActiveFilters = FILTER_PARAM_KEYS.some((key) => {
@@ -121,7 +130,7 @@ export default async function CampusEmployersPage({
       snapshot={snapshot}
       showRange={false}
       title="Employers"
-      description={`${directory.university} employer directory — search, filter, message, suspend, or create groups.`}
+      description="Companies hiring your students, and the ones asking to partner with you."
     >
       <PeopleDirectoryTabs active="employers" snapshot={snapshot} counts={{ employers: directory.total }} />
 
@@ -130,28 +139,35 @@ export default async function CampusEmployersPage({
           <DashboardPanel
             title="Partnership requests"
             badge={String(requestRecords.length)}
-            description="Accept an employer to let them post jobs to this campus only."
+            description="Approved employers can post jobs to your campus. You still review each job."
           >
             <PartnershipRequests
               canDecide={canMutate}
-              requests={requestRecords.map((row) => ({
-                employerId: row.userId,
-                company: companyNames.get(row.userId) || "Employer",
-                message: row.message,
-                requestedAt: row.updatedAt,
-              }))}
+              requests={requestRecords.map((row) => {
+                const company = companies.get(row.userId)
+                return {
+                  employerId: row.userId,
+                  company: company?.company_name || "Employer",
+                  industry: company?.industry || null,
+                  size: company?.employee_count || null,
+                  website: company?.website_url || null,
+                  verified: company ? company.is_approved === true : null,
+                  message: row.message,
+                  requestedAt: row.updatedAt,
+                }
+              })}
             />
           </DashboardPanel>
         </div>
       ) : null}
 
       <DashboardPanel
-        title="Employer directory"
+        title="All employers"
         badge={`${directory.total.toLocaleString()} total`}
-        description="Search by company name, filter by industry or size, select rows, then create a group."
+        description="Filter or tick companies, then save them as a group."
         action={
-          <Button asChild size="sm" variant="outline" className="rounded-full">
-            <Link href={campusQueryHref("/campus/people/groups?kind=employers", snapshot)}>View groups</Link>
+          <Button asChild size="sm" variant="outline" className="h-11 rounded-full sm:h-9">
+            <Link href={campusQueryHref("/campus/people/groups?kind=employers", snapshot)}>Saved groups</Link>
           </Button>
         }
       >
@@ -214,7 +230,7 @@ export default async function CampusEmployersPage({
       <DashboardPanel
         title="Invitations sent"
         badge={`${invites?.length || 0}`}
-        description="Email is optional — copy the invite link and send it from your own mail client."
+        description="You can also copy an invite link and send it from your own email."
       >
         {invites?.length ? (
           <Table>

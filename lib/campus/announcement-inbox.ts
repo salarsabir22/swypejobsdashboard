@@ -26,6 +26,7 @@ const ANNOUNCEMENT_COLUMNS = "*"
 
 export type AnnouncementInbox = {
   campusConnected: boolean
+  isAlumni: boolean
   university: string | null
   announcements: StudentAnnouncementRow[]
   acked: Set<string>
@@ -37,6 +38,7 @@ export type AnnouncementInbox = {
 
 const EMPTY: AnnouncementInbox = {
   campusConnected: false,
+  isAlumni: false,
   university: null,
   announcements: [],
   acked: new Set<string>(),
@@ -59,7 +61,7 @@ export async function loadAnnouncementInbox(
   const university = membership.university
   const campusConnected = membership.campusConnected !== false
   if (!university || !campusConnected) {
-    return { ...EMPTY, university, campusConnected: false }
+    return { ...EMPTY, university, isAlumni: membership.isAlumni }
   }
 
   const [rowsRes, acksRes] = await Promise.all([
@@ -98,6 +100,7 @@ export async function loadAnnouncementInbox(
 
   return {
     campusConnected: true,
+    isAlumni: membership.isAlumni,
     university,
     announcements,
     acked,

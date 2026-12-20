@@ -14,6 +14,7 @@ import { formatSalary } from "@/lib/jobs/salary"
 import { cn, formatRelativeTime, getInitials } from "@/lib/utils"
 import { one } from "@/components/feed/types"
 import { Button } from "@/components/ui/button"
+import { MentorRequestList, type MentorRequestItem } from "@/components/alumni/MentorRequestList"
 import { ReferralDialog } from "@/components/alumni/ReferralDialog"
 import { Card, CardContent } from "@/components/ui/card"
 import { APP_TIMEZONE, pkDayKey, pkGreeting } from "@/lib/datetime"
@@ -84,6 +85,51 @@ function eventDateParts(iso: string | null) {
   }
 }
 
+type MentorshipRow = { id: string; student_id: string; topic: string | null; note: string | null; status: string }
+type MentorProfileRow = { expertise: string | null; industries: string | null; topics: string | null; is_discoverable: boolean | null }
+
+/** What the alumni home shows about giving back. A missing table or failed read never breaks the page. */
+async function loadAlumniHome(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
+  const [requestsRes, mentorRes, referralsRes] = await Promise.all([
+    supabase
+      .from("mentorship_requests")
+      .select("id, student_id, topic, note, status")
+      .eq("mentor_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase.from("mentorship_profiles").select("expertise, industries, topics, is_discoverable").eq("user_id", userId).maybeSingle(),
+    supabase.from("alumni_referrals").select("status").eq("alumni_id", userId).limit(200),
+  ])
+  const requests = (requestsRes.data || []) as MentorshipRow[]
+  const pendingRows = requests.filter((row) => row.status === "pending")
+  const ids = [...new Set(pendingRows.map((row) => row.student_id))]
+  const names = new Map<string, string | null>()
+  const studies = new Map<string, string>()
+  if (ids.length) {
+    const [namesRes, studiesRes] = await Promise.all([
+      supabase.from("profiles").select("id, full_name").in("id", ids),
+      supabase.from("student_profiles").select("id, degree, graduation_year").in("id", ids),
+    ])
+    for (const row of namesRes.data || []) names.set(row.id, row.full_name)
+    for (const row of studiesRes.data || []) studies.set(row.id, [row.degree, row.graduation_year].filter(Boolean).join(", "))
+  }
+  const pending: MentorRequestItem[] = pendingRows.map((row) => ({
+    id: row.id,
+    name: names.get(row.student_id) || null,
+    study: studies.get(row.student_id) || null,
+    topic: row.topic,
+    note: row.note,
+  }))
+  const referrals = referralsRes.error ? null : referralsRes.data || []
+  return {
+    pending,
+    accepted: requests.filter((row) => row.status === "accepted").length,
+    mentor: (mentorRes.data || null) as MentorProfileRow | null,
+    referred: referrals ? referrals.length : null,
+    posted: referrals ? referrals.filter((row) => row.status === "posted").length : 0,
+  }
+}
+
 export async function StudentDashboardView({
   userId,
   fullName,
@@ -100,7 +146,7 @@ export async function StudentDashboardView({
   const firstName = fullName?.split(" ")[0]
   const today = pkDayKey()
 
-  const [swipeJobsRes, featuredRes, profileRes, studentRes, matchesRes, campusRsvps, feed, passedRes, campus] = await Promise.all([
+  const [swipeJobsRes, featuredRes, profileRes, studentRes, matchesRes, campusRsvps, feed, passedRes, campus, alumni] = await Promise.all([
     // jobs(*) rather than named columns: a column missing in production fails the whole query.
     supabase
       .from("job_swipes")
@@ -122,6 +168,7 @@ export async function StudentDashboardView({
     fetchFeedPosts(supabase, { limit: 2 }),
     supabase.from("job_swipes").select("job_id").eq("student_id", userId).eq("direction", "left").limit(1000),
     loadStudentCampus(supabase, { userId, university, isAlumni }),
+    isAlumni ? loadAlumniHome(supabase, userId) : null,
   ])
 
   const swipeJobs = (swipeJobsRes.data || []) as SwipeJobRow[]
@@ -166,6 +213,18 @@ export async function StudentDashboardView({
     .slice(0, 3)
 
   const career = parseCareerHistory(studentRes.data)
+  const currentRole = career.work.find((entry) => entry.current && entry.name?.trim())
+  const alumniLine = [
+    "Graduate",
+    [studentRes.data?.degree, studentRes.data?.graduation_year].filter(Boolean).join(" "),
+    currentRole ? [currentRole.position?.trim(), currentRole.name.trim()].filter(Boolean).join(" at ") : "",
+  ]
+    .filter(Boolean)
+    .join(" · ")
+  const mentorTopics = [alumni?.mentor?.expertise, alumni?.mentor?.industries, alumni?.mentor?.topics]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(", ")
   const completeness = studentCompleteness({
     avatar: profileRes.data?.avatar_url,
     bio: profileRes.data?.bio,
@@ -200,11 +259,11 @@ export async function StudentDashboardView({
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] sm:text-[1.625rem]">
-            {firstName ? `${pkGreeting()}, ${firstName}` : pkGreeting()}
+            {isAlumni ? (firstName ? `Welcome back, ${firstName}` : "Welcome back") : firstName ? `${pkGreeting()}, ${firstName}` : pkGreeting()}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
             {isAlumni
-              ? "Find your next role, mentor students, and stay close to your campus."
+              ? alumniLine
               : recommendedJobs.length
                 ? `${recommendedJobs.length} new role${recommendedJobs.length === 1 ? "" : "s"} approved for your campus.`
                 : "Find roles your career office has approved for you."}
@@ -217,6 +276,46 @@ export async function StudentDashboardView({
           </Link>
         </Button>
       </header>
+
+      {alumni ? (
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          {[
+            { label: "Mentorship requests", value: alumni.pending.length, hint: "waiting for your answer" },
+            { label: "Requests you accepted", value: alumni.accepted, hint: "students you said yes to" },
+            ...(alumni.referred === null
+              ? []
+              : [{ label: "Jobs you referred", value: alumni.referred, hint: `${alumni.posted} posted by your career office` }]),
+          ].map((stat) => (
+            <div key={stat.label} className="flex flex-col gap-1 rounded-2xl border border-sj-line bg-white p-4 sm:p-5">
+              <dt className="text-[0.8125rem] text-sj-muted">{stat.label}</dt>
+              <dd className="font-display text-[1.75rem] font-bold leading-none tabular-nums text-sj-ink">{stat.value}</dd>
+              <dd className="text-xs text-sj-muted">{stat.hint}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      {isAlumni ? (
+        // Alumni home (QA FEAT-8): ways to give back sit above the job tools.
+        <section
+          aria-labelledby="alumni-refer"
+          className="flex flex-col gap-4 rounded-2xl bg-[linear-gradient(150deg,#7B5CFF_0%,#5531EC_100%)] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6"
+        >
+          <div className="min-w-0 space-y-1.5">
+            <h2 id="alumni-refer" className="break-words font-display text-xl font-bold tracking-[-0.02em] sm:text-2xl">
+              {currentRole?.name ? `Hiring at ${currentRole.name}?` : "Is your company hiring?"}
+            </h2>
+            <p className="max-w-xl text-[0.9375rem] text-white/90">
+              Share a job with students and graduates. Your career office follows up with the employer.
+            </p>
+          </div>
+          <ReferralDialog defaultCompany={currentRole?.name || ""}>
+            <Button variant="outline" className="h-11 w-fit border-white px-5">
+              Refer a job
+            </Button>
+          </ReferralDialog>
+        </section>
+      ) : null}
 
       {tracker.some((item) => item.value > 0) ? (
       <nav aria-label="Your applications" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -236,43 +335,11 @@ export async function StudentDashboardView({
       </nav>
       ) : null}
 
-      {isAlumni ? (
-        // Alumni home (QA FEAT-8): ways to give back sit above the job tools.
-        <section aria-labelledby="alumni-give-back" className="rounded-2xl border border-border bg-card p-5">
-          <h2 id="alumni-give-back" className="font-heading text-lg font-semibold">
-            Give back to your campus
-          </h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            {[
-              { href: "/mentorship", title: "Mentor students", body: "Answer questions and share how you got your role." },
-              { href: "/events", title: "Campus events", body: "Join fairs and alumni sessions from your career office." },
-            ].map((tile) => (
-              <Link key={tile.href} href={tile.href} className="rounded-xl border border-border p-4 transition-colors hover:border-primary">
-                <p className="text-sm font-medium">{tile.title}</p>
-                <p className="mt-1 text-[0.8125rem] text-muted-foreground">{tile.body}</p>
-              </Link>
-            ))}
-            <ReferralDialog>
-              <button type="button" className="rounded-xl border border-border p-4 text-left transition-colors hover:border-primary">
-                <span className="block text-sm font-medium">Refer from your company</span>
-                <span className="mt-1 block text-[0.8125rem] text-muted-foreground">
-                  Share an opening and your career office brings it to students.
-                </span>
-              </button>
-            </ReferralDialog>
-          </div>
-          <p className="mt-3 text-[0.8125rem] text-muted-foreground">
-            <Link href="/profile/experience" className="text-primary hover:underline">
-              Update your employment history
-            </Link>{" "}
-            so your career office can count your outcome.
-          </p>
-        </section>
-      ) : null}
-
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <StudentJobList userId={userId} recommended={recommendedJobs} saved={savedJobs} applied={appliedJobs} />
+
+          {alumni ? <MentorRequestList mentorId={userId} items={alumni.pending} /> : null}
 
           {events.length ? (
           <section aria-labelledby="events-heading" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -317,6 +384,39 @@ export async function StudentDashboardView({
         </div>
 
         <aside className="space-y-4" aria-label="Your next steps">
+          {alumni ? (
+            <Card>
+              <CardContent className="space-y-3 p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-heading font-semibold">Your mentor profile</h2>
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-1 text-xs font-semibold",
+                      alumni.mentor?.is_discoverable ? "bg-sj-green-bg text-sj-green" : "border border-sj-line text-sj-ink-2"
+                    )}
+                  >
+                    {alumni.mentor?.is_discoverable ? "Open to mentorship" : "Not listed"}
+                  </span>
+                </div>
+                <p className="break-words text-sm text-sj-muted">
+                  {alumni.mentor?.is_discoverable
+                    ? mentorTopics
+                      ? `Students see you as: ${mentorTopics}`
+                      : "Students can find you. Add topics so they know what to ask."
+                    : "Answer questions and share how you got your role. Students can only find you once you set this up."}
+                </p>
+                <Link href="/mentorship" className="inline-flex min-h-11 items-center text-sm font-semibold text-sj-ink hover:underline">
+                  {alumni.mentor?.is_discoverable ? "Edit topics →" : "Become a mentor →"}
+                </Link>
+                <p className="border-t border-sj-line pt-3 text-[0.8125rem] text-sj-muted">
+                  <Link href="/profile/experience" className="font-semibold text-sj-ink underline underline-offset-2">
+                    Update your employment history
+                  </Link>{" "}
+                  so your career office can count your outcome.
+                </p>
+              </CardContent>
+            </Card>
+          ) : null}
           <Card>
             <CardContent className="space-y-4 p-5">
               <div className="flex items-center gap-4">

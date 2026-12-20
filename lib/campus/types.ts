@@ -99,6 +99,8 @@ export type CampusSnapshot = {
     slices: OutcomeSlice[]
     internshipParticipation: SourcedNumber
     internshipConversion: SourcedNumber
+    /** Middle starting salary across every survey record that has one. */
+    medianSalary?: SourcedNumber
     salariesByMajor: SalaryRow[]
     salariesByCollege: SalaryRow[]
     salariesByDegree: SalaryRow[]
@@ -145,6 +147,10 @@ export type CampusSnapshot = {
     activeByMajor: CountRow[]
     activeByCollege: CountRow[]
     funnel: { label: string; value: number }[]
+    /** Registered students with a recorded hire. All time, one count per student. */
+    hiredRegistered?: number
+    /** Distinct students per programme, largest first. Active and applied follow the range; hired and placed are all time. Placed also counts survey records. */
+    byProgramme?: { programme: string; students: number; active: number; applied: number; hired: number; placed?: number }[]
     rsvps: number
     appointments: number
     resumeReviews: number
@@ -179,6 +185,8 @@ export type CampusSnapshot = {
     byWorkMode: CountRow[]
     supplyGaps: { major: string; students: number; jobs: number; gap: number }[]
     topEmployers: { name: string; hires: number; apps: number }[]
+    /** Employers with the most hires marked on the platform, all time. */
+    topHiring?: { name: string; hires: number }[]
     /** Every employer behind the employer numbers: job posts, applications, hires. */
     employers: {
       id: string

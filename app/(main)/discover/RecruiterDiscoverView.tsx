@@ -9,9 +9,7 @@ import { SwipeCard } from "@/components/swipe/SwipeCard"
 import { CandidateCard } from "@/components/swipe/CandidateCard"
 import { ConfettiBurst } from "@/components/motion/ConfettiBurst"
 import {
-  DiscoverCandidateRail,
   DiscoverFilters,
-  DiscoverFirstHint,
   DiscoverHeader,
   DiscoverHowItWorks,
   DiscoverKeysHint,
@@ -20,8 +18,12 @@ import {
   DiscoverStage,
   useDiscoverKeys,
 } from "@/components/discover"
+import { RecruiterJobRail } from "@/components/discover/RecruiterJobRail"
+import { CandidatesSwitch } from "@/components/find-people/CandidatesSwitch"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { parseScreeningQuestions } from "@/lib/jobs/screening"
 import { MatchModal } from "@/components/match/MatchModal"
-import { candidateFitScore, whyThisCandidate } from "@/lib/match/fit"
+import { candidateFitScore, effectiveStage } from "@/lib/match/fit"
 import { excludeInFilter, isUniqueViolation } from "@/lib/swipe/errors"
 import { X, Star, RotateCcw, RefreshCw } from "lucide-react"
 import type { Profile, StudentProfile } from "@/types"
@@ -39,6 +41,7 @@ interface Candidate {
   profile: Profile
   studentProfile: StudentProfile
   applied: boolean
+  appliedAt: string | null
 }
 
 interface Job {
@@ -51,18 +54,22 @@ interface Job {
   min_cgpa?: number | null
   experience_level?: string | null
   alumni_only?: boolean | null
+  application_deadline?: string | null
+  screening_questions?: unknown
 }
 
 type SwipeRow = { student_id: string }
-type ApplyRow = { student_id: string }
+type ApplyRow = { student_id: string; created_at?: string | null }
+type StageRow = { pipeline_status?: string | null; is_shortlisted?: boolean | null; is_archived?: boolean | null }
 type StudentProfileRow = StudentProfile & { profiles: Profile; id: string }
-type LastSwipe = { candidate: Candidate; direction: "right" | "left"; jobId: string }
+type LastSwipe = { candidate: Candidate; direction: "right" | "left"; jobId: string; matched: boolean }
 
-function mapRow(sp: StudentProfileRow, applied: boolean): Candidate {
+function mapRow(sp: StudentProfileRow, applied: boolean, appliedAt: string | null = null): Candidate {
   return {
     profile: sp.profiles as Profile,
     studentProfile: sp as StudentProfile,
     applied,
+    appliedAt,
   }
 }
 
@@ -92,6 +99,8 @@ export function RecruiterDiscoverView({
   const [selectedJobId, setSelectedJobId] = useState("")
   const [celebrate, setCelebrate] = useState(false)
   const [lastSwipe, setLastSwipe] = useState<LastSwipe | null>(null)
+  const [pipeline, setPipeline] = useState<{ jobId: string; total: number; interviews: number } | null>(null)
+  const [answer, setAnswer] = useState<{ key: string; prompt: string; text: string } | null>(null)
   const [loadedAt, setLoadedAt] = useState<Date | null>(null)
   const [sessionShortlisted, setSessionShortlisted] = useState(0)
   const [sessionPassed, setSessionPassed] = useState(0)
@@ -112,16 +121,25 @@ export function RecruiterDiscoverView({
     async (jobId: string, jobList?: Job[]) => {
       setLoading(true)
       const supabase = createClient()
-      const [{ data: swipedIds }, { data: applyRows }, blocked] = await Promise.all([
+      const [{ data: swipedIds }, { data: applyRows }, blocked, stageRes] = await Promise.all([
         supabase
           .from("candidate_swipes")
           .select("student_id")
           .eq("recruiter_id", userId)
           .eq("job_id", jobId),
-        supabase.from("job_swipes").select("student_id").eq("job_id", jobId).eq("direction", "right"),
+        supabase.from("job_swipes").select("student_id, created_at").eq("job_id", jobId).eq("direction", "right"),
         getBlockedPeerIds(supabase, userId),
+        supabase.from("matches").select("*").eq("recruiter_id", userId).eq("job_id", jobId),
       ])
 
+      const stageRows = ((stageRes.data || []) as StageRow[]).filter((row) => !row.is_archived && row.pipeline_status !== "passed")
+      setPipeline(
+        stageRes.error
+          ? null
+          : { jobId, total: stageRows.length, interviews: stageRows.filter((row) => effectiveStage(row) === "interview").length }
+      )
+
+      const appliedAt = new Map(((applyRows || []) as ApplyRow[]).map((row) => [row.student_id, row.created_at ?? null]))
       const swiped = new Set(((swipedIds || []) as SwipeRow[]).map((s) => s.student_id))
       const appliedIds = [...new Set(((applyRows || []) as ApplyRow[]).map((r) => r.student_id))].filter(
         (id) => !swiped.has(id) && !blocked.has(id) && id !== userId
@@ -133,7 +151,7 @@ export function RecruiterDiscoverView({
           .from("student_profiles")
           .select("*, profiles!inner(*)")
           .in("id", appliedIds.slice(0, 80))
-        applicants = ((data || []) as StudentProfileRow[]).map((sp) => mapRow(sp, true))
+        applicants = ((data || []) as StudentProfileRow[]).map((sp) => mapRow(sp, true, appliedAt.get(sp.id) ?? null))
       }
 
       const exclude = excludeInFilter([
@@ -188,7 +206,8 @@ export function RecruiterDiscoverView({
     const supabase = createClient()
     const jobsRes = await supabase
       .from("jobs")
-      .select("id, title, required_skills, required_semesters, degree_programs, graduation_years, min_cgpa, experience_level, alumni_only")
+      // "*" so targeting, deadline and questions are read where the columns exist.
+      .select("*")
       .eq("recruiter_id", userId)
       .eq("is_active", true)
     let list = (jobsRes.data as Job[] | null) || []
@@ -290,7 +309,7 @@ export function RecruiterDiscoverView({
       }
 
       setAllCandidates((prev) => prev.filter((row) => row.profile.id !== candidate.profile.id))
-      setLastSwipe({ candidate, direction, jobId: selectedJobId })
+      setLastSwipe({ candidate, direction, jobId: selectedJobId, matched: false })
 
       if (direction === "right") {
         setSessionShortlisted((n) => n + 1)
@@ -307,6 +326,8 @@ export function RecruiterDiscoverView({
         // match in a session; after that a single toast with a chat button does the job.
         const firstMatchThisSession = !sessionStorage.getItem(CONNECTED_SEEN_KEY)
         if (match?.id) {
+          setPipeline((prev) => (prev?.jobId === selectedJobId ? { ...prev, total: prev.total + 1 } : prev))
+          setLastSwipe({ candidate, direction, jobId: selectedJobId, matched: true })
           const conv = Array.isArray(match.conversations) ? match.conversations[0] : match.conversations
           const chatHref = conv?.id ? `/chat/${conv.id}` : `/chat/${match.id}`
           setMatchName(name)
@@ -370,6 +391,9 @@ export function RecruiterDiscoverView({
     }
     if (lastSwipe.direction === "right") setSessionShortlisted((n) => Math.max(0, n - 1))
     if (lastSwipe.direction === "left") setSessionPassed((n) => Math.max(0, n - 1))
+    if (lastSwipe.matched) {
+      setPipeline((prev) => (prev?.jobId === lastSwipe.jobId ? { ...prev, total: Math.max(0, prev.total - 1) } : prev))
+    }
     const restored = lastSwipe.candidate
     setLastSwipe(null)
     setAllCandidates((prev) => {
@@ -383,13 +407,40 @@ export function RecruiterDiscoverView({
     }, 100)
   }, [swiping, lastSwipe, userId, toast, currentIndex])
 
-  const currentReasons = currentCandidate
-    ? whyThisCandidate({
-        jobSkills: selectedJob?.required_skills,
-        candidateSkills: currentCandidate.studentProfile.skills,
-        applied: currentCandidate.applied,
+  // The first written answer to this job's screening questions, shown on the card.
+  const answerKey = currentCandidate?.applied ? `${selectedJobId}:${currentCandidate.profile.id}` : ""
+  const screeningQuestions = selectedJob?.screening_questions
+  useEffect(() => {
+    if (!answerKey) return
+    const questions = parseScreeningQuestions(screeningQuestions).filter((q) => q.type === "text")
+    if (!questions.length) return
+    const [jobId, studentId] = answerKey.split(":")
+    let cancelled = false
+    void createClient()
+      .from("job_application_answers")
+      .select("question_id, answer_text")
+      .eq("job_id", jobId)
+      .eq("student_id", studentId)
+      .then(({ data }) => {
+        if (cancelled) return
+        const rows = (data || []) as { question_id: string; answer_text: string | null }[]
+        for (const question of questions) {
+          const text = rows.find((row) => row.question_id === question.id)?.answer_text?.trim()
+          if (text) {
+            setAnswer({ key: answerKey, prompt: question.prompt, text })
+            return
+          }
+        }
       })
-    : []
+    return () => {
+      cancelled = true
+    }
+  }, [answerKey, screeningQuestions])
+
+  const switchJob = (value: string) => {
+    setSelectedJobId(value)
+    void loadCandidates(value)
+  }
 
   const keysEnabled = !loading && !swiping && !matchOpen && Boolean(currentCandidate)
   useDiscoverKeys({
@@ -407,8 +458,9 @@ export function RecruiterDiscoverView({
     return (
       <div className="mx-auto h-full min-h-0 w-full max-w-[1180px] space-y-8 overflow-y-auto max-lg:pb-[calc(var(--discover-filters-fab)+1.5rem)] lg:h-auto lg:overflow-visible">
         <DiscoverHeader
-          title="Applicants"
-          description="Discover is tied to an open job so a shortlist actually maps to a role."
+          title="Candidates"
+          description="People who apply to your jobs show up here, one job at a time."
+          action={<CandidatesSwitch current="applicants" />}
         />
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-8 text-center lg:min-h-[40vh] lg:py-14">
           <p className="font-heading text-xl font-semibold">Post a role first</p>
@@ -436,19 +488,6 @@ export function RecruiterDiscoverView({
       ]}
       fields={[
         {
-          id: "role",
-          label: "Role",
-          kind: "select",
-          value: selectedJobId || jobs[0].id,
-          chip: false,
-          pin: true,
-          options: jobs.map((j) => ({ value: j.id, label: j.title })),
-          onChange: (value) => {
-            setSelectedJobId(value)
-            void loadCandidates(value)
-          },
-        },
-        {
           id: "keyword",
           label: "Search",
           kind: "text",
@@ -462,6 +501,7 @@ export function RecruiterDiscoverView({
           id: "university",
           label: "University",
           kind: "text",
+          pin: true,
           value: university,
           placeholder: "LUMS, NUST…",
           onChange: setUniversity,
@@ -487,6 +527,7 @@ export function RecruiterDiscoverView({
           id: "skill",
           label: "Skill",
           kind: "text",
+          pin: true,
           value: skillQuery,
           placeholder: "React, Python…",
           onChange: setSkillQuery,
@@ -503,43 +544,50 @@ export function RecruiterDiscoverView({
     />
   )
 
-  const sessionLine = [
-    // "1 of 40" sat next to "40 left": count the people after this card, like the progress bar.
-    remaining > 1 ? `${remaining - 1} more after this one` : null,
-    sessionShortlisted ? `${sessionShortlisted} shortlisted` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ")
+  const pipelineHref = `/matches?job=${selectedJobId}`
+  const waitingApplicants = allCandidates.filter((c) => c.applied).length
+  const pipelineForJob = pipeline?.jobId === selectedJobId ? pipeline : null
 
-  const swipeChrome = (
-    <div className="space-y-1.5 lg:space-y-3">
-      <DiscoverHeader
-        className="hidden lg:flex"
-        title="Applicants"
-        description={
-          selectedTitle
-            ? `Review people for ${selectedTitle}. Applicants appear first. Shortlist can open chat.`
-            : sessionLine || "Applicants for this role show first"
-        }
-        action={
-          <Button type="button" variant="outline" className="rounded-full" onClick={() => void loadCandidates(selectedJobId)}>
-            Refresh
-          </Button>
-        }
-      />
-      <div className="flex items-center justify-between gap-3 lg:hidden">
-        <h1 className="min-w-0 truncate font-display text-[1.125rem] font-bold tracking-[-0.02em] lg:text-[1.5rem]">Candidates</h1>
+  const header = (
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <h1 className="shrink-0 font-display text-[1.125rem] font-bold leading-tight tracking-[-0.02em] text-sj-ink lg:text-[1.5rem]">
+        Candidates
+      </h1>
+      <div className="flex min-w-0 flex-1 items-center gap-2 lg:max-w-[22rem]">
+        <span aria-hidden className="hidden text-sm text-sj-muted sm:inline">
+          for
+        </span>
+        <Select value={selectedJobId || jobs[0].id} onValueChange={switchJob}>
+          <SelectTrigger className="h-11 min-w-0 flex-1 rounded-full font-semibold lg:h-10" aria-label="Job">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {jobs.map((j) => (
+              <SelectItem key={j.id} value={j.id}>
+                {j.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="rounded-full"
+          className="h-11 w-11 shrink-0 rounded-full lg:h-10 lg:w-10"
           onClick={() => void loadCandidates(selectedJobId)}
           aria-label="Refresh"
+          title="Refresh"
         >
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>
+      <CandidatesSwitch current="applicants" className="ml-auto hidden lg:inline-flex" />
+    </header>
+  )
+
+  const swipeChrome = (
+    <div className="space-y-1.5 lg:space-y-4">
+      {header}
       {filters}
       <DiscoverSessionProgress
         compact
@@ -547,20 +595,14 @@ export function RecruiterDiscoverView({
         total={sessionSeen + remaining}
         loadedAt={loadedAt}
         noun="candidates"
+        description="Applicants first, best skill match on top"
       />
     </div>
   )
 
   const emptyChrome = (
-    <div className="space-y-3">
-      <DiscoverHeader
-        title="Applicants"
-        description={
-          selectedTitle
-            ? `Review people for ${selectedTitle}. Applicants appear first. Shortlist opens chat; pass hides them from this role.`
-            : "Pick a live role, then swipe."
-        }
-      />
+    <div className="space-y-4">
+      {header}
       {filters}
     </div>
   )
@@ -571,21 +613,26 @@ export function RecruiterDiscoverView({
         {emptyChrome}
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-8 text-center lg:min-h-[40vh] lg:py-14">
           <p className="font-heading text-xl font-semibold">
-            {allCandidates.length === 0 ? "That’s everyone for this role" : "Nothing matches these filters"}
+            {allCandidates.length === 0 ? "Everyone is reviewed" : "Nothing matches these filters"}
           </p>
           <p className="mt-2 max-w-sm font-body text-sm text-muted-foreground">
             {candidates.length === 0 && allCandidates.length > 0
               ? "Clear university, year, or skill filters to see more of this stack."
-              : "Switch jobs from the menu, refresh, or undo the last swipe."}
+              : "People you shortlisted are in this job’s pipeline. Pick another job above, or check back for new applicants."}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-            <Button type="button" onClick={() => void loadCandidates(selectedJobId)}>
+            {allCandidates.length === 0 ? (
+              <Button asChild className="h-11 sm:h-9">
+                <Link href={pipelineHref}>Open pipeline</Link>
+              </Button>
+            ) : null}
+            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => void loadCandidates(selectedJobId)}>
               Refresh
             </Button>
             {lastSwipe && lastSwipe.jobId === selectedJobId ? (
-              <Button type="button" variant="outline" onClick={() => void handleUndo()} disabled={swiping}>
+              <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => void handleUndo()} disabled={swiping}>
                 <RotateCcw className="h-4 w-4" />
-                Undo last swipe
+                Undo last decision
               </Button>
             ) : null}
           </div>
@@ -627,7 +674,6 @@ export function RecruiterDiscoverView({
     <>
       <DiscoverStage
         chrome={swipeChrome}
-        hint={<DiscoverFirstHint audience="recruiter" />}
         board={
           <>
             <ConfettiBurst show={celebrate} />
@@ -639,6 +685,7 @@ export function RecruiterDiscoverView({
                     studentProfile={nextCandidate.studentProfile}
                     jobSkills={selectedJob?.required_skills}
                     applied={nextCandidate.applied}
+                    appliedAt={nextCandidate.appliedAt}
                   />
                 </div>
               ) : null}
@@ -653,9 +700,10 @@ export function RecruiterDiscoverView({
                 <CandidateCard
                   profile={currentCandidate.profile}
                   studentProfile={currentCandidate.studentProfile}
-                  reasons={currentReasons}
                   jobSkills={selectedJob?.required_skills}
                   applied={currentCandidate.applied}
+                  appliedAt={currentCandidate.appliedAt}
+                  answer={answer && answer.key === answerKey ? answer : null}
                   onOpenProfile={() => router.push(`/candidates/${currentCandidate.profile.id}?job=${selectedJobId}`)}
                 />
               </SwipeCard>
@@ -671,8 +719,8 @@ export function RecruiterDiscoverView({
                 onClick={() => void handleUndo()}
                 disabled={swiping || !lastSwipe || lastSwipe.jobId !== selectedJobId}
                 loading={pendingAction === "undo"}
-                className="h-11 w-11 shrink-0 rounded-full [&_svg]:size-[18px]"
-                aria-label="Undo last swipe"
+                className="h-11 w-11 shrink-0 rounded-full lg:h-12 lg:w-12 [&_svg]:size-[18px]"
+                aria-label="Undo last decision"
                 title="Undo (Z)"
               >
                 <RotateCcw strokeWidth={1.8} />
@@ -683,8 +731,7 @@ export function RecruiterDiscoverView({
                 onClick={() => void handleSwipe("left")}
                 disabled={swiping}
                 loading={pendingAction === "left"}
-                className="h-11 min-w-[7.5rem] flex-1 rounded-full text-sm font-semibold sm:max-w-[10rem]"
-                aria-label="Not a fit"
+                className="h-11 min-w-[7.5rem] flex-1 rounded-full text-sm font-semibold sm:max-w-[12rem] lg:h-12"
               >
                 <X className="h-4 w-4" strokeWidth={2} />
                 Not a fit
@@ -695,24 +742,31 @@ export function RecruiterDiscoverView({
                 onClick={() => void handleSwipe("right")}
                 disabled={swiping}
                 loading={pendingAction === "right"}
-                className="h-11 min-w-[9rem] flex-[1.4] rounded-full text-sm font-bold sm:max-w-[16rem]"
-                aria-label="Shortlist"
+                className="h-11 min-w-[9rem] flex-[1.4] rounded-full text-sm font-bold sm:max-w-[18rem] lg:h-12"
               >
                 <Star className="h-4 w-4" fill="currentColor" strokeWidth={1.5} />
-                Shortlist
+                <span>
+                  Shortlist
+                  {currentCandidate.applied ? <span className="hidden sm:inline"> and open chat</span> : null}
+                </span>
               </Button>
             </div>
+            <p className="hidden text-center text-[0.8125rem] text-sj-muted lg:block">
+              {currentCandidate.applied
+                ? "Shortlisting opens a chat for this job. “Not a fit” hides them from this job."
+                : "They haven’t applied yet. A chat opens once you’re both interested."}
+            </p>
           </>
         }
         rail={
-          <DiscoverCandidateRail
-            profile={currentCandidate.profile}
-            studentProfile={currentCandidate.studentProfile}
-            reasons={currentReasons}
-            jobSkills={selectedJob?.required_skills}
-            applied={currentCandidate.applied}
+          <RecruiterJobRail
             jobId={selectedJobId}
-            remaining={remaining}
+            jobTitle={selectedTitle || "This job"}
+            deadline={selectedJob?.application_deadline}
+            waiting={waitingApplicants}
+            inPipeline={pipelineForJob ? pipelineForJob.total : null}
+            interviews={pipelineForJob ? pipelineForJob.interviews : null}
+            profileHref={`/candidates/${currentCandidate.profile.id}?job=${selectedJobId}`}
           />
         }
       />

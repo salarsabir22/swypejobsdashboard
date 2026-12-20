@@ -15,6 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { getInitials, formatDate, cn } from "@/lib/utils"
+import { publicBucketUrl } from "@/lib/storage/signed-url"
+import { formatPkShortDate, isPkToday } from "@/lib/datetime"
+import { getBlockedPeerIds } from "@/lib/moderation/blocks"
 import { useToast } from "@/lib/hooks/use-toast"
 import { PIPELINE_LABEL, PIPELINE_NOTIFICATION, PIPELINE_STATUSES, effectiveStage, type PipelineStatus } from "@/lib/match/fit"
 import { friendlyDbError } from "@/lib/db-errors"
@@ -23,7 +26,8 @@ import { PipelineSkeleton } from "@/components/skeletons"
 import { ShowMoreButton, ShowMoreList } from "@/components/ui/show-more-list"
 
 const BOARD_STAGES = ["chatting", "shortlisted", "interview", "offer", "hired"] as const satisfies readonly PipelineStatus[]
-const STAGE_TAB_LABEL: Record<(typeof BOARD_STAGES)[number] | "archived", string> = {
+const STAGE_TAB_LABEL: Record<StageTab, string> = {
+  new: "New",
   chatting: "Chat",
   shortlisted: "Shortlist",
   interview: "Interview",
@@ -72,16 +76,41 @@ type MatchRow = {
   conversations?: { id: string }[] | { id: string } | null
 }
 
-type StageTab = (typeof BOARD_STAGES)[number] | "archived"
+type StageTab = "new" | (typeof BOARD_STAGES)[number] | "archived"
 
-export function RecruiterMatchesView({ userId }: { userId: string }) {
+type StudentCardRow = {
+  id: string
+  university: string | null
+  degree: string | null
+  graduation_year: number | null
+  profiles: { full_name: string | null; avatar_url: string | null } | { full_name: string | null; avatar_url: string | null }[] | null
+}
+
+/** Applied, and nobody has decided on them yet. They have no chat, so no match row. */
+type NewApplicant = {
+  studentId: string
+  jobId: string
+  jobTitle: string
+  appliedAt: string | null
+  name: string
+  avatarUrl: string | null
+  schoolLine: string
+}
+
+function appliedLabel(value: string | null) {
+  if (!value) return "Applied"
+  return isPkToday(value) ? "Applied today" : `Applied ${formatPkShortDate(value)}`
+}
+
+export function RecruiterMatchesView({ userId, initialJobId }: { userId: string; initialJobId?: string }) {
   const { toast } = useToast()
   const [matches, setMatches] = useState<MatchRow[]>([])
+  const [applicants, setApplicants] = useState<NewApplicant[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<"all" | "starred" | "archived">("all")
   const [stage, setStage] = useState<StageTab>("chatting")
   const [layout, setLayout] = useState<"board" | "list">("board")
-  const [jobFilter, setJobFilter] = useState<string>("all")
+  const [pickedJob, setPickedJob] = useState<string>(initialJobId || "all")
   const [overallStats, setOverallStats] = useState<OverallStats>({
     totalMatches: 0,
     shortlisted: 0,
@@ -117,8 +146,74 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     setLoading(false)
   }
 
+  // People who applied to an open job and are still waiting for a decision.
+  async function loadApplicants() {
+    const supabase = createClient()
+    const { data: jobRows } = await supabase.from("jobs").select("id, title").eq("recruiter_id", userId).eq("is_active", true)
+    const jobs = (jobRows || []) as { id: string; title: string | null }[]
+    if (!jobs.length) return
+    const ids = jobs.map((job) => job.id)
+    const [applied, decided, matched, blocked] = await Promise.all([
+      supabase
+        .from("job_swipes")
+        .select("job_id, student_id, created_at")
+        .in("job_id", ids)
+        .eq("direction", "right")
+        .order("created_at", { ascending: false })
+        .limit(1000),
+      supabase.from("candidate_swipes").select("job_id, student_id").eq("recruiter_id", userId).in("job_id", ids).limit(4000),
+      supabase.from("matches").select("job_id, student_id").eq("recruiter_id", userId).in("job_id", ids).limit(4000),
+      getBlockedPeerIds(supabase, userId),
+    ])
+    // Without both lists we can't tell who is new, so show nobody rather than the wrong people.
+    if (applied.error || decided.error || matched.error) return
+    const done = new Set([...(decided.data || []), ...(matched.data || [])].map((row) => `${row.job_id}:${row.student_id}`))
+    const waiting = (applied.data || []).filter((row) => {
+      const key = `${row.job_id}:${row.student_id}`
+      if (done.has(key) || blocked.has(row.student_id)) return false
+      done.add(key)
+      return true
+    })
+    if (!waiting.length) return
+    const studentIds = [...new Set(waiting.map((row) => row.student_id as string))]
+    const chunks = Array.from({ length: Math.ceil(studentIds.length / 100) }, (_, i) => studentIds.slice(i * 100, i * 100 + 100))
+    const people = await Promise.all(
+      chunks.map((chunk) =>
+        supabase
+          .from("student_profiles")
+          .select("id, university, degree, graduation_year, profiles!inner(full_name, avatar_url)")
+          .in("id", chunk)
+      )
+    )
+    const byId = new Map(
+      people
+        .flatMap((res) => (res.data || []) as unknown as StudentCardRow[])
+        .map((row) => [row.id, row] as const)
+    )
+    const titles = new Map(jobs.map((job) => [job.id, job.title || "Untitled role"]))
+    setApplicants(
+      waiting.flatMap((row) => {
+        const person = byId.get(row.student_id)
+        if (!person) return []
+        const profile = Array.isArray(person.profiles) ? person.profiles[0] : person.profiles
+        return [
+          {
+            studentId: person.id,
+            jobId: row.job_id as string,
+            jobTitle: titles.get(row.job_id) || "Untitled role",
+            appliedAt: (row.created_at as string | null) ?? null,
+            name: profile?.full_name || "Student",
+            avatarUrl: publicBucketUrl("avatars", profile?.avatar_url),
+            schoolLine: [person.degree, person.university, person.graduation_year].filter(Boolean).join(" · "),
+          },
+        ]
+      })
+    )
+  }
+
   useEffect(() => {
     queueMicrotask(() => {
+      void loadApplicants()
       void loadMatches()
     })
   }, [])
@@ -236,16 +331,21 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
 
   // One pipeline per job: the dropdown narrows every column, count and tab to that role.
   const jobOptions = Array.from(
-    new Map(
-      matches.filter((m) => m.job_id).map((m) => [m.job_id as string, m.jobs?.title || "Untitled role"])
-    ).entries()
+    new Map([
+      ...applicants.map((a) => [a.jobId, a.jobTitle] as const),
+      ...matches.filter((m) => m.job_id).map((m) => [m.job_id as string, m.jobs?.title || "Untitled role"] as const),
+    ]).entries()
   ).sort((a, b) => a[1].localeCompare(b[1]))
+  // A link to a job with nobody in it yet falls back to every job.
+  const jobFilter = jobOptions.some(([id]) => id === pickedJob) ? pickedJob : "all"
+  const newApplicants = jobFilter === "all" ? applicants : applicants.filter((a) => a.jobId === jobFilter)
   const inJob = jobFilter === "all" ? matches : matches.filter((m) => m.job_id === jobFilter)
   const active = inJob.filter((m) => !m.is_archived)
   const shortlisted = inJob.filter((m) => m.is_shortlisted && !m.is_archived)
   const archived = inJob.filter((m) => m.is_archived)
   const displayed = tab === "all" ? active : tab === "starred" ? shortlisted : archived
   const stageCounts: Record<StageTab, number> = {
+    new: newApplicants.length,
     chatting: active.filter((m) => effectiveStage(m) === "chatting").length,
     shortlisted: active.filter((m) => effectiveStage(m) === "shortlisted").length,
     interview: active.filter((m) => effectiveStage(m) === "interview").length,
@@ -271,7 +371,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     const statusSelect = (
       <Select value={status} onValueChange={(value) => void updatePipeline(match.id, value as PipelineStatus)}>
         <SelectTrigger
-          className={cn("rounded-full bg-muted/70 text-xs shadow-none", compact ? "h-8 w-full" : "h-9 w-full sm:w-[180px]")}
+          className={cn("rounded-full bg-muted/70 text-xs shadow-none", compact ? "h-11 w-full lg:h-8" : "h-11 w-full sm:h-9 sm:w-[180px]")}
           aria-label="Pipeline status"
         >
           <SelectValue />
@@ -289,7 +389,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     if (compact) {
       return (
         <div className="flex items-start gap-3 px-3 py-3">
-          <Avatar className="h-11 w-11 shrink-0 ring-1 ring-border">
+          <Avatar className="h-11 w-11 shrink-0 ring-1 ring-border lg:hidden">
             <AvatarImage src={profile?.avatar_url || undefined} />
             <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
               {getInitials(profile?.full_name || "?")}
@@ -298,21 +398,28 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate font-heading text-sm font-semibold tracking-tight text-foreground">
-                  {profile?.full_name}
-                </p>
+                {profile?.id ? (
+                  <Link
+                    href={`/candidates/${profile.id}${match.job_id ? `?job=${match.job_id}` : ""}`}
+                    className="block truncate text-sm font-semibold text-sj-ink hover:underline"
+                  >
+                    {profile.full_name || "Candidate"}
+                  </Link>
+                ) : (
+                  <p className="truncate text-sm font-semibold text-sj-ink">Candidate</p>
+                )}
                 <p className="mt-0.5 truncate font-body text-xs font-medium text-sj-ink-2" title={match.jobs?.title || undefined}>
                   For {match.jobs?.title || "a role"}
                 </p>
                 {schoolLine ? (
-                  <p className="truncate font-body text-[11px] text-muted-foreground">{schoolLine}</p>
+                  <p className="truncate text-xs text-sj-muted">{schoolLine}</p>
                 ) : null}
               </div>
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="h-8 w-8 shrink-0"
+                className="h-11 w-11 shrink-0 lg:h-8 lg:w-8"
                 onClick={() => toggleShortlist(match.id, !!match.is_shortlisted)}
                 aria-label={match.is_shortlisted ? "Unstar" : "Star"}
                 title={match.is_shortlisted ? "Starred" : "Star to find them later"}
@@ -323,7 +430,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
             <div className="mt-2.5 space-y-2">
               {statusSelect}
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <Button asChild size="sm" className="h-8 min-w-[7.75rem] flex-1">
+                <Button asChild size="sm" variant="outline" className="h-11 min-w-[6.5rem] flex-1 lg:h-8">
                   <Link href={`/chat/${convId || match.id}`}>
                     <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Message
@@ -332,8 +439,8 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
-                  className="h-8 shrink-0 gap-1.5 px-2.5"
+                  variant="ghost"
+                  className="h-11 shrink-0 gap-1.5 px-2.5 lg:h-8"
                   onClick={() => toggleArchive(match.id, !!match.is_archived)}
                   aria-label={match.is_archived ? "Unarchive" : "Archive"}
                 >
@@ -424,7 +531,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
             </Button>
             {profile?.id ? (
               <Button asChild variant="outline" size="sm">
-                <Link href={`/candidates/${profile.id}`}>Profile</Link>
+                <Link href={`/candidates/${profile.id}${match.job_id ? `?job=${match.job_id}` : ""}`}>Profile</Link>
               </Button>
             ) : null}
             <Button asChild size="sm">
@@ -439,7 +546,33 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     )
   }
 
-  const renderStageEmpty = (status: StageTab) => (
+  const renderApplicant = (applicant: NewApplicant) => (
+    <Link
+      href={`/candidates/${applicant.studentId}?job=${applicant.jobId}`}
+      className="flex min-h-11 items-center gap-3 px-3 py-3 hover:bg-sj-lav-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <Avatar className="h-9 w-9 shrink-0">
+        <AvatarImage src={applicant.avatarUrl || undefined} alt="" />
+        <AvatarFallback className="bg-sj-lav text-xs font-semibold text-sj-violet-deep">{getInitials(applicant.name)}</AvatarFallback>
+      </Avatar>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-sj-ink">{applicant.name}</span>
+        {applicant.schoolLine ? <span className="block truncate text-xs text-sj-muted">{applicant.schoolLine}</span> : null}
+        <span className="block truncate text-xs text-sj-muted">
+          {appliedLabel(applicant.appliedAt)}
+          {jobFilter === "all" ? ` · ${applicant.jobTitle}` : ""}
+        </span>
+      </span>
+    </Link>
+  )
+
+  const renderStageEmpty = (status: StageTab) => status === "new" ? (
+    <DashboardEmptyState
+      icon={Users}
+      title="No new applicants"
+      description="People who apply to your open jobs wait here until you shortlist them or mark them not a fit."
+    />
+  ) : (
     <DashboardEmptyState
       icon={Users}
       title={status === "archived" ? "Nothing archived" : `No one in ${PIPELINE_LABEL[status] || STAGE_TAB_LABEL[status]}`}
@@ -460,16 +593,53 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
     return <PipelineSkeleton />
   }
 
+  const newColumn = (
+    <section aria-label="New applicants" className="min-w-0 rounded-2xl border border-sj-line bg-white p-2.5">
+      <div className="mb-2 flex items-center justify-between px-1.5 pt-0.5">
+        <p className="text-sm font-semibold text-sj-ink">New</p>
+        <span className="rounded-full bg-sj-stone px-2 py-0.5 text-xs font-semibold tabular-nums text-sj-ink-2">
+          {newApplicants.length}
+        </span>
+      </div>
+      <div className="space-y-2">
+        {newApplicants.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-sj-line-2 px-3 py-8 text-center text-xs leading-relaxed text-sj-muted">
+            No new applicants
+          </div>
+        ) : (
+          <>
+            <ShowMoreList
+              items={newApplicants}
+              getKey={(a) => `${a.jobId}:${a.studentId}`}
+              initial={5}
+              step={5}
+              renderItem={(a) => <div className="overflow-hidden rounded-xl border border-sj-line bg-white">{renderApplicant(a)}</div>}
+              footer={(remaining, showMore) => (
+                <ShowMoreButton remaining={remaining} onClick={showMore} className="h-9 rounded-lg bg-background/80 text-xs" />
+              )}
+            />
+            <Link
+              href="/discover"
+              className="block rounded-lg px-2 py-2 text-center text-sm font-semibold text-sj-ink underline-offset-4 hover:underline"
+            >
+              Review applicants
+            </Link>
+          </>
+        )}
+      </div>
+    </section>
+  )
+
   return (
     <div className="space-y-5 lg:space-y-8">
       <DashboardPageHeader
         title="Pipeline"
         description={
-          matches.length === 0
-            ? "When you shortlist someone, they land here with the job attached."
-            : jobFilter === "all"
-              ? `${matches.length} candidate${matches.length !== 1 ? "s" : ""} across your roles.`
-              : `${inJob.length} candidate${inJob.length !== 1 ? "s" : ""} for ${jobOptions.find(([id]) => id === jobFilter)?.[1] || "this role"}.`
+          matches.length === 0 && applicants.length === 0
+            ? "When someone applies or you shortlist them, they show up here."
+            : `${inJob.length} candidate${inJob.length !== 1 ? "s" : ""} ${
+                jobFilter === "all" ? "across your jobs" : `for ${jobOptions.find(([id]) => id === jobFilter)?.[1] || "this job"}`
+              }${newApplicants.length ? ` · ${newApplicants.length} to review` : ""}`
         }
         action={
           <div className="hidden items-center gap-2 lg:flex">
@@ -485,6 +655,11 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
+            {jobFilter !== "all" ? (
+              <Button asChild variant="outline">
+                <Link href={`/jobs/${jobFilter}`}>Open job</Link>
+              </Button>
+            ) : null}
             {overallStats.inConversation > 0 ? (
               <Button asChild>
                 <Link href="/chat">Open inbox</Link>
@@ -497,8 +672,8 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
       {jobOptions.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-sj-ink-2">Job</span>
-          <Select value={jobFilter} onValueChange={setJobFilter}>
-            <SelectTrigger className="h-9 w-full rounded-full sm:w-[320px]" aria-label="Show the pipeline for one job">
+          <Select value={jobFilter} onValueChange={setPickedJob}>
+            <SelectTrigger className="h-11 w-full rounded-full sm:h-10 sm:w-[320px]" aria-label="Show the pipeline for one job">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -515,6 +690,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
 
       <div className="hidden flex-wrap gap-x-6 gap-y-2 rounded-2xl border border-sj-line bg-white px-5 py-3.5 text-sm text-sj-muted lg:flex">
         {[
+          { label: "to review", value: newApplicants.length },
           { label: "candidates", value: inJob.length },
           { label: "shortlisted", value: stageCounts.shortlisted },
           {
@@ -532,11 +708,11 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
       <Tabs value={stage} onValueChange={(value) => setStage(value as StageTab)} className="lg:hidden">
         <div className="sticky top-[var(--app-header-height,0px)] z-10 -mx-4 overflow-x-auto bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
           <TabsList className="flex h-auto w-max min-w-full gap-1 rounded-xl p-1">
-            {([...BOARD_STAGES, "archived"] as const).map((status) => (
+            {(["new", ...BOARD_STAGES, "archived"] as const).map((status) => (
               <TabsTrigger
                 key={status}
                 value={status}
-                className="h-auto shrink-0 flex-col gap-0.5 rounded-lg px-3 py-1.5 text-[11px] font-medium leading-none"
+                className="h-auto min-h-11 shrink-0 flex-col gap-0.5 rounded-lg px-3 py-1.5 text-[11px] font-medium leading-none"
               >
                 <span>{STAGE_TAB_LABEL[status]}</span>
                 <span className="text-[11px] tabular-nums text-sj-muted group-data-[state=active]:text-sj-ink">
@@ -546,7 +722,31 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
             ))}
           </TabsList>
         </div>
-        {([...BOARD_STAGES, "archived"] as const).map((status) => {
+        {(["new", ...BOARD_STAGES, "archived"] as const).map((status) => {
+          if (status === "new") {
+            return (
+              <TabsContent key={status} value={status} className="mt-3">
+                {newApplicants.length === 0 ? (
+                  renderStageEmpty(status)
+                ) : (
+                  <div className="overflow-hidden rounded-2xl border border-sj-line bg-white">
+                    <ShowMoreList
+                      items={newApplicants}
+                      getKey={(a) => `${a.jobId}:${a.studentId}`}
+                      initial={8}
+                      step={8}
+                      renderItem={(a, index) => (
+                        <div className={index > 0 ? "border-t border-sj-line" : undefined}>{renderApplicant(a)}</div>
+                      )}
+                      footer={(remaining, showMore) => (
+                        <ShowMoreButton remaining={remaining} onClick={showMore} className="border-t border-sj-line" />
+                      )}
+                    />
+                  </div>
+                )}
+              </TabsContent>
+            )
+          }
           const rows =
             status === "archived"
               ? archived
@@ -587,7 +787,7 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
           </TabsList>
         </Tabs>
 
-        {!displayed.length ? (
+        {!displayed.length && !(tab === "all" && layout === "board" && newApplicants.length) ? (
           <DashboardEmptyState
             icon={Users}
             title={tab === "all" ? "No matches yet" : tab === "starred" ? "No starred candidates" : "Nothing archived"}
@@ -602,23 +802,24 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
           />
         ) : layout === "board" && tab !== "archived" ? (
           <div className="-mx-1 overflow-x-auto pb-2">
-            <div className="grid min-w-[72rem] grid-cols-5 gap-3">
+            <div className={cn("grid gap-3", tab === "all" ? "min-w-[80rem] grid-cols-6" : "min-w-[68rem] grid-cols-5")}>
+            {tab === "all" ? newColumn : null}
             {BOARD_STAGES.map((status) => {
               const column = displayed.filter((m) => effectiveStage(m) === status)
               return (
-                <section key={status} aria-label={PIPELINE_LABEL[status]} className="min-w-0 rounded-2xl bg-sj-stone p-2.5">
+                <section key={status} aria-label={PIPELINE_LABEL[status]} className="min-w-0 rounded-2xl border border-sj-line bg-white p-2.5">
                   <div className="mb-2 flex items-center justify-between px-1.5 pt-0.5">
                     <p className="text-sm font-semibold text-sj-ink">
                       {PIPELINE_LABEL[status]}
                     </p>
-                    <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold tabular-nums text-sj-ink-2">
+                    <span className="rounded-full bg-sj-stone px-2 py-0.5 text-xs font-semibold tabular-nums text-sj-ink-2">
                       {column.length}
                     </span>
                   </div>
                   <div className="space-y-2">
                     {column.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-sj-line-2 px-3 py-10 text-center text-xs text-sj-muted">
-                        Empty
+                      <div className="rounded-xl border border-dashed border-sj-line-2 px-3 py-8 text-center text-xs leading-relaxed text-sj-muted">
+                        {status === "hired" ? "Move someone here when they accept your offer." : "No one here yet"}
                       </div>
                     ) : (
                       <ShowMoreList
@@ -645,6 +846,9 @@ export function RecruiterMatchesView({ userId }: { userId: string }) {
               )
             })}
             </div>
+            <p className="mt-3 px-1 text-[0.8125rem] text-sj-muted">
+              Use the stage menu on a card to move someone. Students see their new stage in Applications.
+            </p>
           </div>
         ) : (
           <div className="space-y-3">

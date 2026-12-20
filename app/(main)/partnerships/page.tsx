@@ -1,9 +1,15 @@
+import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Handshake } from "lucide-react"
+import { ArrowLeft, Handshake } from "lucide-react"
 import { getRequestUser } from "@/lib/nav/app-shell-user"
 import { PartnershipRequestForm } from "@/components/portal/PartnershipRequestForm"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
+import { Badge } from "@/components/ui/badge"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { formatPkDate } from "@/lib/datetime"
+import { humanLabel } from "@/lib/status-label"
+import { getInitials } from "@/lib/utils"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { listEmployerPartnerships } from "@/lib/campus/partnership"
 
@@ -24,7 +30,11 @@ export default async function PartnershipsPage() {
   const rows = await listEmployerPartnerships(user.id).catch(() => null)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <Link href="/company" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-sj-muted hover:text-sj-ink sm:min-h-0">
+        <ArrowLeft className="size-4" aria-hidden />
+        Company
+      </Link>
       <DashboardPageHeader
         title="Campus partnerships"
         description="Partner schools approve your jobs and share them with their students. A pending request does not unlock student records."
@@ -45,20 +55,45 @@ export default async function PartnershipsPage() {
               description="Ask a career office to list you as a partner. Until then, students on the open network can still see your public jobs."
             />
           ) : (
-            <ul className="space-y-2">
-              {rows.map((row) => (
-                <li key={row.university} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-                  <div>
-                    <p className="font-medium">{row.university}</p>
-                    <p className="text-sm text-muted-foreground">{STATUS_NOTE[row.status]}</p>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <StatusBadge value={row.status} />
-                    {row.status === "active" && row.tier ? <StatusBadge value={row.tier} /> : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-hidden rounded-2xl border border-sj-line bg-white">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Career center</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Since</TableHead>
+                    <TableHead>What it means</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row) => (
+                    <TableRow key={row.university}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <span
+                            aria-hidden
+                            className="grid size-9 shrink-0 place-items-center rounded-lg bg-sj-lav text-xs font-bold text-sj-violet-deep"
+                          >
+                            {getInitials(row.university)}
+                          </span>
+                          <span>
+                            <span className="block font-semibold text-sj-ink">{row.university}</span>
+                            {row.status === "active" && row.tier ? (
+                              <span className="block text-[0.8125rem] text-sj-muted">{humanLabel(row.tier)}</span>
+                            ) : null}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {row.status === "pending" ? <Badge variant="warning">Pending</Badge> : <StatusBadge value={row.status} />}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-sj-ink-2">{formatPkDate(row.since)}</TableCell>
+                      <TableCell className="text-sj-muted">{STATUS_NOTE[row.status]}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
           <PartnershipRequestForm />
         </>

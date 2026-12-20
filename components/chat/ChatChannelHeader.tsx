@@ -9,12 +9,15 @@ import { InterviewProposeButton } from "@/components/chat/InterviewProposeButton
 import { shareOrCopyLink } from "@/lib/share/share-link"
 import { useToast } from "@/lib/hooks/use-toast"
 import type { ChatPeer } from "@/lib/chat/inbox"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 
 type ChatChannelHeaderProps = {
   peer: ChatPeer
   jobTitle?: string | null
+  jobId?: string | null
+  stage?: string | null
   typing?: boolean
   backHref?: string
   onBack?: () => void
@@ -31,6 +34,8 @@ type ChatChannelHeaderProps = {
 export function ChatChannelHeader({
   peer,
   jobTitle,
+  jobId,
+  stage,
   typing,
   backHref,
   onBack,
@@ -48,15 +53,15 @@ export function ChatChannelHeader({
   const name = peer.full_name || "Match"
   const profileHref = peer.profilePath
   const title = (
-    <p className="truncate font-heading text-sm font-semibold tracking-tight text-foreground">{name}</p>
+    <h1 className="truncate text-[0.9375rem] font-semibold text-sj-ink sm:text-base">{name}</h1>
   )
   const peerIsCandidate = Boolean(profileHref?.startsWith("/candidates/"))
   const canInterview = Boolean(currentUserId && matchId && conversationId && peerIsCandidate)
 
   return (
-    <header className="relative flex shrink-0 items-center gap-2 border-b border-border bg-card/70 px-2 py-2.5 backdrop-blur-xl sm:gap-3 sm:px-3 sm:py-3">
+    <header className="relative flex shrink-0 items-center gap-2 border-b border-sj-line bg-white px-2 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
       {backHref ? (
-        <Button asChild variant="ghost" size="icon" aria-label="Back to messages">
+        <Button asChild variant="ghost" size="icon" className="h-11 w-11" aria-label="Back to messages">
           <Link href={backHref}>
             <ChevronLeft className="h-6 w-6" strokeWidth={2} />
           </Link>
@@ -67,14 +72,12 @@ export function ChatChannelHeader({
           variant="ghost"
           size="icon"
           onClick={onBack}
-          className="lg:hidden"
+          className="h-11 w-11 lg:hidden"
           aria-label="Back to inbox"
         >
           <ChevronLeft className="h-6 w-6" strokeWidth={2} />
         </Button>
-      ) : (
-        <span className="hidden w-9 lg:block" />
-      )}
+      ) : null}
 
       {profileHref ? (
         <Link href={profileHref} className="shrink-0" aria-label={`View ${name}'s profile`}>
@@ -95,12 +98,38 @@ export function ChatChannelHeader({
           <p className="text-xs text-primary" aria-live="polite">
             typing
           </p>
-        ) : jobTitle ? (
-          <p className="truncate text-xs text-muted-foreground">{jobTitle}</p>
+        ) : jobTitle || peer.subline ? (
+          <p className="truncate text-[0.8125rem] text-sj-muted">
+            {peer.subline && peer.subline !== name ? `${peer.subline}${jobTitle ? " · " : ""}` : ""}
+            {jobTitle && jobId ? (
+              <Link href={`/jobs/${jobId}`} className="hover:text-sj-ink hover:underline">
+                {jobTitle}
+              </Link>
+            ) : (
+              jobTitle
+            )}
+          </p>
         ) : (
           <p className="text-xs text-muted-foreground">Direct message</p>
         )}
       </div>
+
+      {stage ? (
+        <Badge variant={stage === "Closed" || stage === "Passed" ? "outline" : "secondary"} className="hidden shrink-0 sm:inline-flex">
+          {stage}
+        </Badge>
+      ) : null}
+      {peerIsCandidate && profileHref ? (
+        <Button asChild variant="outline" className="hidden xl:inline-flex">
+          <Link href={profileHref}>View profile</Link>
+        </Button>
+      ) : null}
+      {canInterview ? (
+        <Button type="button" className="hidden xl:inline-flex" onClick={() => setInterviewOpen(true)}>
+          <Calendar className="h-4 w-4" />
+          Propose interview
+        </Button>
+      ) : null}
 
       {currentUserId && peer.id !== currentUserId ? (
         <ReportBlockMenu
@@ -120,7 +149,7 @@ export function ChatChannelHeader({
               {profileHref ? (
                 <DropdownMenuItem
                   onSelect={() => {
-                    void shareOrCopyLink({ path: profileHref, title: name }).then((result) => {
+                    void shareOrCopyLink({ path: profileHref.split("?")[0], title: name }).then((result) => {
                       if (result === "copied")
                         toast({
                           title: "Link copied",

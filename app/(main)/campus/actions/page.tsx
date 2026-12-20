@@ -71,7 +71,7 @@ export default async function CampusActionsPage({
       description={
         segmentInfo
           ? "Review the list and send a nudge. The activity log is further down."
-          : "Who did what, and when: approvals, holds, role changes, merges, roster syncs, exports and equity views."
+          : "Who did what, and when: approvals, holds, access changes, exports and Fair access views."
       }
     >
       {/* "Quiet seniors" and "Message segment" landed on the log; show their list first. */}
@@ -82,14 +82,14 @@ export default async function CampusActionsPage({
         ) : !activity.rows.length ? (
           <p className="text-sm text-muted-foreground">Nothing yet. Approvals, role changes and exports will show up here.</p>
         ) : (
-          <div className="max-h-[32rem] overflow-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+          <div className="max-h-[32rem] overflow-auto" tabIndex={0} role="region" aria-label="Recent activity">
+            <table className="w-full text-left text-sm max-md:min-w-[38rem]">
+              <thead className="sticky top-0 bg-white text-[0.8125rem] text-sj-muted">
                 <tr>
-                  <th className="py-2 pr-4 font-medium">When</th>
-                  <th className="py-2 pr-4 font-medium">Who</th>
-                  <th className="py-2 pr-4 font-medium">What</th>
-                  <th className="py-2 font-medium">Details</th>
+                  <th scope="col" className="py-2 pr-4 font-semibold">When</th>
+                  <th scope="col" className="py-2 pr-4 font-semibold">Who</th>
+                  <th scope="col" className="py-2 pr-4 font-semibold">What</th>
+                  <th scope="col" className="py-2 font-semibold">Details</th>
                 </tr>
               </thead>
               <tbody>

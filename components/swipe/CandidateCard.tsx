@@ -1,6 +1,8 @@
 import { realProfileLink } from "@/lib/profile/real-link"
 import { cn, getInitials } from "@/lib/utils"
 import { skillOverlap } from "@/lib/match/fit"
+import { formatPkShortDate, isPkToday } from "@/lib/datetime"
+import { parseCareerHistory } from "@/lib/profile/career"
 import type { Profile, StudentProfile } from "@/types"
 import { publicBucketUrl } from "@/lib/storage/signed-url"
 import { CredentialLink } from "@/components/storage/SignedFileLink"
@@ -9,9 +11,11 @@ interface CandidateCardProps {
   profile: Profile
   studentProfile: StudentProfile
   className?: string
-  reasons?: string[]
   jobSkills?: string[] | null
   applied?: boolean
+  appliedAt?: string | null
+  /** Their written answer to the first screening question. */
+  answer?: { prompt: string; text: string } | null
   onOpenProfile?: () => void
 }
 
@@ -19,9 +23,10 @@ export function CandidateCard({
   profile,
   studentProfile,
   className,
-  reasons,
   jobSkills,
   applied,
+  appliedAt,
+  answer,
   onOpenProfile,
 }: CandidateCardProps) {
   const links = [
@@ -47,8 +52,13 @@ export function CandidateCard({
   const facts = [
     cgpa ? { label: "CGPA", value: cgpa } : null,
     studentProfile.graduation_year ? { label: "Graduates", value: String(studentProfile.graduation_year) } : null,
-    { label: "Status", value: applied ? "Applied" : "Open to work" },
+    applied
+      ? { label: "Applied", value: appliedAt ? (isPkToday(appliedAt) ? "Today" : formatPkShortDate(appliedAt)) : "Yes" }
+      : { label: "Status", value: "Not applied yet" },
   ].filter((fact): fact is { label: string; value: string } => fact !== null)
+
+  const work = parseCareerHistory(studentProfile).work.slice(0, 2)
+  const experience = work.map((w) => [w.position, w.name].filter(Boolean).join(", ")).filter(Boolean)
 
   return (
     <article
@@ -58,7 +68,7 @@ export function CandidateCard({
       )}
     >
       <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sj-ink text-sm font-bold text-white">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sj-lav text-sm font-bold text-sj-violet-deep lg:h-14 lg:w-14 lg:text-lg">
           {avatar ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatar} alt="" className="h-full w-full object-cover" draggable={false} />
@@ -67,7 +77,7 @@ export function CandidateCard({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-[1.125rem] font-bold leading-tight tracking-[-0.02em]">{profile.full_name}</h2>
+          <h2 className="truncate font-display text-[1.125rem] font-bold lg:text-[1.375rem] leading-tight tracking-[-0.02em]">{profile.full_name}</h2>
           {school ? <p className="truncate text-[0.8125rem] text-sj-muted">{school}</p> : null}
         </div>
         {asked.length ? (
@@ -79,7 +89,7 @@ export function CandidateCard({
 
       <dl className={cn("grid gap-2", facts.length === 3 ? "grid-cols-3" : facts.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
         {facts.map((f) => (
-          <div key={f.label} className="min-w-0 rounded-xl bg-sj-sand px-3 py-2.5">
+          <div key={f.label} className="min-w-0 rounded-xl border border-sj-line px-3 py-2.5">
             <dt className="text-xs text-sj-muted">{f.label}</dt>
             <dd className="mt-0.5 truncate text-sm font-semibold">{f.value}</dd>
           </div>
@@ -118,20 +128,30 @@ export function CandidateCard({
         </div>
       ) : null}
 
+      {experience.length ? (
+        <div>
+          <p className="text-[0.8125rem] font-semibold text-sj-muted">Experience</p>
+          <ul className="mt-1 space-y-0.5 text-sm leading-relaxed text-sj-ink-2">
+            {experience.map((line, i) => (
+              <li key={`${i}-${line}`} className="truncate">
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {answer ? (
+        <div className="rounded-xl border border-sj-lav-line bg-sj-lav-2 px-3.5 py-3">
+          <p className="line-clamp-2 text-xs text-sj-muted">{answer.prompt}</p>
+          <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-sj-ink lg:line-clamp-5">{answer.text}</p>
+        </div>
+      ) : null}
+
       {profile.bio ? (
         <div className="min-h-0">
           <p className="text-[0.8125rem] font-semibold text-sj-muted">About</p>
           <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-sj-ink-2 lg:line-clamp-4">{profile.bio}</p>
-        </div>
-      ) : null}
-
-      {reasons && reasons.length > 0 ? (
-        <div className="hidden flex-wrap gap-1.5 lg:flex">
-          {reasons.map((reason) => (
-            <span key={reason} className="rounded-full border border-sj-lav-line bg-sj-lav-2 px-2.5 py-0.5 text-xs text-sj-violet-deep">
-              {reason}
-            </span>
-          ))}
         </div>
       ) : null}
 

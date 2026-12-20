@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Trash2, UsersRound } from "lucide-react"
 import type { CampusDirectoryGroup } from "@/lib/campus/groups"
 import { useToast } from "@/lib/hooks/use-toast"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { APP_TIMEZONE } from "@/lib/datetime"
@@ -24,7 +25,7 @@ export function CampusGroupsList({
   if (!groups.length) {
     return (
       <p className="text-sm text-muted-foreground">
-        No groups yet. Open the student directory, apply filters (or select rows), then use Create group.
+        No groups yet. Open People, filter the list or tick rows, then choose Create group.
       </p>
     )
   }
@@ -61,8 +62,8 @@ export function CampusGroupsList({
           <TableRow>
             <TableHead>Group</TableHead>
             <TableHead>Members</TableHead>
-            <TableHead>Criteria</TableHead>
-            <TableHead>Created</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Saved</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -71,18 +72,23 @@ export function CampusGroupsList({
             <TableRow key={group.id}>
               <TableCell className="min-w-[12rem] font-medium">
                 <div className="flex items-start gap-2">
-                  <UsersRound className="mt-0.5 size-4 text-muted-foreground" strokeWidth={1.75} />
+                  <UsersRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden />
                   <div>
                     <p>{group.name}</p>
                     {group.description ? (
-                      <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{group.description}</p>
+                      <p className="mt-0.5 text-[0.8125rem] font-normal text-muted-foreground">{group.description}</p>
+                    ) : null}
+                    {group.summary.length && group.summary.join(" · ") !== group.description ? (
+                      <p className="mt-0.5 text-[0.8125rem] font-normal text-muted-foreground">{group.summary.join(" · ")}</p>
                     ) : null}
                   </div>
                 </div>
               </TableCell>
               <TableCell className="tabular-nums">{group.memberCount.toLocaleString()}</TableCell>
-              <TableCell className="max-w-[18rem] text-[0.8125rem] text-muted-foreground">
-                {group.summary.length ? group.summary.join(" · ") : group.mode === "selection" ? `Chosen list · ${group.memberCount.toLocaleString()} ${group.memberCount === 1 ? "person" : "people"}` : "Entire directory"}
+              <TableCell>
+                <Badge variant={group.mode === "selection" ? "outline" : "secondary"} className="whitespace-nowrap">
+                  {group.mode === "selection" ? "Chosen by hand" : group.summary.length ? "From filters" : "Everyone"}
+                </Badge>
               </TableCell>
               <TableCell className="whitespace-nowrap text-[0.8125rem] text-muted-foreground">
                 {new Date(group.createdAt).toLocaleDateString("en-GB", { timeZone: APP_TIMEZONE,
@@ -93,7 +99,7 @@ export function CampusGroupsList({
               </TableCell>
               <TableCell>
                 <div className="flex flex-wrap justify-end gap-1.5">
-                  <Button asChild size="sm" variant="outline" className="h-8 rounded-full px-2.5">
+                  <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-3 md:h-8 md:px-2.5">
                     <Link href={`/campus/people/groups/${group.id}`}>Open</Link>
                   </Button>
                   {canMutate ? (
@@ -101,12 +107,12 @@ export function CampusGroupsList({
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="h-8 rounded-full px-2.5 text-destructive"
+                      className="h-11 rounded-full px-3 text-destructive md:h-8 md:px-2.5"
                       disabled={busyId === group.id}
                       onClick={() => void remove(group.id, group.name)}
                     >
                       <Trash2 className="size-3.5" strokeWidth={1.75} />
-                      <span className="sr-only">Delete</span>
+                      <span className="sr-only">Delete {group.name}</span>
                     </Button>
                   ) : null}
                 </div>

@@ -150,7 +150,7 @@ export function NotificationBell() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen((v) => !v)}
-        className="relative h-9 w-9 rounded-full text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
+        className="relative h-9 w-9 rounded-full max-lg:h-11 max-lg:w-11 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
         title="Notifications"
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
         aria-expanded={open}

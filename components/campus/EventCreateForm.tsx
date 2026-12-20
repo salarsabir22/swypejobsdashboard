@@ -13,13 +13,14 @@ import type { EventAudienceTarget, EventFormat } from "@/lib/campus/event-meta"
 import type { CampusAttachment } from "@/lib/campus/attachments"
 import { AttachmentsEditor } from "@/components/campus/AttachmentsEditor"
 import { NotifyChannelsPicker, type NotifyChannels } from "@/components/campus/NotifyChannelsPicker"
+import { DateTile } from "@/components/dashboard/DateTile"
 import { Button } from "@/components/ui/button"
 import { DateTimePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { APP_TIMEZONE_LABEL, pkLocalToIso, toPkLocal } from "@/lib/datetime"
+import { APP_TIMEZONE_LABEL, formatPkTime, formatPkWeekdayDateTime, pkLocalToIso, toPkLocal } from "@/lib/datetime"
 
 type CalendarStatus = { configured: boolean; connected: boolean; email: string | null }
 type GroupOption = { id: string; name: string; kind: string; memberCount: number }
@@ -263,10 +264,14 @@ export function EventCreateForm({ university }: { university: string }) {
     router.refresh()
   }
 
+  const startsIsoPreview = starts ? pkLocalToIso(starts) : null
+  const endsIsoPreview = ends ? pkLocalToIso(ends) : null
+
   return (
     <form onSubmit={(e) => void save(e)} noValidate className="space-y-4">
+      <h3 className="font-display text-base font-bold text-sj-ink">Event details</h3>
       <div className="space-y-1.5">
-        <Label htmlFor="event-title">Event title</Label>
+        <Label htmlFor="event-title">Title</Label>
         <Input
           id="event-title"
           value={title}
@@ -278,15 +283,15 @@ export function EventCreateForm({ university }: { university: string }) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label>Type</Label>
+          <Label htmlFor="event-kind">Type</Label>
           <Select value={kind} onValueChange={setKind}>
-            <SelectTrigger>
+            <SelectTrigger id="event-kind">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="career_fair">Career fair</SelectItem>
               <SelectItem value="workshop">Workshop</SelectItem>
-              <SelectItem value="info_session">Info session</SelectItem>
+              <SelectItem value="info_session">Employer info session</SelectItem>
               <SelectItem value="other">Other</SelectItem>
             </SelectContent>
           </Select>
@@ -299,29 +304,31 @@ export function EventCreateForm({ university }: { university: string }) {
 
       <div className="space-y-1.5">
         <Label htmlFor="event-ends">
-          Ends <span className="font-normal text-muted-foreground">(optional — shows the full block on the calendar)</span>
+          Ends <span className="font-normal text-muted-foreground">(optional)</span>
         </Label>
         <DateTimePicker id="event-ends" value={ends} onChange={setEnds} min={starts || nowLocal} minuteStep={15} />
       </div>
 
       <div className="space-y-1.5">
-        <Label>Format</Label>
-        <div className="grid grid-cols-2 gap-2">
+        <Label id="event-where">Where</Label>
+        <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="event-where">
           <Button
             type="button"
             variant={format === "virtual" ? "default" : "outline"}
-            className="rounded-full"
+            aria-pressed={format === "virtual"}
+            className="h-11 rounded-full sm:h-10"
             onClick={() => setFormat("virtual")}
           >
-            Virtual
+            Online
           </Button>
           <Button
             type="button"
             variant={format === "onsite" ? "default" : "outline"}
-            className="rounded-full"
+            aria-pressed={format === "onsite"}
+            className="h-11 rounded-full sm:h-10"
             onClick={() => setFormat("onsite")}
           >
-            On-site
+            In person
           </Button>
         </div>
       </div>
@@ -376,7 +383,7 @@ export function EventCreateForm({ university }: { university: string }) {
           rows={4}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="What students/employers should know, agenda, dress code…"
+          placeholder="What to expect, what to bring, dress code…"
         />
       </div>
 
@@ -400,7 +407,7 @@ export function EventCreateForm({ university }: { university: string }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="event-capacity">
-              Capacity <span className="font-normal text-muted-foreground">(optional)</span>
+              Seats <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Input
               id="event-capacity"
@@ -409,7 +416,7 @@ export function EventCreateForm({ university }: { university: string }) {
               inputMode="numeric"
               value={capacity}
               onChange={(e) => setCapacity(e.target.value)}
-              placeholder="Unlimited"
+              placeholder="No limit"
             />
           </div>
           <div className="space-y-1.5">
@@ -422,8 +429,8 @@ export function EventCreateForm({ university }: { university: string }) {
       </div>
 
       <div className="space-y-2">
-        <Label>Visibility</Label>
-        <p className="text-[0.8125rem] text-muted-foreground">Choose audiences, directory groups, and/or specific people or companies.</p>
+        <h3 className="font-display text-base font-bold text-sj-ink">Who should see it</h3>
+        <p className="text-[0.8125rem] text-muted-foreground">Pick an audience. You can also add saved groups, people or companies.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="flex items-start gap-3 rounded-2xl border border-border bg-secondary/40 p-3 text-sm">
             <input
@@ -456,7 +463,7 @@ export function EventCreateForm({ university }: { university: string }) {
 
       {groups.length ? (
         <div className="space-y-2">
-          <Label>Directory groups</Label>
+          <Label>Saved groups</Label>
           <div className="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2">
             {groups.map((group) => (
               <label key={group.id} className="flex items-start gap-3 rounded-2xl border border-border p-3 text-sm">
@@ -544,7 +551,28 @@ export function EventCreateForm({ university }: { university: string }) {
 
       <NotifyChannelsPicker value={channels} onChange={setChannels} />
 
-      <Button type="submit" loading={busy} loadingText="Publishing…" disabled={!title.trim() || !starts} className="rounded-full">
+      <section aria-labelledby="event-preview" className="space-y-2">
+        <h3 id="event-preview" className="font-display text-base font-bold text-sj-ink">
+          Preview
+        </h3>
+        <div className="flex items-start gap-3 rounded-2xl border border-sj-line bg-white p-4">
+          <DateTile value={startsIsoPreview} />
+          <div className="min-w-0 space-y-0.5">
+            <p className="break-words font-semibold text-sj-ink">{title.trim() || "Your event title"}</p>
+            <p className="break-words text-sm text-sj-muted">
+              {[
+                format === "virtual" ? "Online" : venue.trim() || "Venue to be added",
+                startsIsoPreview
+                  ? `${formatPkWeekdayDateTime(startsIsoPreview)}${endsIsoPreview ? ` – ${formatPkTime(endsIsoPreview)}` : ""}`
+                  : "Date to be added",
+              ].join(" · ")}
+            </p>
+            {description.trim() ? <p className="line-clamp-2 break-words text-sm text-sj-ink-2">{description.trim()}</p> : null}
+          </div>
+        </div>
+      </section>
+
+      <Button type="submit" loading={busy} loadingText="Publishing…" disabled={!title.trim() || !starts} className="h-11 rounded-full sm:h-10">
         Publish event
       </Button>
     </form>

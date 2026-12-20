@@ -146,7 +146,7 @@ export function EmployerDirectory({
                   disabled={!selectable.length}
                 />
               </TableHead>
-              <TableHead>Employer name</TableHead>
+              <TableHead>Employer</TableHead>
               <TableHead>Industry</TableHead>
               <TableHead>LinkedIn</TableHead>
               <TableHead>Jobs posted</TableHead>

@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { getInitials } from "@/lib/utils"
+import { BadgeCheck } from "lucide-react"
 import { useToast } from "@/lib/hooks/use-toast"
 
 export type CompanyProfile = {
@@ -44,6 +46,13 @@ type DraftRecruiter = { name: string; email: string; area: string }
 const emptyRecruiter = (): DraftRecruiter => ({ name: "", email: "", area: "" })
 
 type Props = {
+  userId: string
+  verified: boolean
+  logoUrl: string | null
+  /** Cities on this recruiter's open jobs. */
+  locations: { place: string; jobs: number }[]
+  /** Null when the count could not be read. */
+  partnerCount: number | null
   role: "owner" | "recruiter" | null
   company: CompanyProfile | null
   defaults: CompanyProfile | null
@@ -52,7 +61,7 @@ type Props = {
   schemaReady: boolean
 }
 
-export function CompanyWorkspace({ role, company, defaults, members, invites, schemaReady }: Props) {
+export function CompanyWorkspace({ userId, verified, logoUrl, locations, partnerCount, role, company, defaults, members, invites, schemaReady }: Props) {
   const router = useRouter()
   const { toast } = useToast()
   const seed = company || defaults
@@ -205,29 +214,71 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <DashboardPageHeader
         title="Company"
-        description={`What job seekers see about ${company?.name || "you"} on every listing, and the teammates who hire with you.`}
+        description="What job seekers see about you on every listing."
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" className="rounded-full">
-              <Link href="/jobs">Jobs</Link>
-            </Button>
-            <Button asChild variant="outline" className="rounded-full">
-              <Link href="/matches">Pipeline</Link>
-            </Button>
-            <Button asChild className="rounded-full">
-              <Link href="/dashboard">Timeline</Link>
-            </Button>
-          </div>
+          <>
+            {seed?.name ? (
+              <Button asChild variant="outline" className="h-11 sm:h-9">
+                <Link href={`/company/${userId}`}>View as job seeker</Link>
+              </Button>
+            ) : null}
+            {canEdit ? (
+              <Button
+                type="button"
+                className="h-11 sm:h-9"
+                onClick={() => void save()}
+                disabled={name.trim().length < 2}
+                loading={saving}
+                loadingText="Saving…"
+              >
+                {company || defaults ? "Save changes" : "Create company"}
+              </Button>
+            ) : null}
+          </>
         }
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6">
+        {seed?.name ? (
+          <Card>
+            <CardContent className="flex items-center gap-4 p-5">
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt="" className="size-14 shrink-0 rounded-2xl border border-sj-line object-cover" />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sj-lav font-display text-lg font-bold text-sj-violet-deep"
+                >
+                  {getInitials(seed.name)}
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="break-words font-display text-xl font-bold tracking-[-0.02em] text-sj-ink">{seed.name}</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-sj-muted">
+                  {verified ? (
+                    <span className="inline-flex items-center gap-1 font-semibold text-sj-green">
+                      <BadgeCheck className="size-4" aria-hidden />
+                      Verified company
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-sj-amber">Waiting to be verified</span>
+                  )}
+                  {[seed.industry, seed.employee_count ? `${seed.employee_count} people` : null].filter(Boolean).map((item) => (
+                    <span key={item}>· {item}</span>
+                  ))}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
         <Card>
           <CardHeader>
-            <CardTitle className="font-heading text-lg">{company || defaults ? "Company profile" : "Create the company profile"}</CardTitle>
+            <CardTitle className="font-heading text-lg">{company || defaults ? "About" : "Create the company profile"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
@@ -235,7 +286,7 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
               <Input id="company-name" value={name} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="company-description">Description</Label>
+              <Label htmlFor="company-description">What your company does</Label>
               <Textarea id="company-description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} disabled={!canEdit} />
             </div>
             <div className="space-y-1.5">
@@ -301,39 +352,66 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
               </div>
             ) : null}
             {canEdit ? (
-              <Button type="button" className="rounded-full" onClick={() => void save()} disabled={saving || name.trim().length < 2}>
-                {saving ? "Saving…" : company || defaults ? "Save profile" : "Create company"}
+              <Button type="button" className="h-11 sm:h-9" onClick={() => void save()} disabled={saving || name.trim().length < 2}>
+                {saving ? "Saving…" : company || defaults ? "Save changes" : "Create company"}
               </Button>
             ) : (
               <p className="text-sm text-muted-foreground">The company owner edits this profile. Your jobs and applications stay in your own portal.</p>
             )}
           </CardContent>
         </Card>
+        {locations.length ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Locations</CardTitle>
+              <p className="text-[0.8125rem] text-sj-muted">Taken from your open jobs.</p>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y divide-sj-line">
+                {locations.map((row) => (
+                  <li key={row.place} className="flex items-center justify-between gap-4 py-3 text-sm first:pt-0 last:pb-0">
+                    <span className="min-w-0 break-words font-semibold text-sj-ink">{row.place}</span>
+                    <span className="shrink-0 tabular-nums text-sj-muted">
+                      {row.jobs} open job{row.jobs === 1 ? "" : "s"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ) : null}
+        </div>
 
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="font-heading text-lg">Recruiters</CardTitle>
+              <CardTitle>Team</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {members.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Save the company profile to add recruiters. Each one keeps a separate portal.</p>
               ) : (
-                <ul className="space-y-2">
+                <ul className="divide-y divide-sj-line">
                   {members.map((member) => (
-                    <li key={member.user_id} className="flex items-center justify-between gap-3 text-sm">
-                      <span>
-                        {member.full_name || "Recruiter"}
-                        {member.hiring_area ? <span className="text-muted-foreground"> · {member.hiring_area}</span> : null}
+                    <li key={member.user_id} className="flex items-center gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
+                      <span
+                        aria-hidden
+                        className="grid size-9 shrink-0 place-items-center rounded-full bg-sj-lav text-xs font-bold text-sj-violet-deep"
+                      >
+                        {getInitials(member.full_name || "Recruiter")}
                       </span>
-                      <span className="flex items-center gap-1.5">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-sj-ink">{member.full_name || "Recruiter"}</span>
+                        {member.hiring_area ? <span className="block truncate text-[0.8125rem] text-sj-muted">{member.hiring_area}</span> : null}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1.5">
                         <Badge variant="outline">{member.role === "owner" ? "Owner" : "Recruiter"}</Badge>
                         {isOwner && member.role !== "owner" ? (
                           <Button
                             type="button"
                             size="sm"
                             variant="ghost"
-                            className="h-8 rounded-full px-2.5 text-xs text-destructive hover:text-destructive"
+                            className="h-11 rounded-full px-2.5 text-xs text-destructive sm:h-8 hover:text-destructive"
                             onClick={() => setRemoving({ label: member.full_name || "This recruiter", userId: member.user_id })}
                           >
                             Remove
@@ -346,10 +424,11 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
               )}
               {isOwner && company ? (
                 <div className="space-y-2 border-t border-border pt-4">
-                  <Label htmlFor="recruiter-name">Add another recruiter</Label>
+                  <Label htmlFor="recruiter-name">Add a teammate</Label>
                   <Input id="recruiter-name" placeholder="Name, e.g. Joshua" value={extra.name} onChange={(e) => setExtra({ ...extra, name: e.target.value })} />
                   <Input
                     type="email"
+                    aria-label="Work email"
                     placeholder="joshua@company.com"
                     value={extra.email}
                     aria-invalid={extraError ? true : undefined}
@@ -358,9 +437,9 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
                       if (extraError) setExtraError(null)
                     }}
                   />
-                  <Input placeholder="Hires for, e.g. Engineering" value={extra.area} onChange={(e) => setExtra({ ...extra, area: e.target.value })} />
-                  <Button type="button" variant="outline" className="rounded-full" onClick={() => void addRecruiter()} disabled={adding}>
-                    {adding ? "Adding…" : "Add recruiter"}
+                  <Input aria-label="Hires for" placeholder="Hires for, e.g. Engineering" value={extra.area} onChange={(e) => setExtra({ ...extra, area: e.target.value })} />
+                  <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => void addRecruiter()} disabled={adding}>
+                    {adding ? "Adding…" : "Add teammate"}
                   </Button>
                   {extraError ? <p className="text-xs font-medium text-destructive" role="alert">{extraError}</p> : null}
                   <p className="text-xs text-muted-foreground">
@@ -383,7 +462,7 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
                             type="button"
                             size="sm"
                             variant="ghost"
-                            className="h-8 rounded-full px-2.5 text-xs text-destructive hover:text-destructive"
+                            className="h-11 rounded-full px-2.5 text-xs text-destructive sm:h-8 hover:text-destructive"
                             onClick={() => setRemoving({ label: invite.full_name || invite.email, email: invite.email })}
                           >
                             Withdraw
@@ -394,6 +473,24 @@ export function CompanyWorkspace({ role, company, defaults, members, invites, sc
                   </ul>
                 </div>
               ) : null}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="space-y-2 p-5">
+              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Campus partners</h2>
+              <p className="text-sm text-sj-muted">
+                {partnerCount === null
+                  ? "Schools that accept you as a partner can share your jobs with their students."
+                  : partnerCount
+                    ? `${partnerCount} career office${partnerCount === 1 ? " has" : "s have"} accepted you as a partner.`
+                    : "No career office has accepted you as a partner yet."}
+              </p>
+              <Link
+                href="/partnerships"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-sj-ink underline underline-offset-4 hover:text-sj-violet-deep sm:min-h-0"
+              >
+                Manage partners
+              </Link>
             </CardContent>
           </Card>
         </div>

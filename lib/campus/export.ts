@@ -119,7 +119,7 @@ export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExpor
       sheets: keep([
         sheet("Summary", [
           { metric: "Placement rate", value: pct(kpis.placementRate), sample_n: kpis.placementRate.n, source: sourceLabel(kpis.placementRate.source), note: kpis.placementRate.note || "Employed + graduate school" },
-          sourced("Time to first offer (days)", outcomes.timeToFirstOfferDays),
+          sourced("Median time to first offer (days)", outcomes.timeToFirstOfferDays),
           { metric: "Underemployed share", value: pct(outcomes.underemployed), sample_n: outcomes.underemployed.n, source: sourceLabel(outcomes.underemployed.source), note: outcomes.underemployed.note || "" },
         ]),
         sheet(

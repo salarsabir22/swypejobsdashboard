@@ -5,8 +5,10 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { GraduationCap, MessageSquare, ShieldOff } from "lucide-react"
 import type { CampusDirectoryFilters, CampusDirectoryStudent } from "@/lib/campus/directory"
+import type { DirectoryProgress, DirectoryStage } from "@/lib/campus/directory-progress"
 import { useToast } from "@/lib/hooks/use-toast"
 import { CreateDirectoryGroupDialog } from "@/components/campus/CreateDirectoryGroupDialog"
+import { NudgeStudentsDialog } from "@/components/campus/NudgeStudentsDialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -31,18 +33,46 @@ const SUSPEND_REASONS = [
   { id: "other", label: "Other / custom" },
 ] as const
 
+const STAGE: Record<DirectoryStage, { label: string; variant: "success" | "secondary" | "outline" | "warning" }> = {
+  none: { label: "No applications", variant: "warning" },
+  applied: { label: "Applied", variant: "outline" },
+  shortlisted: { label: "Shortlisted", variant: "secondary" },
+  interview: { label: "Interviewing", variant: "secondary" },
+  offer: { label: "Has an offer", variant: "success" },
+  hired: { label: "Hired", variant: "success" },
+}
+
+function StudentStatus({ suspended, stage }: { suspended: boolean; stage: DirectoryStage | undefined }) {
+  if (suspended) {
+    return (
+      <Badge variant="outline" className="whitespace-nowrap">
+        Disconnected
+      </Badge>
+    )
+  }
+  if (!stage) return <span className="text-sj-muted">—</span>
+  return (
+    <Badge variant={STAGE[stage].variant} className="whitespace-nowrap">
+      {STAGE[stage].label}
+    </Badge>
+  )
+}
+
 export function StudentDirectory({
   students,
   kind,
   canMutate,
   totalMatching = 0,
   filters = {},
+  progress = null,
 }: {
   students: CampusDirectoryStudent[]
   kind: "students" | "alumni"
   canMutate: boolean
   totalMatching?: number
   filters?: CampusDirectoryFilters
+  /** Applications and furthest stage per student; null when they could not be loaded. */
+  progress?: Record<string, DirectoryProgress> | null
 }) {
   const { toast } = useToast()
   const router = useRouter()
@@ -238,9 +268,12 @@ export function StudentDirectory({
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {somePageSelected ? (
-            <Button type="button" size="sm" variant="ghost" className="rounded-full" onClick={() => setSelected({})}>
+            <Button type="button" size="sm" variant="ghost" className="h-11 rounded-full md:h-9" onClick={() => setSelected({})}>
               Clear selection
             </Button>
+          ) : null}
+          {canMutate && selectedIds.length ? (
+            <NudgeStudentsDialog studentIds={selectedIds} onSent={() => setSelected({})} />
           ) : null}
           <CreateDirectoryGroupDialog
             kind={kind}
@@ -276,11 +309,9 @@ export function StudentDirectory({
                 <Link href={`/candidates/${row.id}`} className="font-medium text-primary hover:underline">
                   {row.name}
                 </Link>
-                {row.suspended ? (
-                  <Badge variant="outline" className="ml-2 align-middle">
-                    Disconnected
-                  </Badge>
-                ) : null}
+                <span className="ml-2 inline-block align-middle">
+                  <StudentStatus suspended={row.suspended} stage={progress?.[row.id]?.stage} />
+                </span>
                 <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">
                   {[row.program, row.college, row.classYear ? `Class of ${row.classYear}` : null, row.campusStudentId]
                     .filter(Boolean)
@@ -291,7 +322,8 @@ export function StudentDirectory({
                     <div className="h-full rounded-full bg-primary" style={{ width: `${row.completionPercent}%` }} />
                   </div>
                   <span className="text-[12px] tabular-nums text-muted-foreground">
-                    Profile {row.completionPercent}% · active {row.lastActiveLabel}
+                    Profile {row.completionPercent}%
+                    {progress?.[row.id] ? ` · ${progress[row.id].applications} applied` : ""} · active {row.lastActiveLabel}
                   </span>
                 </div>
               </div>
@@ -302,7 +334,8 @@ export function StudentDirectory({
       </ul>
 
       <div className="hidden overflow-x-auto md:block">
-        <Table>
+        {/* Tighter cells so every column, actions included, fits a 1280px screen. */}
+        <Table className="[&_td]:px-2 [&_th]:px-2">
           <TableHeader>
             <TableRow>
               <TableHead className="w-10">
@@ -317,13 +350,12 @@ export function StudentDirectory({
                   aria-label="Select all on this page"
                 />
               </TableHead>
-              <TableHead>Student name</TableHead>
-              <TableHead>Student ID</TableHead>
-              <TableHead>Program</TableHead>
-              <TableHead>College</TableHead>
-              <TableHead>Class</TableHead>
+              <TableHead>{kind === "alumni" ? "Graduate" : "Student"}</TableHead>
+              <TableHead>Programme</TableHead>
               <TableHead>Profile</TableHead>
+              <TableHead>Applied</TableHead>
               <TableHead>Last active</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -333,29 +365,35 @@ export function StudentDirectory({
                 <TableCell>
                   {rowCheckbox(row)}
                 </TableCell>
-                <TableCell className="min-w-[10rem] font-medium">
+                <TableCell className="min-w-[8rem] font-medium">
                   <Link href={`/candidates/${row.id}`} className="text-primary hover:underline">
                     {row.name}
                   </Link>
-                  {row.suspended ? (
-                    <Badge variant="outline" className="ml-2 align-middle">
-                      Disconnected
-                    </Badge>
+                  {row.campusStudentId ? (
+                    <span className="block font-data text-[0.8125rem] font-normal tabular-nums text-sj-muted">{row.campusStudentId}</span>
                   ) : null}
                 </TableCell>
-                <TableCell className="font-data text-[0.8125rem] tabular-nums">{row.campusStudentId || "—"}</TableCell>
-                <TableCell>{row.program || "—"}</TableCell>
-                <TableCell>{row.college || "—"}</TableCell>
-                <TableCell className="tabular-nums">{row.classYear || "—"}</TableCell>
+                <TableCell className="min-w-[9rem]">
+                  {row.program || "—"}
+                  {row.college || row.classYear ? (
+                    <span className="block text-[0.8125rem] text-sj-muted">
+                      {[row.college, row.classYear ? `Class of ${row.classYear}` : null].filter(Boolean).join(" · ")}
+                    </span>
+                  ) : null}
+                </TableCell>
                 <TableCell>
-                  <div className="flex min-w-[7rem] items-center gap-2">
+                  <div className="flex min-w-[5.5rem] items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sj-lav">
                       <div className="h-full rounded-full bg-primary" style={{ width: `${row.completionPercent}%` }} />
                     </div>
                     <span className="tabular-nums text-[12px] text-muted-foreground">{row.completionPercent}%</span>
                   </div>
                 </TableCell>
+                <TableCell className="tabular-nums">{progress?.[row.id] ? progress[row.id].applications : "—"}</TableCell>
                 <TableCell className="whitespace-nowrap text-[0.8125rem] text-muted-foreground">{row.lastActiveLabel}</TableCell>
+                <TableCell>
+                  <StudentStatus suspended={row.suspended} stage={progress?.[row.id]?.stage} />
+                </TableCell>
                 <TableCell>
                   {rowActions(row)}
                 </TableCell>

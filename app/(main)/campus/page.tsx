@@ -101,7 +101,6 @@ export default async function CampusHomePage({
   // Shared definition (QA DATA-5): distinct students placed by survey or hired on the platform.
   const placed = snapshot.outcomes.placedStudents
   const appsDelta = pctChange(snapshot.engagement.dailyApplications.map((row) => row.value))
-  const jobsDelta = pctChange(snapshot.market.dailyJobPosts.map((row) => row.value))
   const prevCohort = snapshot.outcomes.cohorts.length >= 2 ? snapshot.outcomes.cohorts[snapshot.outcomes.cohorts.length - 2] : null
   const currCohort = snapshot.outcomes.cohorts.length ? snapshot.outcomes.cohorts[snapshot.outcomes.cohorts.length - 1] : null
   const prevRate = prevCohort && prevCohort.n ? prevCohort.placed / prevCohort.n : null
@@ -124,6 +123,8 @@ export default async function CampusHomePage({
         : { row: snapshot.operations.npsPlatform, label: "Platform NPS" }
   const href = (path: string) => campusQueryHref(path, snapshot)
   const weekly = snapshot.engagement.weeklyApplications || []
+  const activeStudents = snapshot.kpis.activeStudentsMonth.value
+  const interviewed = snapshot.engagement.funnel.find((step) => step.label === "Interview")?.value ?? 0
   const quietSeniors = snapshot.engagement.quietSeniorsTotal || 0
 
   const pending = [
@@ -145,7 +146,7 @@ export default async function CampusHomePage({
       href: "/campus/employers#requests",
       title: "Partnership requests",
       count: pendingEmployers,
-      hint: "Partners waiting on CDC review",
+      hint: "Employers waiting for your answer",
       icon: Building2,
     },
     {
@@ -173,9 +174,9 @@ export default async function CampusHomePage({
     },
     {
       href: "/campus/opportunities",
-      title: "International programs",
+      title: "Study abroad programmes",
       count: international,
-      hint: "Active listings on this campus",
+      hint: "Listings your students can see",
       icon: Globe,
     },
   ]
@@ -185,14 +186,14 @@ export default async function CampusHomePage({
       href: "/campus/approvals",
       count: pendingJobs,
       title: "Jobs waiting for approval",
-      hint: "Waiting for your first review",
+      hint: "Students can’t see these until you approve them",
       cta: "Review",
     },
     {
       href: "/campus/employers#requests",
       count: pendingEmployers,
       title: "Employers asking to partner",
-      hint: "Partner requests waiting on your review",
+      hint: "They can post to your campus once you approve",
       cta: "Review",
     },
     {
@@ -213,7 +214,7 @@ export default async function CampusHomePage({
   ].filter((row) => row.count > 0)
 
   // "Needs you today" and the stat cards already show some of these; list only the rest.
-  const shownAbove = new Set(["/campus/jobs", "/campus/applications", "/campus/opportunities", ...needs.map((row) => row.href)])
+  const shownAbove = new Set(["/campus/applications", ...needs.map((row) => row.href)])
   const otherQueues = pending.filter((row) => !shownAbove.has(row.href))
 
   const actions = [
@@ -240,10 +241,10 @@ export default async function CampusHomePage({
       copy: nps.row.n ? `${nps.label} from ${nps.row.n} live survey responses` : `${nps.label} · no responses yet`,
     },
     {
-      icon: Globe,
-      href: "/campus/opportunities",
-      value: fmtNum(international),
-      copy: "Live international programs on this campus",
+      icon: Building2,
+      href: "/campus/market#employers",
+      value: fmtNum(snapshot.market.activeEmployers),
+      copy: `employers posted or got applications in ${windowLabel} · ${fmtNum(snapshot.market.newEmployers)} new`,
     },
   ]
 
@@ -284,7 +285,7 @@ export default async function CampusHomePage({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold leading-snug text-sj-ink sm:truncate">{row.title}</span>
-                    <span className="block truncate text-sm text-sj-muted">{row.hint}</span>
+                    <span className="block text-sm text-sj-muted sm:truncate">{row.hint}</span>
                   </span>
                   <span className="shrink-0 text-sm font-semibold text-sj-ink group-hover:underline">{row.cta} →</span>
                 </Link>
@@ -298,30 +299,29 @@ export default async function CampusHomePage({
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <CampusHomeKpi
-          href={href("/campus/market")}
-          icon={Briefcase}
-          label="New job posts"
-          value={fmtNum(jobPosts)}
-          delta={jobsDelta}
-          detail={`In ${windowLabel} · ${fmtNum(snapshot.market.openJobs)} jobs and ${fmtNum(snapshot.market.internships)} internships live now`}
-          tone="navy"
-        />
-        <CampusHomeKpi
-          href={href("/campus/market#employers")}
+          href={href("/campus/engagement")}
           icon={Users}
-          label="Active employers"
-          value={fmtNum(snapshot.market.activeEmployers)}
-          detail={`Of ${fmtNum(snapshot.market.totalEmployers)} employers, posted or got applications in ${windowLabel} · ${fmtNum(snapshot.market.newEmployers)} new`}
-          tone="white"
+          label="Active students"
+          value={activeStudents == null ? "—" : fmtNum(activeStudents)}
+          detail={`Of ${fmtNum(snapshot.engagement.registered)} signed up · active in ${windowLabel}`}
+          tone="navy"
         />
         <CampusHomeKpi
           href={href("/campus/applications")}
           icon={UserRound}
-          label="Student applications"
+          label="Applications"
           value={fmtNum(snapshot.engagement.applicationsMonth)}
           delta={appsDelta}
           detail={`${fmtNum(snapshot.engagement.applicants)} of ${fmtNum(snapshot.engagement.registered)} students · ${snapshot.engagement.appsPerStudent} apps each`}
           tone="blue"
+        />
+        <CampusHomeKpi
+          href={href("/campus/outcomes")}
+          icon={Calendar}
+          label="Interviews"
+          value={fmtNum(interviewed)}
+          detail="Students who reached an interview or further"
+          tone="white"
         />
         <CampusHomeKpi
           href={href("/campus/outcomes#placements")}
@@ -367,7 +367,7 @@ export default async function CampusHomePage({
             ) : null}
             {quietSeniors && canAct ? (
               <div className="mt-auto pt-5">
-                <Button asChild variant="outline" className="w-full rounded-xl">
+                <Button asChild variant="outline" className="h-11 w-full rounded-full sm:h-10">
                   <Link href={href("/campus/actions?segment=seniors")}>Send them a nudge</Link>
                 </Button>
               </div>
@@ -472,7 +472,7 @@ export default async function CampusHomePage({
                   .join(" · ")
               : "Add a career fair, workshop or employer session so students can RSVP."}
           </p>
-          <Button asChild className="mt-4 h-10 w-fit rounded-full">
+          <Button asChild className="mt-4 h-11 w-fit rounded-full sm:h-10">
             <Link href={href("/campus/events")}>{event ? "View details" : "Add an event"}</Link>
           </Button>
         </article>
