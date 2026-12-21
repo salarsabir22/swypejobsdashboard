@@ -110,52 +110,70 @@ export function jobFitScore(opts: {
   )
 }
 
+/** Penalty when the job is on site outside every city on the student's profile. */
+export const OUTSIDE_CITY_FACTOR = 0.8
+
+export type ProfileMatch = {
+  percent: number
+  /** Required skills the student has, spelled as on the job. */
+  matched: string[]
+  /** Required skills the student is missing, spelled as on the job. */
+  missing: string[]
+  /** The job is on site and in none of the student's cities. */
+  outsideCities: boolean
+}
+
 /**
- * The "% match" a student sees on a job. Unlike jobFitScore (which ranks the feed and
- * mixes in recency and employer tier), this only measures the student against the job:
- * skills and tools first, then preferred category and city when both sides have them.
- * Returns null when the job lists no skills, so we never show a number with nothing behind it.
+ * The "% match" a student sees on a job, with the parts it is made of so the card can
+ * explain it. Unlike jobFitScore (which ranks the feed and mixes in recency and employer
+ * tier), this only measures the student against what the job asks for:
+ *
+ *   percent = share of required skills the student has (× 0.8 if the job is on site in
+ *   none of the student's cities)
+ *
+ * Preferred category and good-to-have tools are not requirements, so they never raise the
+ * number above the skills the student actually has (QA, DEV-13: "1 of 3 skills" showed 60%).
+ * Returns null when the job lists no skills or the student has none, so we never show a
+ * number with nothing behind it.
  */
-export function profileMatchPercent(opts: {
+export function profileMatch(opts: {
   studentSkills?: string[] | null
   studentTools?: string[] | null
   jobSkills?: string[] | null
-  jobTools?: string[] | null
-  preferredCategories?: string[] | null
-  jobCategory?: string | null
   jobLocation?: string | null
   /** Cities from the student's profile, never the Discover search filter. */
   studentLocations?: string[] | null
   remote?: boolean
-}) {
-  const required = (opts.jobSkills || []).map((s) => s.trim()).filter(Boolean)
+}): ProfileMatch | null {
+  const seen = new Set<string>()
+  const required: string[] = []
+  for (const raw of opts.jobSkills || []) {
+    const skill = raw.trim()
+    const key = skillKey(skill)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    required.push(skill)
+  }
   if (!required.length) return null
   const student = [...(opts.studentSkills || []), ...(opts.studentTools || [])]
-  if (!student.filter((s) => s.trim()).length) return null
+  if (!student.some((s) => s.trim())) return null
 
-  const parts: Array<{ weight: number; value: number }> = []
-  parts.push({ weight: 0.7, value: skillOverlap(student, required).length / required.length })
-
-  const tools = (opts.jobTools || []).map((s) => s.trim()).filter(Boolean)
-  if (tools.length) {
-    parts.push({ weight: 0.1, value: skillOverlap(student, tools).length / tools.length })
-  }
-
-  const cats = (opts.preferredCategories || []).map((c) => c.trim().toLowerCase()).filter(Boolean)
-  if (cats.length && opts.jobCategory) {
-    parts.push({ weight: 0.15, value: cats.includes(opts.jobCategory.toLowerCase()) ? 1 : 0 })
-  }
+  const matched = skillOverlap(student, required)
+  const matchedKeys = new Set(matched.map(skillKey))
+  const missing = required.filter((s) => !matchedKeys.has(skillKey(s)))
 
   const cities = (opts.studentLocations || []).map((c) => c.trim().toLowerCase()).filter(Boolean)
-  if (cities.length) {
-    const jobLocation = (opts.jobLocation || "").toLowerCase()
-    const sameCity = cities.some((city) => jobLocation.includes(city))
-    parts.push({ weight: 0.15, value: opts.remote || sameCity ? 1 : 0 })
-  }
+  const jobLocation = (opts.jobLocation || "").trim().toLowerCase()
+  const outsideCities =
+    !opts.remote && cities.length > 0 && jobLocation !== "" && !cities.some((city) => jobLocation.includes(city))
 
-  const total = parts.reduce((sum, p) => sum + p.weight, 0)
-  const score = parts.reduce((sum, p) => sum + p.weight * p.value, 0) / total
-  return Math.round(score * 100)
+  const coverage = matched.length / required.length
+  const percent = Math.round(coverage * (outsideCities ? OUTSIDE_CITY_FACTOR : 1) * 100)
+  return { percent, matched, missing, outsideCities }
+}
+
+export function profileMatchPercent(opts: Parameters<typeof profileMatch>[0]) {
+  return profileMatch(opts)?.percent ?? null
 }
 
 export function whyThisJob(opts: {

@@ -1,7 +1,7 @@
 import { Building2 } from "lucide-react"
 import type { Job } from "@/types"
 import { cn, formatRelativeTime } from "@/lib/utils"
-import { skillOverlap, profileMatchPercent } from "@/lib/match/fit"
+import { skillOverlap, profileMatch } from "@/lib/match/fit"
 import { fitEncouragement, isEarlyApplicant, jobRequiresVideo } from "@/lib/jobs/badges"
 import { formatSalary } from "@/lib/jobs/salary"
 import { deadlineLabel, deadlineSoon } from "@/lib/jobs/deadline"
@@ -36,7 +36,6 @@ export function JobCard({
   onOpenListing,
   reasons,
   studentSkills,
-  preferredCategories,
   studentLocations,
 }: JobCardProps) {
   const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
@@ -53,9 +52,17 @@ export function JobCard({
       ? company.employee_count
       : `${company.employee_count} team`
     : null
-  const matched = skillOverlap(studentSkills, job.required_skills)
-  const matchedSet = new Set(matched.map((s) => s.toLowerCase()))
-  const otherSkills = (job.required_skills || []).filter((s) => !matchedSet.has(s.trim().toLowerCase()))
+  const fit = profileMatch({
+    studentSkills,
+    jobSkills: job.required_skills,
+    jobLocation: job.location,
+    studentLocations,
+    remote: job.is_remote,
+  })
+  // The chips and the "x of y" line use the same lists as the percentage, so they always agree.
+  const matched = fit?.matched ?? skillOverlap(studentSkills, job.required_skills)
+  const matchedSet = new Set(matched.map((s) => s.trim().toLowerCase()))
+  const otherSkills = fit?.missing ?? (job.required_skills || []).filter((s) => s.trim() && !matchedSet.has(s.trim().toLowerCase()))
   const shownMatched = matched.slice(0, 6)
   const shownOther = otherSkills.slice(0, Math.max(0, 6 - shownMatched.length))
   const hiddenCount = matched.length + otherSkills.length - shownMatched.length - shownOther.length
@@ -63,16 +70,7 @@ export function JobCard({
   const closingSoon = deadlineSoon(job.application_deadline)
   const requiresVideo = jobRequiresVideo(job)
   const early = isEarlyApplicant(job.application_count)
-  const matchPct = profileMatchPercent({
-    studentSkills,
-    preferredCategories,
-    jobSkills: job.required_skills,
-    jobTools: job.tools,
-    jobCategory: job.category,
-    jobLocation: job.location,
-    studentLocations,
-    remote: job.is_remote,
-  })
+  const matchPct = fit?.percent ?? null
   // Below 80% the line only repeats the match badge above it.
   const encouragement = matchPct != null && matchPct >= 80 ? fitEncouragement({ matchPercent: matchPct }) : null
 
@@ -191,6 +189,7 @@ export function JobCard({
       {matchPct != null ? (
         <p className="text-[0.8125rem] text-sj-muted">
           You have {matched.length} of {matched.length + otherSkills.length} skills this job asks for
+          {fit?.outsideCities ? " · outside your preferred cities" : ""}
         </p>
       ) : null}
 
