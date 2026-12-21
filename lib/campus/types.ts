@@ -94,6 +94,10 @@ export type CampusSnapshot = {
   outcomes: {
     /** Distinct students placed: survey employed / grad school, or hired on the platform. Each student counts once. */
     placedStudents: number
+    /** Distinct students placed in the selected range: platform hires recorded in it (All time also counts survey records). */
+    placedInPeriod: number
+    /** Employers by platform hires recorded in the selected range. */
+    topHiring: { name: string; hires: number }[]
     /** Distinct students marked Hired on the platform (one hire per student, however many offers). */
     hiredStudents: number
     slices: OutcomeSlice[]
@@ -149,8 +153,8 @@ export type CampusSnapshot = {
     funnel: { label: string; value: number }[]
     /** Registered students with a recorded hire. All time, one count per student. */
     hiredRegistered?: number
-    /** Distinct students per programme, largest first. Active and applied follow the range; hired and placed are all time. Placed also counts survey records. */
-    byProgramme?: { programme: string; students: number; active: number; applied: number; hired: number; placed?: number }[]
+    /** Distinct students per programme, largest first. Active and applied follow the range; hired and placed are all time. Placed also counts survey records; placedInPeriod follows the range. */
+    byProgramme?: { programme: string; students: number; active: number; applied: number; hired: number; placed?: number; placedInPeriod?: number }[]
     rsvps: number
     appointments: number
     resumeReviews: number

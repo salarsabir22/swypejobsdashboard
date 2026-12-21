@@ -275,6 +275,10 @@ async function buildCampusSnapshot(
   const interviews = matches.filter((m) => INTERVIEW.has(m.pipeline_status || ""))
   const offers = matches.filter((m) => OFFER.has(m.pipeline_status || ""))
   const hired = everyMatch.filter((m) => m.pipeline_status === "hired")
+  // Outcomes follow the report window (DEV-42): platform hires and offers count when their
+  // record falls in the selected range. Survey records carry no date, so they only count in All time.
+  const allTime = period.days == null && !period.from && !period.to
+  const hiredInPeriod = allTime ? hired : hired.filter((m) => inCampusRange(m.created_at, period))
 
   const swipesByStudent = new Map<string, SwipeRow[]>()
   for (const s of swipes) {
@@ -471,6 +475,7 @@ async function buildCampusSnapshot(
   }
 
   const offerTimes = offers
+    .filter((m) => inCampusRange(m.created_at, period))
     .map((m) => {
       const stu = studentMap.get(m.student_id)
       if (!stu) return null
@@ -662,7 +667,7 @@ async function buildCampusSnapshot(
     }
   })
 
-  const platformPlacements: CampusSnapshot["outcomes"]["placements"] = hired.map((m) => {
+  const platformPlacements: CampusSnapshot["outcomes"]["placements"] = hiredInPeriod.map((m) => {
     const stu = studentMap.get(m.student_id)
     const job = jobMap.get(m.job_id)
     const recruiter = recruiterMap.get(m.recruiter_id)
@@ -679,7 +684,7 @@ async function buildCampusSnapshot(
       otherRecords: 0,
     }
   })
-  const surveyPlacements: CampusSnapshot["outcomes"]["placements"] = outcomes
+  const surveyPlacements: CampusSnapshot["outcomes"]["placements"] = (allTime ? outcomes : [])
     .filter((o) => {
       const status = (o as { status?: string }).status
       return status === "employed" || status === "grad_school"
@@ -747,6 +752,9 @@ async function buildCampusSnapshot(
     const o = raw as { student_id?: string; status?: string }
     if (o.student_id && (o.status === "employed" || o.status === "grad_school")) placedStudentIds.add(o.student_id)
   }
+  const placedInPeriodIds = allTime ? placedStudentIds : new Set(hiredInPeriod.map((m) => m.student_id))
+  const hiresInPeriodByRecruiter = new Map<string, number>()
+  for (const m of hiredInPeriod) hiresInPeriodByRecruiter.set(m.recruiter_id, (hiresInPeriodByRecruiter.get(m.recruiter_id) || 0) + 1)
   const byProgramme = [...deptBuckets.entries()]
     .map(([programme, members]) => ({
       programme,
@@ -754,6 +762,7 @@ async function buildCampusSnapshot(
       active: members.filter((s) => inCampusRange(lastActivity(s.id), period)).length,
       applied: members.filter((s) => applicantsByStudent.has(s.id)).length,
       placed: members.filter((s) => placedStudentIds.has(s.id)).length,
+      placedInPeriod: members.filter((s) => placedInPeriodIds.has(s.id)).length,
       hired: members.filter((s) => hiredStudentIds.has(s.id)).length,
     }))
     .sort((a, b) => b.students - a.students || a.programme.localeCompare(b.programme))
@@ -810,7 +819,12 @@ async function buildCampusSnapshot(
     },
     outcomes: {
       placedStudents,
+      placedInPeriod: placedInPeriodIds.size,
       hiredStudents: hiredStudentIds.size,
+      topHiring: [...hiresInPeriodByRecruiter.entries()]
+        .map(([id, hires]) => ({ name: recruiterMap.get(id)?.company_name || "Employer", hires }))
+        .sort((a, b) => b.hires - a.hires || a.name.localeCompare(b.name))
+        .slice(0, 8),
       slices,
       internshipParticipation: sourced(pct(internStudents, students.length), internStudents, "platform"),
       // Converted ÷ survey records: both sides come from first-destination data (was mixing in platform applicants, which gave 130%).
@@ -828,19 +842,19 @@ async function buildCampusSnapshot(
       cohorts,
       timeToFirstOfferDays: sourced(median(offerTimes), offerTimes.length, "platform"),
       industries: countBy([
-        ...hired.map((m) => recruiterMap.get(m.recruiter_id)?.industry),
+        ...hiredInPeriod.map((m) => recruiterMap.get(m.recruiter_id)?.industry),
         ...outcomes.map((o) => (o as { industry?: string }).industry),
       ]),
       roles: countBy([
-        ...hired.map((m) => jobMap.get(m.job_id)?.title),
+        ...hiredInPeriod.map((m) => jobMap.get(m.job_id)?.title),
         ...outcomes.map((o) => (o as { job_title?: string }).job_title),
       ]),
       geos: countBy([
-        ...hired.map((m) => jobMap.get(m.job_id)?.location),
+        ...hiredInPeriod.map((m) => jobMap.get(m.job_id)?.location),
         ...outcomes.map((o) => (o as { location?: string }).location),
       ]),
       employerTypes: countBy([
-        ...hired.map((m) => {
+        ...hiredInPeriod.map((m) => {
           const r = recruiterMap.get(m.recruiter_id)
           return employerType({ employeeCount: r?.employee_count, industry: r?.industry })
         }),
@@ -1001,7 +1015,7 @@ export const loadCampusSnapshot = cache(async (
   const university = universityFilter ?? access.university
   const period = parseCampusRange(rangeId, bounds || undefined)
   const cacheKey = [
-    "campus-snapshot-v6", // v6: placed and hired per programme, median salary, top hiring employers
+    "campus-snapshot-v7", // v7: outcomes follow the selected range (DEV-42)
     university || "all",
     access.staffRole,
     period.id,

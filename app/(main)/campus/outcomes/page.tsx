@@ -23,13 +23,19 @@ export default async function CampusOutcomesPage({
   searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string }>
 }) {
   const snapshot = await campusReportData(searchParams)
-  const { outcomes } = snapshot
+  const { outcomes, period } = snapshot
+  // The range buttons scope platform hires, offers and placements (DEV-42). Survey records have
+  // no date, so they only count under All time.
+  const allTime = period.days == null && !period.from && !period.to
+  const windowLabel = allTime ? "all time" : period.shortLabel.toLowerCase()
   const allProgrammes = snapshot.engagement.byProgramme || []
   const programmes = allProgrammes.filter((row) => row.students >= SMALL_CELL).slice(0, 15)
   const registered = allProgrammes.reduce((sum, row) => sum + row.students, 0)
-  const placedRegistered = allProgrammes.reduce((sum, row) => sum + (row.placed ?? 0), 0)
+  const placedOf = (row: (typeof allProgrammes)[number]) => row.placedInPeriod ?? row.placed ?? 0
+  const placedRegistered = allProgrammes.reduce((sum, row) => sum + placedOf(row), 0)
   const registeredRate = placementRate(placedRegistered, registered)
-  const topHiring = snapshot.market.topHiring || []
+  const topHiring = outcomes.topHiring || []
+  const placedInPeriod = outcomes.placedInPeriod ?? outcomes.placedStudents
 
   return (
     <CampusFrame
@@ -43,21 +49,26 @@ export default async function CampusOutcomesPage({
         columns={4}
         items={[
           {
-            label: "Students placed",
-            value: fmtNum(outcomes.placedStudents),
-            sub: registered
-              ? `${fmtSmallCell(placedRegistered)} of ${fmtNum(registered)} registered students${registeredRate ? ` (${registeredRate})` : ""}`
-              : undefined,
+            label: allTime ? "Students placed" : `Students placed · ${period.shortLabel}`,
+            value: fmtNum(placedInPeriod),
+            sub: [
+              registered
+                ? `${fmtSmallCell(placedRegistered)} of ${fmtNum(registered)} registered students${registeredRate ? ` (${registeredRate})` : ""}`
+                : null,
+              allTime ? null : `${fmtNum(outcomes.placedStudents)} all time`,
+            ]
+              .filter(Boolean)
+              .join(" · ") || undefined,
           },
           {
             label: "Median starting salary",
             value: outcomes.medianSalary ? fmtSourced(outcomes.medianSalary) : "—",
-            sub: outcomes.medianSalary?.n ? `From ${fmtNum(outcomes.medianSalary.n)} survey records` : "No salary records yet",
+            sub: outcomes.medianSalary?.n ? `From ${fmtNum(outcomes.medianSalary.n)} survey records · all time` : "No salary records yet",
           },
           {
             label: "Median days to first offer",
             value: fmtSourced(outcomes.timeToFirstOfferDays),
-            sub: "From joining SwypeJobs",
+            sub: `From joining SwypeJobs · offers ${windowLabel}`,
           },
           {
             label: "Intern → full-time",
@@ -84,7 +95,7 @@ export default async function CampusOutcomesPage({
             </TableHeader>
             <TableBody>
               {programmes.map((row) => {
-                const placed = row.placed ?? 0
+                const placed = placedOf(row)
                 const salary = outcomes.salariesByMajor.find((s) => s.group === row.programme)
                 return (
                   <TableRow key={row.programme}>
@@ -104,7 +115,8 @@ export default async function CampusOutcomesPage({
           <p className="px-5 py-6 text-sm text-sj-ink-2">No programme has {SMALL_CELL} or more students yet.</p>
         )}
         <p className="border-t border-sj-line px-5 py-3.5 text-[0.8125rem] text-sj-muted">
-          Placed = hired through SwypeJobs, or a survey record of a job or further study. Each student counts once, all time.
+          Placed = hired through SwypeJobs ({windowLabel}){allTime ? ", or a survey record of a job or further study" : ""}. Each student counts once.
+          Survey records have no date, so they count under All time only.
           Programmes with fewer than {SMALL_CELL} students are left out. Rates and salaries based on fewer than {SMALL_CELL} people show as —.
         </p>
       </section>
@@ -112,7 +124,7 @@ export default async function CampusOutcomesPage({
       {topHiring.length ? (
         <section className="overflow-hidden rounded-2xl border border-sj-line bg-white" aria-labelledby="top-hiring">
           <h2 id="top-hiring" className="border-b border-sj-line px-5 py-4 font-heading text-lg font-semibold">
-            Top hiring employers
+            Top hiring employers <span className="text-sm font-normal text-sj-muted">· {windowLabel}</span>
           </h2>
           <Table className="max-md:min-w-0">
             <TableHeader>
@@ -168,8 +180,8 @@ export default async function CampusOutcomesPage({
       <div id="placements">
         <DashboardPanel
           title="Placements"
-          description="One row per student, newest placement first, for all dates. Platform rows come from matches marked hired; survey rows come from first-destination records."
-          badge={`${snapshot.outcomes.placedStudents}${snapshot.outcomes.placedStudents > snapshot.outcomes.placements.length ? ` (first ${snapshot.outcomes.placements.length})` : ""}`}
+          description={`One row per student, newest placement first, ${allTime ? "for all dates" : `for ${windowLabel}`}. Platform rows come from matches marked hired; survey rows come from first-destination records${allTime ? "" : " and show under All time"}.`}
+          badge={`${placedInPeriod}${placedInPeriod > snapshot.outcomes.placements.length ? ` (first ${snapshot.outcomes.placements.length})` : ""}`}
         >
           {snapshot.outcomes.placements.length ? (
             <Table>
@@ -216,7 +228,9 @@ export default async function CampusOutcomesPage({
             </Table>
           ) : (
             <p className="text-[0.875rem] text-muted-foreground">
-              No placement is recorded yet. A row appears here when a match is marked hired or a first-destination survey is imported.
+              {allTime
+                ? "No placement is recorded yet. A row appears here when a match is marked hired or a first-destination survey is imported."
+                : `No placement recorded ${windowLabel}. Choose a longer range or All time to see earlier placements.`}
             </p>
           )}
         </DashboardPanel>

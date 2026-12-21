@@ -122,6 +122,8 @@ export default async function CampusHomePage({
         ? { row: snapshot.operations.npsOffice, label: "Career office NPS" }
         : { row: snapshot.operations.npsPlatform, label: "Platform NPS" }
   const href = (path: string) => campusQueryHref(path, snapshot)
+  // Placements here count all time, so the link opens Outcomes on All time too (DEV-42).
+  const allTimeHref = (path: string) => campusQueryHref(path, { access: snapshot.access, period: { ...snapshot.period, id: "all", from: null, to: null } })
   const weekly = snapshot.engagement.weeklyApplications || []
   const activeStudents = snapshot.kpis.activeStudentsMonth.value
   const interviewed = snapshot.engagement.funnel.find((step) => step.label === "Interview")?.value ?? 0
@@ -324,7 +326,7 @@ export default async function CampusHomePage({
           tone="white"
         />
         <CampusHomeKpi
-          href={href("/campus/outcomes#placements")}
+          href={allTimeHref("/campus/outcomes#placements")}
           icon={Handshake}
           label="Placements"
           value={fmtNum(placed)}
