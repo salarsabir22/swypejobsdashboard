@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ShareButton } from "@/components/share/ShareButton"
 import { ProfileViewTracker } from "@/components/profile/ProfileViewTracker"
 import { ReportBlockMenu } from "@/components/moderation/ReportBlockMenu"
-import { ArrowLeft, BadgeCheck, Calendar, Lock, Check, FileText, Github, Globe, GraduationCap, Linkedin, Mail, MessageCircle, Minus, Phone } from "lucide-react"
+import { ArrowLeft, BadgeCheck, Calendar, Lock, Check, Eye, FileText, Github, Globe, GraduationCap, Linkedin, Mail, MessageCircle, Minus, Phone } from "lucide-react"
 import { ApplicationAnswersList } from "@/components/jobs/ApplicationAnswersList"
 import { CandidateDecision } from "@/components/candidates/CandidateDecision"
 import { CandidateNotes } from "@/components/candidates/CandidateNotes"
@@ -229,6 +229,25 @@ export default async function CandidatePublicPage({
     <div className="mx-auto max-w-5xl space-y-6">
       {isRecruiter ? <ProfileViewTracker studentId={id} /> : null}
 
+      {isOwner ? (
+        // DEV-38: "Preview as employer" lands here; keep a way back in view the whole time.
+        <div
+          role="status"
+          className="sticky top-14 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sj-violet/30 bg-sj-lav px-4 py-3 shadow-sm lg:top-4"
+        >
+          <p className="flex items-center gap-2 text-sm font-medium text-sj-ink">
+            <Eye className="size-4 shrink-0 text-sj-violet-deep" aria-hidden />
+            You&rsquo;re previewing your profile the way a verified employer sees it.
+          </p>
+          <Button asChild size="sm" className="h-11 sm:h-9">
+            <Link href="/profile" replace>
+              <ArrowLeft aria-hidden />
+              Exit preview
+            </Link>
+          </Button>
+        </div>
+      ) : null}
+
       {backHref ? (
         <Link
           href={backHref.href}
@@ -270,7 +289,8 @@ export default async function CandidatePublicPage({
         }
         avatarUrl={profile.avatar_url}
         coverUrl={profile.cover_url}
-        editable={isOwner}
+        // The owner only sees this page as a preview; editing happens on /profile.
+        editable={false}
         plain={!profile.cover_url}
         actions={
           <>
