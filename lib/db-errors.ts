@@ -50,3 +50,9 @@ export function normalizeExternalUrl(value: string | null | undefined): string |
     return null
   }
 }
+
+/** Postgres/PostgREST errors that mean "this column isn't deployed yet". */
+export function isMissingColumnError(error: { code?: string; message?: string } | null | undefined) {
+  if (!error) return false
+  return error.code === "42703" || error.code === "PGRST204" || /column .* does not exist|schema cache/i.test(error.message || "")
+}

@@ -28,11 +28,8 @@ export function announcementLiveAt(row: { publish_at?: string | null; created_at
   return row.publish_at || row.created_at || ""
 }
 
-/** Postgres/PostgREST errors that mean "this column isn't deployed yet". */
-export function isMissingColumnError(error: { code?: string; message?: string } | null | undefined) {
-  if (!error) return false
-  return error.code === "42703" || error.code === "PGRST204" || /column .* does not exist|schema cache/i.test(error.message || "")
-}
+// Lives in lib/db-errors so browser code can use it without pulling in the broadcast (email) code.
+export { isMissingColumnError } from "@/lib/db-errors"
 
 let lastPass = 0
 const PASS_INTERVAL_MS = 60_000
