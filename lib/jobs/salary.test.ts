@@ -48,6 +48,6 @@ describe("profileMatchPercent", () => {
   it("counts any city on the student's profile", () => {
     const job = { studentSkills: ["SQL"], jobSkills: ["SQL"], jobLocation: "Lahore, Pakistan" }
     expect(profileMatchPercent({ ...job, studentLocations: ["Karachi", "Lahore"] })).toBe(100)
-    expect(profileMatchPercent({ ...job, studentLocations: ["Karachi"] })).toBe(82)
+    expect(profileMatchPercent({ ...job, studentLocations: ["Karachi"] })).toBe(80) // on site outside their cities: 80% of the skill share
   })
 })
