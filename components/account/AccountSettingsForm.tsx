@@ -9,8 +9,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-/** Name and password, for every role. */
-export function AccountSettingsForm({ userId, email, initialName }: { userId: string; email: string; initialName: string }) {
+/** Name and password, for every role. showProfile=false when AccountProfileCard shows the name instead. */
+export function AccountSettingsForm({
+  userId,
+  email,
+  initialName,
+  showProfile = true,
+}: {
+  userId: string
+  email: string
+  initialName: string
+  showProfile?: boolean
+}) {
   const router = useRouter()
   const { toast } = useToast()
   const [name, setName] = useState(initialName)
@@ -56,34 +66,36 @@ export function AccountSettingsForm({ userId, email, initialName }: { userId: st
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-heading text-lg">Profile</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={saveName} className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="account-email">Email</Label>
-              <Input id="account-email" value={email} disabled />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="account-name">Full name</Label>
-              <Input
-                id="account-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-invalid={nameError ? true : undefined}
-                autoComplete="name"
-                maxLength={120}
-              />
-              {nameError ? <p className="text-xs font-medium text-destructive" role="alert">{nameError}</p> : null}
-            </div>
-            <Button type="submit" className="rounded-full" loading={savingName}>
-              Save name
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      {showProfile ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-heading text-lg">Profile</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={saveName} className="space-y-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="account-email">Email</Label>
+                <Input id="account-email" value={email} disabled />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="account-name">Full name</Label>
+                <Input
+                  id="account-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  aria-invalid={nameError ? true : undefined}
+                  autoComplete="name"
+                  maxLength={120}
+                />
+                {nameError ? <p className="text-xs font-medium text-destructive" role="alert">{nameError}</p> : null}
+              </div>
+              <Button type="submit" className="rounded-full" loading={savingName}>
+                Save name
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>
