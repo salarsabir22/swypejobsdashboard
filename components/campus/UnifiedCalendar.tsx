@@ -125,7 +125,8 @@ export function UnifiedCalendar({
                     const next = new Set(prev)
                     if (next.has(kind)) next.delete(kind)
                     else next.add(kind)
-                    return next.size ? next : prev
+                    // Every type can be switched off, including the last one (DEV-30).
+                    return next
                   })
                 }
                 className={cn(
@@ -141,6 +142,12 @@ export function UnifiedCalendar({
           })}
         </div>
       </div>
+
+      {enabled.size === 0 ? (
+        <p role="status" className="rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+          All types are hidden. Select at least one type above to see items on the calendar.
+        </p>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="overflow-x-auto">
