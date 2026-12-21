@@ -159,7 +159,7 @@ export function StaffAccessPanel({
                 {permission.label}
               </TableHead>
             ))}
-            <TableHead className="min-w-[9rem] text-center">Reset</TableHead>
+            <TableHead className="w-[9rem] px-2 text-center">Reset</TableHead>
             {canManage ? <TableHead className="w-[9rem] px-2 text-center">Access</TableHead> : null}
           </TableRow>
         </TableHeader>
@@ -193,7 +193,7 @@ export function StaffAccessPanel({
                     />
                   </TableCell>
                 ))}
-                <TableCell className="whitespace-nowrap text-center">
+                <TableCell className="whitespace-nowrap px-2 text-center">
                   {row.locked || !canManage ? (
                     <span className="text-xs text-muted-foreground">—</span>
                   ) : usingDefault[row.userId] ? (
@@ -202,8 +202,8 @@ export function StaffAccessPanel({
                     <Button
                       type="button"
                       size="sm"
-                      variant="ghost"
-                      className="h-11 rounded-full px-2.5 text-xs md:h-8"
+                      variant="outline"
+                      className="h-11 cursor-pointer rounded-full px-3 text-xs hover:bg-sj-lav md:h-8"
                       disabled={savingId === row.userId}
                       onClick={() => void resetToRoleDefault(row)}
                     >
