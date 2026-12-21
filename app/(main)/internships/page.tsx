@@ -132,8 +132,8 @@ async function loadInternshipData(
       .from("jobs")
       .select(internshipFields)
       .eq("is_active", true)
-      // "Internship", "internship" and the like all count.
-      .ilike("job_type", "%intern%")
+      // job_type is a Postgres enum, so ILIKE fails ("operator does not exist: job_type ~~* unknown").
+      .eq("job_type", "internship")
       .order("created_at", { ascending: false })
       .limit(40)
       .abortSignal(signal),
