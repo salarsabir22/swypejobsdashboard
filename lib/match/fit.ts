@@ -247,3 +247,10 @@ export function effectiveStage(match: { pipeline_status?: string | null; is_shor
   if (raw === "chatting" && match.is_shortlisted) return "shortlisted"
   return (PIPELINE_STATUSES as readonly string[]).includes(raw) ? raw : "chatting"
 }
+
+/**
+ * effectiveStage(...) === "shortlisted" as a PostgREST `.or()` filter, for exact counts that must
+ * agree with the Shortlisted column (DEV-35). Pair it with `.not("is_archived", "is", true)`.
+ */
+export const SHORTLISTED_STAGE_FILTER =
+  "pipeline_status.eq.shortlisted,and(is_shortlisted.is.true,or(pipeline_status.eq.chatting,pipeline_status.is.null))"
