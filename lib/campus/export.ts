@@ -52,10 +52,11 @@ function counts(name: string, rows: CountRow[], label = "label", value = "count"
   )
 }
 
-function sourced(metric: string, row: SourcedNumber, extra?: string) {
+/** One Summary row. Rates are written as "45%" so the CSV reads right and Excel stores 0.45 as a percentage. */
+function sourced(metric: string, row: SourcedNumber, extra?: string, kind: "num" | "pct" = "num") {
   return {
     metric,
-    value: row.value ?? "—",
+    value: kind === "pct" ? pct(row) : (row.value ?? "—"),
     sample_n: row.n,
     source: sourceLabel(row.source),
     note: extra || row.note || "",
@@ -186,9 +187,9 @@ export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExpor
           { metric: "Registered", value: engagement.registered, sample_n: engagement.registered, source: "Platform", note: "" },
           { metric: "Active this week", value: engagement.activeWeek, sample_n: engagement.registered, source: "Platform", note: "" },
           { metric: "Inactive", value: engagement.inactive, sample_n: engagement.registered, source: "Platform", note: "" },
-          sourced("Profiles complete", engagement.profileComplete),
-          sourced("Resume uploaded", engagement.resumeUploaded),
-          sourced("Skills filled", engagement.skillsFilled),
+          sourced("Profiles complete", engagement.profileComplete, undefined, "pct"),
+          sourced("Resume uploaded", engagement.resumeUploaded, undefined, "pct"),
+          sourced("Skills filled", engagement.skillsFilled, undefined, "pct"),
         ]),
         counts("By graduation year", engagement.byYear, "year", "students"),
         counts("By programme", engagement.byMajor, "programme", "students"),
@@ -301,7 +302,7 @@ export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExpor
           sourced("Employers engaged", kpis.employersEngaged),
           { metric: "New this month", value: market.newEmployers, sample_n: market.activeEmployers, source: "Platform", note: "" },
           { metric: "Repeat employers", value: market.repeatEmployers, sample_n: market.activeEmployers, source: "Platform", note: "" },
-          sourced("Response rate", market.responseRate),
+          sourced("Response rate", market.responseRate, undefined, "pct"),
           sourced("Time to respond (hours)", market.timeToRespondHours),
           sourced("Employer NPS", market.employerNps),
         ]),
@@ -394,7 +395,7 @@ export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExpor
         sheet("Summary", [
           { metric: "Gap flag", value: kpis.equityGapFlag.flagged ? "On" : "Clear", sample_n: equity.consented, source: sourceLabel(kpis.equityGapFlag.source), note: kpis.equityGapFlag.detail },
           { metric: "Consented records", value: equity.consented, sample_n: equity.consented, source: "Self-reported", note: "" },
-          sourced("First-gen placement", equity.firstGenPlacement),
+          sourced("First-gen placement", equity.firstGenPlacement, undefined, "pct"),
           { metric: "International (consented)", value: fmtSmallCell(equity.international.n), sample_n: equity.consented, source: "Self-reported", note: "" },
           { metric: "Transfer students", value: fmtSmallCell(equity.transfer), sample_n: equity.consented, source: "Self-reported", note: "" },
         ]),
@@ -415,13 +416,24 @@ export function buildCampusExport(snapshot: CampusSnapshot, dataset: CampusExpor
       title,
       subtitle,
       org,
+      // Same headline as the "Engagement rates" card the export is downloaded from (DEV-33).
       hero: {
-        label: title,
-        value: fmtNum(engagement.activeMonth),
-        hint: `${engagement.registered} registered · ${engagement.applicationsMonth} applications this month`,
+        label: "Engagement rate",
+        value: pct(kpis.engagementRate),
+        hint: `${engagement.activeMonth} active · ${engagement.inactive} quiet · ${engagement.registered} registered`,
       },
-      notes: ["Engagement combines logins, swipes, applications, RSVPs, and advising."],
+      notes: [
+        "Engagement rate is students active in this window divided by registered students.",
+        "Engagement combines logins, swipes, applications, RSVPs, and advising.",
+      ],
       sheets: keep([
+        sheet("Summary", [
+          { metric: "Engagement rate", value: pct(kpis.engagementRate), sample_n: kpis.engagementRate.n, source: sourceLabel(kpis.engagementRate.source), note: kpis.engagementRate.note || "" },
+          { metric: "Active students", value: engagement.activeMonth, sample_n: engagement.registered, source: "Platform", note: rangeLabel },
+          { metric: "Quiet students", value: engagement.inactive, sample_n: engagement.registered, source: "Platform", note: rangeLabel },
+          { metric: "Registered students", value: engagement.registered, sample_n: engagement.registered, source: "Platform", note: "" },
+          { metric: "Applications", value: engagement.applicationsMonth, sample_n: engagement.applicants, source: "Platform", note: rangeLabel },
+        ]),
         sheet("Funnel", engagement.funnel.map((row) => ({ stage: row.label, students: row.value }))),
         counts("By programme", engagement.byMajor, "programme", "students"),
         counts("Active by programme", engagement.activeByMajor, "programme", "students"),

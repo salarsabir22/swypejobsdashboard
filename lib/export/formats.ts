@@ -4,6 +4,7 @@
  */
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib"
+import { toPkLocal } from "@/lib/datetime"
 
 export type Sheet = {
   name: string
@@ -23,6 +24,30 @@ export function headerLabel(column: string) {
     .map((word) => HEADER_WORDS[word] ?? word)
     .join(" ")
   return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+/** Dashes the dashboards print for "no value"; a spreadsheet cell is just left empty. */
+const EMPTY_MARKS = new Set(["—", "–", "-"])
+export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+export const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/
+
+/**
+ * A value as people read it in one spreadsheet cell (DEV-33): timestamps as "2026-12-17 14:05"
+ * in campus time instead of raw ISO, Yes/No for booleans, lists joined with "; ", nested rows
+ * as their values (never JSON or "[object Object]"), and "—" placeholders left blank.
+ */
+export function exportText(value: unknown): string {
+  if (value === null || value === undefined) return ""
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : toPkLocal(value).replace("T", " ")
+  if (typeof value === "boolean") return value ? "Yes" : "No"
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : ""
+  if (Array.isArray(value)) return value.map(exportText).filter(Boolean).join("; ")
+  if (typeof value === "object") return Object.values(value).map(exportText).filter(Boolean).join("; ")
+  const s = String(value).trim()
+  if (EMPTY_MARKS.has(s)) return ""
+  const stamp = s.match(ISO_TIMESTAMP)
+  if (stamp) return (stamp[1] ? toPkLocal(s) : s.slice(0, 16)).replace("T", " ")
+  return s
 }
 
 function xml(value: unknown) {
@@ -54,9 +79,10 @@ ${body}
 </Workbook>`
 }
 
-function csvEscape(value: unknown) {
-  if (value === null || value === undefined) return ""
-  const s = Array.isArray(value) ? value.join("; ") : typeof value === "object" ? JSON.stringify(value) : String(value)
+export function csvEscape(value: unknown) {
+  let s = exportText(value)
+  // Text starting with = + - @ would run as a formula when the file is opened in Excel.
+  if (/^[=+\-@\t\r]/.test(s) && !/^-\d/.test(s)) s = `'${s}`
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
@@ -280,7 +306,7 @@ export async function toPdf(opts: {
     }
 
     paintRow(
-      cols.map((c) => c.replace(/_/g, " ")),
+      cols.map(headerLabel),
       bold,
       true,
       false

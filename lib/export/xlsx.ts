@@ -4,7 +4,7 @@
  * sheet, a bold header row, inline strings, numbers kept numeric. Zipped with fflate.
  */
 import { strToU8, zipSync } from "fflate"
-import { headerLabel, type Sheet } from "@/lib/export/formats"
+import { exportText, headerLabel, ISO_DATE, ISO_TIMESTAMP, type Sheet } from "@/lib/export/formats"
 
 function esc(value: string) {
   return value
@@ -27,36 +27,86 @@ function colName(index: number) {
   return name
 }
 
-function text(value: unknown): string {
-  if (value === null || value === undefined) return ""
-  if (Array.isArray(value)) return value.join("; ")
-  if (typeof value === "object") return JSON.stringify(value)
-  return String(value)
+/** Indexes into cellXfs in styles.xml. */
+const STYLE = { header: 1, text: 2, int: 3, decimal: 4, pct: 5, pctDecimal: 6, date: 7, dateTime: 8 } as const
+
+type Typed = { text: string; number?: number; style: number }
+
+const PERCENT = /^(-?\d+(?:\.\d+)?)\s?%$/
+// No leading zeros, so phone numbers and IDs such as "0300..." stay text.
+const NUMERIC = /^-?(?:0|[1-9]\d{0,14}|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?$/
+
+function serial(year: number, month: number, day: number, hour = 0, minute = 0) {
+  return Date.UTC(year, month - 1, day, hour, minute) / 86_400_000 + 25_569
 }
 
-function cellXml(ref: string, value: unknown, header: boolean) {
-  const style = header ? ' s="1"' : ' s="2"'
-  if (!header && typeof value === "number" && Number.isFinite(value)) return `<c r="${ref}"${style}><v>${value}</v></c>`
-  const s = text(value)
-  if (!s) return `<c r="${ref}"${style}/>`
-  return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${esc(s.slice(0, 32767))}</t></is></c>`
+/**
+ * The cell Excel should get (DEV-33): numbers, "45%" and dates become real numbers with a
+ * number format, so they sort, sum and filter; everything else is the same text as the CSV.
+ */
+function typed(value: unknown): Typed {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return { text: String(value), number: value, style: Number.isInteger(value) ? STYLE.int : STYLE.decimal }
+  }
+  const text = exportText(value)
+  if (typeof value !== "string" && !(value instanceof Date)) return { text, style: STYLE.text }
+  const raw = typeof value === "string" ? value.trim() : ""
+  const percent = raw.match(PERCENT)
+  if (percent) {
+    const n = Number(percent[1])
+    return { text, number: n / 100, style: Number.isInteger(n) ? STYLE.pct : STYLE.pctDecimal }
+  }
+  if (NUMERIC.test(raw)) {
+    const n = Number(raw.replace(/,/g, ""))
+    return { text, number: n, style: Number.isInteger(n) ? STYLE.int : STYLE.decimal }
+  }
+  const date = (ISO_DATE.test(raw) ? `${raw} 00:00` : value instanceof Date || ISO_TIMESTAMP.test(raw) ? text : "").match(
+    /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/
+  )
+  if (date) {
+    const [y, mo, d, h, mi] = date.slice(1).map(Number)
+    const check = new Date(Date.UTC(y, mo - 1, d))
+    if (check.getUTCMonth() === mo - 1 && check.getUTCDate() === d) {
+      return { text, number: serial(y, mo, d, h, mi), style: ISO_DATE.test(raw) ? STYLE.date : STYLE.dateTime }
+    }
+  }
+  return { text, style: STYLE.text }
+}
+
+function cellXml(ref: string, cell: Typed) {
+  if (cell.number !== undefined) return `<c r="${ref}" s="${cell.style}"><v>${cell.number}</v></c>`
+  if (!cell.text) return `<c r="${ref}" s="${cell.style}"/>`
+  return `<c r="${ref}" s="${cell.style}" t="inlineStr"><is><t xml:space="preserve">${esc(cell.text.slice(0, 32767))}</t></is></c>`
+}
+
+/** Roughly how many characters the cell shows once formatted. */
+function shownWidth(cell: Typed) {
+  if (cell.style === STYLE.date) return 10
+  if (cell.style === STYLE.dateTime) return 16
+  if (cell.number !== undefined) return cell.text.length + Math.floor(cell.text.length / 3) + 1
+  return Math.max(0, ...cell.text.split(/\r?\n/).map((line) => line.length))
 }
 
 function sheetXml(sheet: Sheet) {
   const header = sheet.columns.map(headerLabel)
-  const rows = [header, ...sheet.rows.map((row) => sheet.columns.map((c) => row[c]))]
+  const rows = sheet.rows.map((row) => sheet.columns.map((c) => typed(row[c])))
+  const headerXml = `<row r="1">${header
+    .map((label, c) => cellXml(`${colName(c)}1`, { text: label, style: STYLE.header }))
+    .join("")}</row>`
   const body = rows
-    .map((cells, r) => `<row r="${r + 1}">${cells.map((v, c) => cellXml(`${colName(c)}${r + 1}`, v, r === 0)).join("")}</row>`)
+    .map((cells, r) => `<row r="${r + 2}">${cells.map((cell, c) => cellXml(`${colName(c)}${r + 2}`, cell)).join("")}</row>`)
     .join("")
-  const widths = sheet.columns
-    .map((c, i) => {
-      const longest = Math.max(c.length, ...sheet.rows.slice(0, 200).map((row) => text(row[c]).length))
+  const widths = header
+    .map((label, i) => {
+      // +3 leaves room for the filter arrow in the header.
+      const longest = Math.max(label.length + 3, ...rows.slice(0, 500).map((cells) => shownWidth(cells[i])))
       return `<col min="${i + 1}" max="${i + 1}" width="${Math.min(60, Math.max(10, longest + 2))}" customWidth="1"/>`
     })
     .join("")
-  const filter = sheet.columns.length && sheet.rows.length ? `<autoFilter ref="A1:${colName(sheet.columns.length - 1)}${rows.length}"/>` : ""
+  const last = rows.length + 1
+  const filter = sheet.columns.length && sheet.rows.length ? `<autoFilter ref="A1:${colName(sheet.columns.length - 1)}${last}"/>` : ""
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${widths ? `<cols>${widths}</cols>` : ""}<sheetData>${body}</sheetData>${filter}</worksheet>`
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${widths ? `<cols>${widths}</cols>` : ""}<sheetData>${headerXml}${body}</sheetData>${filter}</worksheet>`
 }
 
 function sheetNames(sheets: Sheet[]) {
@@ -92,7 +142,9 @@ export function toXlsx(input: Sheet[]): Uint8Array {
       .map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`)
       .join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
     "xl/styles.xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDE9FE"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs></styleSheet>`),
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.0#"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/><numFmt numFmtId="166" formatCode="yyyy-mm-dd hh:mm"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDE9FE"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>${[3, 164, 9, 10, 165, 166]
+      .map((id) => `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>`)
+      .join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`),
   }
   sheets.forEach((sheet, i) => {
     files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(sheetXml(sheet))
