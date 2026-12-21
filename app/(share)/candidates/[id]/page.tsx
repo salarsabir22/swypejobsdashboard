@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
-import { notFound, redirect } from "next/navigation"
+import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ShareButton } from "@/components/share/ShareButton"
 import { ProfileViewTracker } from "@/components/profile/ProfileViewTracker"
 import { ReportBlockMenu } from "@/components/moderation/ReportBlockMenu"
-import { ArrowLeft, Calendar, Check, FileText, Github, Globe, GraduationCap, Linkedin, Mail, MessageCircle, Minus, Phone } from "lucide-react"
+import { ArrowLeft, BadgeCheck, Calendar, Lock, Check, FileText, Github, Globe, GraduationCap, Linkedin, Mail, MessageCircle, Minus, Phone } from "lucide-react"
 import { ApplicationAnswersList } from "@/components/jobs/ApplicationAnswersList"
 import { CandidateDecision } from "@/components/candidates/CandidateDecision"
 import { CandidateNotes } from "@/components/candidates/CandidateNotes"
@@ -27,6 +27,8 @@ import { sameCampus } from "@/lib/jobs/curation"
 import { writeCampusAudit } from "@/lib/campus/access"
 import { parseResumeLibrary } from "@/lib/resume/schema"
 import { ResumePreview } from "@/components/resume/ResumePreview"
+import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
+import { studentProfileAccess, type ProfileAccess } from "@/lib/profile/profile-access"
 
 export default async function CandidatePublicPage({
   params,
@@ -42,15 +44,6 @@ export default async function CandidatePublicPage({
     data: { user },
   } = await supabase.auth.getUser()
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle()
-
-  if (!profile || profile.role !== "student") notFound()
-
-  const { data: student } = await supabase.from("student_profiles").select("*").eq("id", id).maybeSingle()
   const { data: viewer } = user
     ? await supabase.from("profiles").select("id, role, full_name, avatar_url, bio").eq("id", user.id).maybeSingle()
     : { data: null }
@@ -64,11 +57,29 @@ export default async function CandidatePublicPage({
     user && !isOwner && viewer?.role !== "recruiter"
       ? await supabase.from("campus_staff").select("university, staff_role").eq("user_id", user.id).maybeSingle()
       : { data: null }
-  // The site promises only verified employers and the career office see a profile. A shared link
-  // used to open it for anyone; now a signed-out visitor is asked to sign in, and other students
-  // can't open it.
-  if (!user) redirect(`/login?next=${encodeURIComponent(`/candidates/${id}${jobId ? `?job=${jobId}` : ""}`)}`)
-  if (!isOwner && !isRecruiter && viewer?.role !== "admin" && viewer?.role !== "university" && !staffRow) notFound()
+  // DEV-39: the site promises only verified employers (and the career office) see a profile. Check
+  // before reading anything about the student, so a shared link shows nothing to anyone else.
+  const access = studentProfileAccess({
+    viewerId: user?.id,
+    studentId: id,
+    viewerRole: viewer?.role,
+    recruiterApproved: recruiterRow?.is_approved,
+    isCampusStaff: Boolean(staffRow),
+  })
+  if (!access.ok) {
+    const next = `/candidates/${id}${jobId ? `?job=${encodeURIComponent(jobId)}` : ""}`
+    return <ProfileGate reason={access.reason} next={next} />
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle()
+
+  if (!profile || profile.role !== "student") notFound()
+
+  const { data: student } = await supabase.from("student_profiles").select("*").eq("id", id).maybeSingle()
   const isCdcSuperAdmin =
     viewer?.role === "admin" ||
     (staffRow?.staff_role === "director" && sameCampus(staffRow.university, student?.university))
@@ -637,6 +648,39 @@ export default async function CandidatePublicPage({
           ) : null}
         </aside>
       </div>
+    </div>
+  )
+}
+
+/** What anyone who isn't allowed to see the profile gets instead. Names nothing about the student. */
+function ProfileGate({ reason, next }: { reason: Exclude<ProfileAccess, { ok: true }>["reason"]; next: string }) {
+  const signIn = `/login?next=${encodeURIComponent(next)}`
+  return (
+    <div className="mx-auto max-w-xl py-10">
+      {reason === "unverified_employer" ? (
+        <DashboardEmptyState
+          icon={BadgeCheck}
+          title="Available once your company is verified"
+          description="To protect students, only verified employers can view student profiles. Finish your company profile and we'll review it."
+          primaryAction={{ href: "/company", label: "Open company profile" }}
+        />
+      ) : (
+        <DashboardEmptyState
+          icon={Lock}
+          title="Only verified employers can view this profile"
+          description={
+            reason === "signed_out"
+              ? "Students share their profile with verified employers and their career office. Sign in with a verified employer account to view it."
+              : "Students share their profile with verified employers and their career office only."
+          }
+          primaryAction={
+            reason === "signed_out"
+              ? { href: signIn, label: "Sign in" }
+              : { href: "/dashboard", label: "Go to your dashboard" }
+          }
+          secondaryAction={reason === "signed_out" ? { href: "/signup?role=recruiter", label: "Create an employer account" } : undefined}
+        />
+      )}
     </div>
   )
 }
