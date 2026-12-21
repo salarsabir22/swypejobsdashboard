@@ -6,6 +6,7 @@ import Link from "next/link"
 import { cn, formatDate } from "@/lib/utils"
 import { formatSalary } from "@/lib/jobs/salary"
 import { applicationStatus } from "@/lib/match/fit"
+import { STAGE_REACH, reachedApplicationStage, type ApplicationStageFilter } from "@/lib/match/application-stage"
 import { withTimeout } from "@/lib/async"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -61,11 +62,27 @@ function conversationId(match: MatchListItem | undefined) {
   return Array.isArray(c) ? c[0]?.id ?? null : c?.id ?? null
 }
 
-export function StudentMatchesView({ userId }: { userId: string }) {
+export function StudentMatchesView({
+  userId,
+  initialStage = null,
+}: {
+  userId: string
+  initialStage?: ApplicationStageFilter | null
+}) {
   const [data, setData] = useState<StudentMatchesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [view, setView] = useState<"active" | "closed" | "passed">("active")
+  const [stage, setStageState] = useState<ApplicationStageFilter | null>(initialStage)
+  const listRef = useRef<HTMLDivElement | null>(null)
+  // Keep ?stage= in the address bar so a refresh or a shared link opens the same list.
+  const setStage = (next: ApplicationStageFilter | null) => {
+    setStageState(next)
+    const url = new URL(window.location.href)
+    if (next) url.searchParams.set("stage", next)
+    else url.searchParams.delete("stage")
+    window.history.replaceState(window.history.state, "", url.toString())
+  }
   const activeRequest = useRef<AbortController | null>(null)
 
   const loadApplications = useCallback(async () => {
@@ -232,6 +249,20 @@ export function StudentMatchesView({ userId }: { userId: string }) {
     }
   })
 
+  const reachedStage = (key: ApplicationStageFilter) =>
+    rows.filter((r) => reachedApplicationStage(r.status, key))
+  const listed =
+    view === "closed"
+      ? rows.filter((r) => r.status === "Closed")
+      : stage
+        ? reachedStage(stage)
+        : rows.filter((r) => r.status !== "Closed")
+  const showStage = (key: ApplicationStageFilter | null) => {
+    setView("active")
+    setStage(key)
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
+
   return (
     <div className="space-y-8">
       <DashboardPageHeader
@@ -264,39 +295,41 @@ export function StudentMatchesView({ userId }: { userId: string }) {
           aria-label="Your applications by stage"
           className="grid grid-cols-5 overflow-hidden rounded-2xl border border-sj-line bg-white"
         >
-          {(() => {
-            const reached = (names: string[]) => rows.filter((r) => names.includes(r.status)).length
-            const offer = reached(["Offer", "Hired"])
-            const interview = offer + reached(["Interview"])
-            const shortlisted = interview + reached(["Shortlisted", "Chatting"])
-            const viewed = shortlisted + reached(["Viewed"])
-            return [
-              { n: appliedCount, label: "Applied", hint: "Employer has your profile" },
-              { n: viewed, label: "Viewed", hint: "They opened it" },
-              { n: shortlisted, label: "Shortlisted", hint: "They want to talk: chat is open" },
-              { n: interview, label: "Interview", hint: "A time is booked" },
-              { n: offer, label: "Offer", hint: "They made you an offer" },
-            ]
-          })().map((step) => (
-            <li
-              key={step.label}
-              className={cn(
-                "min-w-0 border-r border-sj-line px-0.5 py-3 text-center last:border-r-0 sm:p-4 sm:text-left",
-                step.label === "Shortlisted" && step.n > 0 && "bg-sj-lav-2"
-              )}
-            >
-              <span
-                className={cn(
-                  "font-display text-xl font-bold leading-none tabular-nums sm:text-[1.5rem]",
-                  step.label === "Shortlisted" && step.n > 0 ? "text-sj-violet-deep" : "text-sj-ink"
-                )}
-              >
-                {step.n}
-              </span>
-              <span className="mt-1 block text-[0.6875rem] font-medium text-sj-ink sm:mt-2 sm:text-sm sm:font-semibold">{step.label}</span>
-              <span className="mt-0.5 hidden text-[0.8125rem] text-sj-muted sm:block">{step.hint}</span>
-            </li>
-          ))}
+          {([
+            { key: null, n: appliedCount, label: "Applied", hint: "Employer has your profile" },
+            { key: "viewed", n: reachedStage("viewed").length, label: "Viewed", hint: "They opened it" },
+            { key: "shortlisted", n: reachedStage("shortlisted").length, label: "Shortlisted", hint: "They want to talk: chat is open" },
+            { key: "interview", n: reachedStage("interview").length, label: "Interview", hint: "A time is booked" },
+            { key: "offer", n: reachedStage("offer").length, label: "Offer", hint: "They made you an offer" },
+          ] as const).map((step) => {
+            const selected = step.key === null ? view === "active" && stage === null : stage === step.key
+            const highlight = stage === null ? step.key === "shortlisted" && step.n > 0 : selected
+            return (
+              <li key={step.label} className="min-w-0 border-r border-sj-line last:border-r-0">
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  aria-label={`${step.n} ${step.label}: ${step.key ? "show these applications" : "show all applications"}`}
+                  onClick={() => showStage(step.key)}
+                  className={cn(
+                    "block h-full w-full cursor-pointer px-0.5 py-3 text-center transition-colors hover:bg-sj-lav-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sj-violet sm:p-4 sm:text-left",
+                    highlight && "bg-sj-lav-2"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "block font-display text-xl font-bold leading-none tabular-nums sm:text-[1.5rem]",
+                      highlight ? "text-sj-violet-deep" : "text-sj-ink"
+                    )}
+                  >
+                    {step.n}
+                  </span>
+                  <span className="mt-1 block text-[0.6875rem] font-medium text-sj-ink sm:mt-2 sm:text-sm sm:font-semibold">{step.label}</span>
+                  <span className="mt-0.5 hidden text-[0.8125rem] text-sj-muted sm:block">{step.hint}</span>
+                </button>
+              </li>
+            )
+          })}
         </ol>
       ) : null}
 
@@ -329,6 +362,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
         </Card>
       ) : (
         <>
+          <div ref={listRef} className="scroll-mt-20 space-y-4">
           <div role="tablist" aria-label="Filter applications" className="flex flex-wrap gap-2">
             {([
               ["active", "Active", rows.filter((r) => r.status !== "Closed").length],
@@ -339,10 +373,13 @@ export function StudentMatchesView({ userId }: { userId: string }) {
                 key={key}
                 type="button"
                 role="tab"
-                aria-selected={view === key}
-                onClick={() => setView(key)}
+                aria-selected={view === key && !(key === "active" && stage)}
+                onClick={() => {
+                  setView(key)
+                  setStage(null)
+                }}
                 className={
-                  view === key
+                  view === key && !(key === "active" && stage)
                     ? "inline-flex h-11 items-center rounded-full bg-sj-ink px-4 text-sm font-semibold text-white sm:h-9"
                     : "inline-flex h-11 items-center rounded-full border border-sj-line bg-white px-4 text-sm font-medium text-sj-ink-2 hover:bg-sj-lav-2 sm:h-9"
                 }
@@ -351,16 +388,32 @@ export function StudentMatchesView({ userId }: { userId: string }) {
               </button>
             ))}
           </div>
-          {view === "passed" ? null : rows.filter((r) => (view === "closed" ? r.status === "Closed" : r.status !== "Closed")).length === 0 ? (
+          {view === "active" && stage ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-sj-ink-2">
+              <span>
+                Showing <strong className="font-semibold text-sj-ink">{STAGE_REACH[stage].label}</strong> and further ·{" "}
+                <span className="tabular-nums">{listed.length}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setStage(null)}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-full px-2 font-semibold text-sj-violet-deep underline-offset-2 hover:underline sm:min-h-0"
+              >
+                Show all
+              </button>
+            </div>
+          ) : null}
+          {view === "passed" ? null : listed.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-sj-line px-5 py-10 text-center text-sm text-sj-muted">
               {view === "closed"
                 ? "Nothing closed. A role moves here if the employer closes it or passes on you."
-                : "No active applications. Closed ones are under Closed."}
+                : stage
+                  ? `No applications at ${STAGE_REACH[stage].label} yet.`
+                  : "No active applications. Closed ones are under Closed."}
             </p>
           ) : (
           <StudentApplicationList
-            items={rows
-              .filter((r) => (view === "closed" ? r.status === "Closed" : r.status !== "Closed"))
+            items={listed
               .map(({ app, match, status, viewedAt }) => {
               const job = app.jobs
               const company = job?.recruiter_profiles
@@ -388,6 +441,7 @@ export function StudentMatchesView({ userId }: { userId: string }) {
             })}
           />
           )}
+          </div>
         </>
       )}
 

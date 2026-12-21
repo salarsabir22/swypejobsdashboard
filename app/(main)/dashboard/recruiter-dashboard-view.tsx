@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { countCreatedBetween, weekOverWeekHint } from "@/lib/dashboard/period-metrics"
 import { conversationChatHref } from "@/lib/dashboard/chat-links"
 import { coalesceRelation } from "@/lib/dashboard/relations"
+import { SHORTLISTED_STAGE_FILTER, effectiveStage } from "@/lib/match/fit"
 
 type JobRow = {
   id: string
@@ -37,7 +38,7 @@ type MatchRow = {
 type JobSwipeRow = { job_id: string }
 type CreatedRow = { created_at: string }
 type JobViewRow = { job_id: string }
-type PipelineRow = { pipeline_status?: string | null; is_archived?: boolean }
+type PipelineRow = { pipeline_status?: string | null; is_shortlisted?: boolean | null; is_archived?: boolean }
 
 export async function RecruiterDashboardView({ userId, fullName }: { userId: string; fullName: string | null }) {
   const supabase = await createClient()
@@ -63,14 +64,20 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
         .order("created_at", { ascending: false })
         .limit(40),
       supabase.from("matches").select("id", { count: "exact", head: true }).eq("recruiter_id", userId),
-      supabase.from("matches").select("id", { count: "exact", head: true }).eq("recruiter_id", userId).eq("is_shortlisted", true),
+      // Same people as Pipeline's Shortlisted column and tab (DEV-35): not archived, stage Shortlisted.
+      supabase
+        .from("matches")
+        .select("id", { count: "exact", head: true })
+        .eq("recruiter_id", userId)
+        .not("is_archived", "is", true)
+        .or(SHORTLISTED_STAGE_FILTER),
       supabase
         .from("recruiter_profiles")
         .select("logo_url, description, website_url, industry, is_approved")
         .eq("id", userId)
         .maybeSingle(),
       supabase.from("profiles").select("profile_video_url").eq("id", userId).maybeSingle(),
-      supabase.from("matches").select("pipeline_status, is_archived").eq("recruiter_id", userId).limit(300),
+      supabase.from("matches").select("pipeline_status, is_shortlisted, is_archived").eq("recruiter_id", userId).limit(300),
       supabase
         .from("matches")
         .select("id, created_at, profiles!matches_student_id_fkey(full_name, avatar_url), jobs(title), conversations(id)")
@@ -147,7 +154,7 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
 
   const pipeline = (pipelineRes.data || []) as PipelineRow[]
   const stageCount = (status: string) =>
-    pipeline.filter((m) => !m.is_archived && (m.pipeline_status || "chatting") === status).length
+    pipeline.filter((m) => !m.is_archived && effectiveStage(m) === status).length
 
   const completeness = recruiterCompleteness({
     logo: companyRes.data?.logo_url,
@@ -342,7 +349,7 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
             trend={timeline.map((d) => d.matches)}
             hint={applications > 0 ? `${conversionRate}% of inbound converted` : "Both sides opted in"}
           />
-          <DashboardKpiCard tone="amber" icon={Star} label="Shortlisted" value={shortlisted} hint="Starred on Pipeline" />
+          <DashboardKpiCard tone="amber" icon={Star} label="Shortlisted" value={shortlisted} hint="Shortlisted on Pipeline" />
         </div>
       </section>
 

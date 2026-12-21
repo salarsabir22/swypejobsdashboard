@@ -107,7 +107,7 @@ export function RecruiterMatchesView({ userId, initialJobId }: { userId: string;
   const [matches, setMatches] = useState<MatchRow[]>([])
   const [applicants, setApplicants] = useState<NewApplicant[]>([])
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<"all" | "starred" | "archived">("all")
+  const [tab, setTab] = useState<"all" | "shortlisted" | "archived">("all")
   const [stage, setStage] = useState<StageTab>("chatting")
   const [layout, setLayout] = useState<"board" | "list">("board")
   const [pickedJob, setPickedJob] = useState<string>(initialJobId || "all")
@@ -218,11 +218,11 @@ export function RecruiterMatchesView({ userId, initialJobId }: { userId: string;
     })
   }, [])
 
-  // A star marks someone to come back to. Starring a candidate who is still chatting
-  // also moves them into Shortlisted (QA DATA-7); un-starring moves them back. People
-  // further along keep their stage, so the "Starred" tab is a filter across stages, not
-  // the Shortlisted column. No toast: the filled star is the feedback, and a popup on
-  // every star got in the way when shortlisting ten people in a row.
+  // The star is the Shortlisted stage (DEV-35): starring someone who is chatting moves them
+  // into Shortlisted (QA DATA-7), un-starring moves them back. The star only shows on those
+  // two stages, so the star, the Shortlisted column, the Shortlisted tab and every
+  // "shortlisted" count are the same people. No toast: the filled star is the feedback, and
+  // a popup on every star got in the way when shortlisting ten people in a row.
   const toggleShortlist = async (matchId: string, current: boolean) => {
     const supabase = createClient()
     const match = matches.find((m) => m.id === matchId)
@@ -341,9 +341,9 @@ export function RecruiterMatchesView({ userId, initialJobId }: { userId: string;
   const newApplicants = jobFilter === "all" ? applicants : applicants.filter((a) => a.jobId === jobFilter)
   const inJob = jobFilter === "all" ? matches : matches.filter((m) => m.job_id === jobFilter)
   const active = inJob.filter((m) => !m.is_archived)
-  const shortlisted = inJob.filter((m) => m.is_shortlisted && !m.is_archived)
+  const shortlisted = active.filter((m) => effectiveStage(m) === "shortlisted")
   const archived = inJob.filter((m) => m.is_archived)
-  const displayed = tab === "all" ? active : tab === "starred" ? shortlisted : archived
+  const displayed = tab === "all" ? active : tab === "shortlisted" ? shortlisted : archived
   const stageCounts: Record<StageTab, number> = {
     new: newApplicants.length,
     chatting: active.filter((m) => effectiveStage(m) === "chatting").length,
@@ -367,6 +367,9 @@ export function RecruiterMatchesView({ userId, initialJobId }: { userId: string;
     const skills = sp?.skills?.slice(0, 3) || []
     const schoolLine = [sp?.university, sp?.graduation_year].filter(Boolean).join(" · ")
     const status = effectiveStage(match)
+    const starred = status === "shortlisted"
+    // Further along than Shortlisted, the stage menu moves them; a star there would mean nothing.
+    const canStar = status === "chatting" || starred
 
     const statusSelect = (
       <Select value={status} onValueChange={(value) => void updatePipeline(match.id, value as PipelineStatus)}>
@@ -415,17 +418,20 @@ export function RecruiterMatchesView({ userId, initialJobId }: { userId: string;
                   <p className="truncate text-xs text-sj-muted">{schoolLine}</p>
                 ) : null}
               </div>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="h-11 w-11 shrink-0 lg:h-8 lg:w-8"
-                onClick={() => toggleShortlist(match.id, !!match.is_shortlisted)}
-                aria-label={match.is_shortlisted ? "Unstar" : "Star"}
-                title={match.is_shortlisted ? "Starred" : "Star to find them later"}
-              >
-                <Star className={cn("h-4 w-4", match.is_shortlisted && "fill-primary text-primary")} strokeWidth={1.5} />
-              </Button>
+              {canStar ? (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-11 w-11 shrink-0 lg:h-8 lg:w-8"
+                  onClick={() => toggleShortlist(match.id, starred)}
+                  aria-label={starred ? "Remove from shortlist" : "Shortlist"}
+                  aria-pressed={starred}
+                  title={starred ? "Shortlisted" : "Star to shortlist"}
+                >
+                  <Star className={cn("h-4 w-4", starred && "fill-primary text-primary")} strokeWidth={1.5} />
+                </Button>
+              ) : null}
             </div>
             <div className="mt-2.5 space-y-2">
               {statusSelect}
@@ -502,22 +508,24 @@ export function RecruiterMatchesView({ userId, initialJobId }: { userId: string;
 
         <CardContent className="flex flex-col gap-3 border-t border-border px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex flex-wrap gap-2">
-            {match.is_shortlisted ? <Badge>Starred</Badge> : null}
             {convId ? <Badge variant="outline">In chat</Badge> : null}
             {status !== "chatting" ? <Badge variant="secondary">{PIPELINE_LABEL[status]}</Badge> : null}
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
-            <Button
-              type="button"
-              size="icon"
-              variant={match.is_shortlisted ? "secondary" : "outline"}
-              onClick={() => toggleShortlist(match.id, !!match.is_shortlisted)}
-              aria-label={match.is_shortlisted ? "Unstar" : "Star"}
-              title={match.is_shortlisted ? "Starred" : "Star to find them later"}
-            >
-              <Star className={cn("h-4 w-4", match.is_shortlisted && "fill-primary text-primary")} strokeWidth={1.5} />
-            </Button>
+            {canStar ? (
+              <Button
+                type="button"
+                size="icon"
+                variant={starred ? "secondary" : "outline"}
+                onClick={() => toggleShortlist(match.id, starred)}
+                aria-label={starred ? "Remove from shortlist" : "Shortlist"}
+                aria-pressed={starred}
+                title={starred ? "Shortlisted" : "Star to shortlist"}
+              >
+                <Star className={cn("h-4 w-4", starred && "fill-primary text-primary")} strokeWidth={1.5} />
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="sm"
@@ -782,7 +790,7 @@ export function RecruiterMatchesView({ userId, initialJobId }: { userId: string;
         <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
           <TabsList className="flex h-auto w-full max-w-full flex-wrap justify-start gap-1 sm:max-w-lg">
             <TabsTrigger value="all" className="shrink-0 px-3">All ({active.length})</TabsTrigger>
-            <TabsTrigger value="starred" className="shrink-0 px-3">Starred ({shortlisted.length})</TabsTrigger>
+            <TabsTrigger value="shortlisted" className="shrink-0 px-3">Shortlisted ({shortlisted.length})</TabsTrigger>
             <TabsTrigger value="archived" className="shrink-0 px-3">Archived ({archived.length})</TabsTrigger>
           </TabsList>
         </Tabs>
@@ -790,12 +798,12 @@ export function RecruiterMatchesView({ userId, initialJobId }: { userId: string;
         {!displayed.length && !(tab === "all" && layout === "board" && newApplicants.length) ? (
           <DashboardEmptyState
             icon={Users}
-            title={tab === "all" ? "No matches yet" : tab === "starred" ? "No starred candidates" : "Nothing archived"}
+            title={tab === "all" ? "No matches yet" : tab === "shortlisted" ? "No one shortlisted" : "Nothing archived"}
             description={
               tab === "all"
                 ? "When you and a candidate both show interest, they appear here."
-                : tab === "starred"
-                  ? "Star someone from this list to keep them at the top of your process."
+                : tab === "shortlisted"
+                  ? "Star someone who is chatting to move them into Shortlisted."
                   : "Archive clears your main list without losing history."
             }
             primaryAction={tab === "all" ? { href: "/discover", label: "Discover candidates" } : undefined}
