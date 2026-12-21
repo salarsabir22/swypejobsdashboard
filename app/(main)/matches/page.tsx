@@ -2,10 +2,11 @@ import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { RecruiterMatchesView } from "./RecruiterMatchesView"
 import { StudentMatchesView } from "./StudentMatchesView"
+import { isApplicationStageFilter } from "@/lib/match/application-stage"
 import { withTimeout } from "@/lib/async"
 
-export default async function MatchesPage({ searchParams }: { searchParams: Promise<{ job?: string | string[] }> }) {
-  const { job } = await searchParams
+export default async function MatchesPage({ searchParams }: { searchParams: Promise<{ job?: string | string[]; stage?: string | string[] }> }) {
+  const { job, stage } = await searchParams
   const supabase = await createClient()
   const controller = new AbortController()
   const { data: { user }, error: authError } = await withTimeout(
@@ -32,5 +33,5 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
   if (profileError) throw new Error(`Could not load your account: ${profileError.message}`)
 
   if (profile?.role === "recruiter") return <RecruiterMatchesView userId={user.id} initialJobId={typeof job === "string" ? job : undefined} />
-  return <StudentMatchesView userId={user.id} />
+  return <StudentMatchesView userId={user.id} initialStage={isApplicationStageFilter(stage) ? stage : null} />
 }
