@@ -3,6 +3,7 @@ import { cookies } from "next/headers"
 import { createClient } from "@/lib/supabase/server"
 import { googleAuthUrl, googleCalendarConfigured } from "@/lib/hiring/google-calendar"
 import { userCanUseGoogleCalendar } from "@/lib/hiring/calendar-access"
+import { isSameSitePath } from "@/lib/hiring/google-connect"
 
 export const runtime = "nodejs"
 
@@ -12,9 +13,9 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser()
   const url = new URL(request.url)
-  // Only paths on this site: "//host" and "/\\host" also start with "/" but leave it.
-  const requested = url.searchParams.get("next") || ""
-  const nextPath = /^\/(?![/\\])/.test(requested) ? requested : "/profile"
+  // Only paths on this site; the flow returns to the page that started it (DEV-29).
+  const requested = url.searchParams.get("next")
+  const nextPath = isSameSitePath(requested) ? requested : "/profile"
 
   if (!user) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(nextPath)}`, request.url))
 

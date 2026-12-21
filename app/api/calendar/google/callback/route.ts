@@ -3,6 +3,7 @@ import { cookies } from "next/headers"
 import { createClient } from "@/lib/supabase/server"
 import { exchangeGoogleCode, googleUserEmail, saveGoogleConnection } from "@/lib/hiring/google-calendar"
 import { userCanUseGoogleCalendar } from "@/lib/hiring/calendar-access"
+import { isSameSitePath } from "@/lib/hiring/google-connect"
 
 export const runtime = "nodejs"
 
@@ -11,7 +12,7 @@ function decodeNext(state: string) {
   if (parts.length < 3) return "/profile"
   try {
     const path = Buffer.from(parts.slice(2).join("."), "base64url").toString("utf8")
-    return path.startsWith("/") ? path : "/profile"
+    return isSameSitePath(path) ? path : "/profile"
   } catch {
     return "/profile"
   }

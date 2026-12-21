@@ -8,9 +8,12 @@ import { AdvisingCalendarConnect } from "@/components/campus/AdvisingCalendarCon
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 import { Button } from "@/components/ui/button"
 import { campusQueryHref } from "@/lib/campus/reports"
+import { googleCalendarNotice } from "@/lib/hiring/google-connect"
 
-export default async function CampusAppointmentsPage({ searchParams }: { searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string }> }) {
+export default async function CampusAppointmentsPage({ searchParams }: { searchParams: Promise<{ campus?: string; range?: string; from?: string; to?: string; calendar?: string }> }) {
   const { snapshot } = await loadCampusPage(searchParams, "view_advising")
+  // Back from "Connect Google Calendar" (DEV-29): say how it went.
+  const calendarNotice = googleCalendarNotice((await searchParams).calendar)
   return (
     <CampusFrame
       snapshot={snapshot}
@@ -23,6 +26,11 @@ export default async function CampusAppointmentsPage({ searchParams }: { searchP
         </Button>
       }
     >
+      {calendarNotice ? (
+        <p role="status" className={calendarNotice.tone === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
+          {calendarNotice.text}
+        </p>
+      ) : null}
       <DashboardPanel title="Sessions">
         <AppointmentDesk canMutate={canCampus(snapshot.access, "mutate")} />
       </DashboardPanel>

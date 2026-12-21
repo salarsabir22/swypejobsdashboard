@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Search, X } from "lucide-react"
 import { useToast } from "@/lib/hooks/use-toast"
+import { useGoogleCalendarConnectHref } from "@/lib/hooks/use-google-calendar-connect"
 import {
   ANNOUNCEMENT_AUDIENCE_GROUPS,
   ANNOUNCEMENT_AUDIENCE_OPTIONS,
@@ -44,6 +45,7 @@ export function EventCreateForm({ university }: { university: string }) {
   const [hits, setHits] = useState<SearchHit[]>([])
   const [calendar, setCalendar] = useState<CalendarStatus | null>(null)
   const [addToCalendar, setAddToCalendar] = useState(true)
+  const connectHref = useGoogleCalendarConnectHref("/campus/events")
   const [attachments, setAttachments] = useState<CampusAttachment[]>([])
   const [pendingLink, setPendingLink] = useState("")
   const [registrationRequired, setRegistrationRequired] = useState(true)
@@ -359,19 +361,18 @@ export function EventCreateForm({ university }: { university: string }) {
                 {calendar.email ? <span className="mt-0.5 block text-muted-foreground">Connected as {calendar.email}</span> : null}
               </span>
             </label>
-          ) : calendar?.configured ? (
+          ) : (
+            // Always offered when not connected (DEV-29); the round trip returns to this page.
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">
-                Connect Google Calendar once to create Meet events without leaving SwypeJobs.
+                {calendar && !calendar.configured
+                  ? "Google Calendar isn’t configured yet. You can still publish the event and add a link later."
+                  : "Connect Google Calendar once to create Meet events without leaving SwypeJobs."}
               </p>
               <Button type="button" variant="outline" className="rounded-full" asChild>
-                <a href="/api/calendar/google/start?next=/campus/events">Connect Google Calendar</a>
+                <a href={connectHref}>Connect Google Calendar</a>
               </Button>
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Google Calendar isn’t configured yet. You can still publish the event and add a link later.
-            </p>
           )}
         </div>
       )}

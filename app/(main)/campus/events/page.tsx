@@ -8,6 +8,7 @@ import { AttachmentList } from "@/components/campus/AttachmentList"
 import { formatAnnouncementAudience } from "@/lib/campus/announcement-audience"
 import { CampusFrame } from "@/components/campus/CampusFrame"
 import { EventForm, ExportCsvButton } from "@/components/campus/CampusActions"
+import { googleCalendarNotice } from "@/lib/hiring/google-connect"
 import { EventRowActions } from "@/components/campus/EventRowActions"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
@@ -90,14 +91,11 @@ export default async function CampusEventsPage({
     rsvpsByEvent.set(row.event_id, list)
   }
 
+  const calendarResult = googleCalendarNotice(params.calendar)
   const calendarNotice =
     params.calendar === "connected"
       ? "Google Calendar connected. You can schedule virtual events with Meet from the create form."
-      : params.calendar === "unconfigured"
-        ? "Google Calendar isn’t configured for this workspace yet."
-        : params.calendar === "forbidden"
-          ? "This account can’t connect Google Calendar."
-          : null
+      : calendarResult?.text ?? null
 
   const { upcoming, past } = splitByStart(eventRows)
   // Each heading counts only the events listed under it. Upcoming used to include past

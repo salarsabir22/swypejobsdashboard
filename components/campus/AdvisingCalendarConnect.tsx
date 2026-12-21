@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { CalendarCheck } from "lucide-react"
 import { useToast } from "@/lib/hooks/use-toast"
+import { useGoogleCalendarConnectHref } from "@/lib/hooks/use-google-calendar-connect"
 import { Button } from "@/components/ui/button"
 
 type Status = { configured: boolean; connected: boolean; email: string | null; error?: string }
@@ -12,6 +13,7 @@ export function AdvisingCalendarConnect() {
   const { toast } = useToast()
   const [status, setStatus] = useState<Status | null>(null)
   const [busy, setBusy] = useState(false)
+  const connectHref = useGoogleCalendarConnectHref("/campus/appointments")
 
   const load = () =>
     fetch("/api/calendar/google/status")
@@ -54,11 +56,12 @@ export function AdvisingCalendarConnect() {
         <Button type="button" variant="outline" size="sm" className="h-11 rounded-full sm:h-9" loading={busy} onClick={() => void disconnect()}>
           Disconnect
         </Button>
-      ) : status?.configured ? (
+      ) : (
+        // Always offered when not connected (DEV-29); the round trip returns to this page.
         <Button asChild size="sm" className="h-11 rounded-full sm:h-9">
-          <a href="/api/calendar/google/start?next=/campus/appointments">Connect Google Calendar</a>
+          <a href={connectHref}>Connect Google Calendar</a>
         </Button>
-      ) : null}
+      )}
     </div>
   )
 }
