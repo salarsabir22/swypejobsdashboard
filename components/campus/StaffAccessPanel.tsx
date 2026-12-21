@@ -150,15 +150,17 @@ export function StaffAccessPanel({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="min-w-[12rem]">Person</TableHead>
-            <TableHead className="min-w-[9rem]">Role</TableHead>
+            {/* Narrow switch columns with wrapping labels keep Reset and Access on screen;
+                at 7.5rem each the table overflowed and cut "Remove access" off (DEV-32). */}
+            <TableHead className="min-w-[11rem]">Person</TableHead>
+            <TableHead className="min-w-[7rem]">Role</TableHead>
             {STAFF_PERMISSIONS.map((permission) => (
-              <TableHead key={permission.id} className="min-w-[7.5rem] text-center">
+              <TableHead key={permission.id} className="min-w-[5.5rem] px-2 text-center leading-tight">
                 {permission.label}
               </TableHead>
             ))}
-            <TableHead className="min-w-[9rem] text-center">Reset</TableHead>
-            {canManage ? <TableHead className="text-right">Access</TableHead> : null}
+            <TableHead className="w-[9rem] px-2 text-center">Reset</TableHead>
+            {canManage ? <TableHead className="w-[9rem] px-2 text-center">Access</TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -182,7 +184,7 @@ export function StaffAccessPanel({
                 </TableCell>
                 <TableCell className="text-muted-foreground">{row.staffRoleLabel}</TableCell>
                 {STAFF_PERMISSIONS.map((permission) => (
-                  <TableCell key={permission.id} className="text-center">
+                  <TableCell key={permission.id} className="px-2 text-center">
                     <Switch
                       checked={current.includes(permission.id)}
                       disabled={disabled}
@@ -191,7 +193,7 @@ export function StaffAccessPanel({
                     />
                   </TableCell>
                 ))}
-                <TableCell className="whitespace-nowrap text-center">
+                <TableCell className="whitespace-nowrap px-2 text-center">
                   {row.locked || !canManage ? (
                     <span className="text-xs text-muted-foreground">—</span>
                   ) : usingDefault[row.userId] ? (
@@ -200,8 +202,8 @@ export function StaffAccessPanel({
                     <Button
                       type="button"
                       size="sm"
-                      variant="ghost"
-                      className="h-11 rounded-full px-2.5 text-xs md:h-8"
+                      variant="outline"
+                      className="h-11 cursor-pointer rounded-full px-3 text-xs hover:bg-sj-lav md:h-8"
                       disabled={savingId === row.userId}
                       onClick={() => void resetToRoleDefault(row)}
                     >
@@ -210,15 +212,16 @@ export function StaffAccessPanel({
                   )}
                 </TableCell>
                 {canManage ? (
-                  <TableCell className="text-right">
+                  <TableCell className="whitespace-nowrap px-2 text-center">
                     {row.locked ? (
                       <span className="text-xs text-muted-foreground">—</span>
                     ) : (
+                      // Outlined so it reads as a button; a ghost hover matched the row hover and showed nothing.
                       <Button
                         type="button"
                         size="sm"
-                        variant="ghost"
-                        className="h-11 rounded-full px-2.5 text-xs text-destructive hover:text-destructive md:h-8"
+                        variant="outline"
+                        className="h-11 cursor-pointer rounded-full border-destructive/30 px-3 text-xs text-destructive hover:border-destructive hover:bg-destructive/10 hover:text-destructive md:h-8"
                         disabled={savingId === row.userId}
                         onClick={() => setRemoving(row)}
                       >

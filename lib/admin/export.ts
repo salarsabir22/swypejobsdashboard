@@ -3,7 +3,7 @@
  * Runs with the service-role client inside /api/admin/export. Row cap keeps a single request bounded.
  */
 
-import { headerLabel } from "@/lib/export/formats"
+import { toCsvSheets } from "@/lib/export/formats"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { AdminModule } from "@/lib/admin/modules"
 import { applicationStatus } from "@/lib/match/fit"
@@ -54,15 +54,9 @@ export function parseDateParam(value: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : value
 }
 
+/** One table as a UTF-8 CSV (with BOM, so Excel opens it correctly); same cells as the campus exports. */
 export function toCsv(columns: string[], rows: Record<string, unknown>[]) {
-  const escape = (value: unknown) => {
-    if (value === null || value === undefined) return ""
-    const s = Array.isArray(value) ? value.join("; ") : typeof value === "object" ? JSON.stringify(value) : String(value)
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  const lines = [columns.map((c) => escape(headerLabel(c))).join(","), ...rows.map((row) => columns.map((c) => escape(row[c])).join(","))]
-  // BOM so Excel opens UTF-8 correctly.
-  return `\uFEFF${lines.join("\r\n")}\r\n`
+  return toCsvSheets([{ name: "Export", columns, rows }])
 }
 
 function rangeSuffix(range: ExportRange) {
