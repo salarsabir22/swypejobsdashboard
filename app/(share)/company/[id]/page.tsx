@@ -12,6 +12,7 @@ import type { Job, UserRole } from "@/types"
 import { ProfileHero } from "@/components/profile/ProfileHero"
 import { ProfilePosts } from "@/components/feed/ProfilePosts"
 import { profileSharePath } from "@/lib/share/profile-path"
+import { BackLink } from "@/components/nav/BackLink"
 
 function jobTypeLabel(raw: string) {
   const words = raw.replace(/_/g, " ")
@@ -47,6 +48,14 @@ export default async function CompanyPublicPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
+      {/* DEV-47: "View as job seeker" lands here; keep a way back. */}
+      {user ? (
+        <BackLink
+          fallbackHref={isOwner ? "/company" : "/companies"}
+          fallbackLabel={isOwner ? "Company settings" : "Companies"}
+          className="-mb-4"
+        />
+      ) : null}
       <ProfileHero
         userId={id}
         name={company.company_name}

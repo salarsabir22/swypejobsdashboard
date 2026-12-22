@@ -171,7 +171,7 @@ export function EventCreateForm({ university }: { university: string }) {
     let meetLink: string | null = null
     let calendarHtmlLink: string | null = null
 
-    if (format === "virtual" && addToCalendar && calendar?.connected) {
+    if (addToCalendar && calendar?.connected && (format === "virtual" || location)) {
       const calRes = await fetch("/api/calendar/google/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -180,7 +180,8 @@ export function EventCreateForm({ university }: { university: string }) {
           start: startsIso,
           end: endsIso || undefined,
           description: description.trim() || undefined,
-          virtual: true,
+          location: format === "onsite" ? location || undefined : undefined,
+          virtual: format === "virtual",
         }),
       })
       const calBody = (await calRes.json().catch(() => null)) as {
@@ -199,7 +200,7 @@ export function EventCreateForm({ university }: { university: string }) {
       }
       meetLink = calBody?.hangoutLink || null
       calendarHtmlLink = calBody?.htmlLink || null
-      location = meetLink
+      if (format === "virtual") location = meetLink
     }
 
     const res = await fetch("/api/campus/events", {
@@ -346,7 +347,9 @@ export function EventCreateForm({ university }: { university: string }) {
             required
           />
         </div>
-      ) : (
+      ) : null}
+
+      {/* DEV-29: the Google Calendar option is offered for in-person events too, not only online. */}
         <div className="space-y-2 rounded-2xl border border-border p-3">
           {calendar?.connected ? (
             <label className="flex cursor-pointer items-start gap-2 text-sm">
@@ -357,7 +360,9 @@ export function EventCreateForm({ university }: { university: string }) {
                 onChange={(e) => setAddToCalendar(e.target.checked)}
               />
               <span>
-                Schedule on Google Calendar with a Meet link (stays on SwypeJobs)
+                {format === "virtual"
+                  ? "Schedule on Google Calendar with a Meet link (stays on SwypeJobs)"
+                  : "Add this event to your Google Calendar"}
                 {calendar.email ? <span className="mt-0.5 block text-muted-foreground">Connected as {calendar.email}</span> : null}
               </span>
             </label>
@@ -375,7 +380,6 @@ export function EventCreateForm({ university }: { university: string }) {
             </div>
           )}
         </div>
-      )}
 
       <div className="space-y-1.5">
         <Label htmlFor="event-description">Description</Label>

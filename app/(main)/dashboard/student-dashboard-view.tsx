@@ -246,9 +246,10 @@ export async function StudentDashboardView({
   const tracker = [
     { label: "Saved", value: savedJobs.length, href: "/saved", icon: Bookmark },
     { label: "Applied", value: appliedJobs.length, href: "/matches", icon: Send },
-    { label: "Employer interested", value: matchRows.filter((row) => !row.is_archived).length, href: "/matches", icon: Users },
-    { label: "Interviews", value: stageCount("interview"), href: "/matches", icon: CalendarClock },
-    { label: "Offers", value: stageCount("offer", "hired"), href: "/matches", icon: Trophy },
+    // Each tile opens Applications filtered to the same applications it counts (DEV-43).
+    { label: "Employer interested", value: matchRows.filter((row) => !row.is_archived).length, href: "/matches?stage=interested", icon: Users },
+    { label: "Interviews", value: stageCount("interview"), href: "/matches?stage=interview", icon: CalendarClock },
+    { label: "Offers", value: stageCount("offer", "hired"), href: "/matches?stage=offer", icon: Trophy },
   ]
 
   const going = new Set((campusRsvps.data || []).map((row) => row.event_id))

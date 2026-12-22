@@ -96,13 +96,22 @@ function studentSections(isAlumni: boolean): SidebarSection[] {
     { href: "/matches", label: "Applications", icon: ListChecks },
     { href: "/chat", label: "Messages", icon: MessageSquare },
     { href: "/community", label: "Community", icon: Users },
-    // Career center pages carry their own tab row (Overview, Advising, Notices…), so the sidebar
-    // shows one entry instead of repeating those tabs as a sub-menu (tester feedback, Dec 16).
+    // DEV-44: Career center opens a sub-menu of its pages, like Discover and Me.
     {
       href: "/career-office",
       label: "Career center",
       icon: GraduationCap,
       activePrefixes: ["/appointments", "/announcements", "/events", "/opportunities", "/internships", "/calendar", "/mentorship"],
+      children: [
+        { href: "/career-office", label: "Overview", exact: true },
+        { href: "/appointments", label: "Advising" },
+        { href: "/announcements", label: "Notices" },
+        { href: "/events", label: "Events" },
+        { href: "/opportunities", label: "Study abroad" },
+        { href: "/internships", label: "Internship credit" },
+        { href: "/calendar", label: "My calendar" },
+        ...(isAlumni ? [{ href: "/mentorship", label: "Mentorship" }] : []),
+      ],
     },
     {
       href: "/profile",

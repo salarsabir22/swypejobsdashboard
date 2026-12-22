@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { notifyCampusReviewers } from "@/lib/jobs/review-notice"
 import { jobVisibleOnCampus, reviewKey, sameCampus } from "@/lib/jobs/curation"
 
 /**
@@ -61,6 +62,8 @@ export async function queueJobForReview(admin: SupabaseClient, job: ReviewableJo
       () => undefined
     )
   }
+  // DEV-50: career offices had no notice that jobs were waiting for them.
+  await notifyCampusReviewers(admin, job.id, campuses).catch(() => 0)
   return campuses.length
 }
 

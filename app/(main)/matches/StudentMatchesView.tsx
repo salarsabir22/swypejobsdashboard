@@ -293,19 +293,20 @@ export function StudentMatchesView({
       {appliedCount > 0 ? (
         <ol
           aria-label="Your applications by stage"
-          className="grid grid-cols-5 overflow-hidden rounded-2xl border border-sj-line bg-white"
+          className="grid grid-cols-3 overflow-hidden sm:grid-cols-6 rounded-2xl border border-sj-line bg-white"
         >
           {([
             { key: null, n: appliedCount, label: "Applied", hint: "Employer has your profile" },
-            { key: "viewed", n: reachedStage("viewed").length, label: "Viewed", hint: "They opened it" },
-            { key: "shortlisted", n: reachedStage("shortlisted").length, label: "Shortlisted", hint: "They want to talk: chat is open" },
+            { key: "viewed", n: reachedStage("viewed").length, label: "Viewed", hint: "They opened your profile, no reply yet" },
+            { key: "chatting", n: reachedStage("chatting").length, label: "Chatting", hint: "They messaged you" },
+            { key: "shortlisted", n: reachedStage("shortlisted").length, label: "Shortlisted", hint: "They picked you for the next round" },
             { key: "interview", n: reachedStage("interview").length, label: "Interview", hint: "A time is booked" },
             { key: "offer", n: reachedStage("offer").length, label: "Offer", hint: "They made you an offer" },
           ] as const).map((step) => {
             const selected = step.key === null ? view === "active" && stage === null : stage === step.key
             const highlight = stage === null ? step.key === "shortlisted" && step.n > 0 : selected
             return (
-              <li key={step.label} className="min-w-0 border-r border-sj-line last:border-r-0">
+              <li key={step.label} className="min-w-0 border-b border-r border-sj-line sm:border-b-0 sm:last:border-r-0">
                 <button
                   type="button"
                   aria-pressed={selected}
@@ -391,7 +392,7 @@ export function StudentMatchesView({
           {view === "active" && stage ? (
             <div className="flex flex-wrap items-center gap-2 text-sm text-sj-ink-2">
               <span>
-                Showing <strong className="font-semibold text-sj-ink">{STAGE_REACH[stage].label}</strong> and further ·{" "}
+                Showing <strong className="font-semibold text-sj-ink">{STAGE_REACH[stage].label}</strong> ·{" "}
                 <span className="tabular-nums">{listed.length}</span>
               </span>
               <button

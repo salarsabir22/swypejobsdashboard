@@ -2,10 +2,16 @@ import { AppNav } from "@/components/nav/AppNav"
 import { AppMain } from "@/components/nav/AppMain"
 import { AppChrome } from "@/components/nav/AppChrome"
 import type { AppShellUser } from "@/lib/nav/app-shell-user"
+import { NavHistory } from "@/components/nav/NavHistory"
 
 export function AppShell({ user, children }: { user: AppShellUser; children: React.ReactNode }) {
   if (user.userId) {
-    return <AppChrome user={user}>{children}</AppChrome>
+    return (
+      <>
+        <NavHistory />
+        <AppChrome user={user}>{children}</AppChrome>
+      </>
+    )
   }
 
   return (
@@ -16,6 +22,7 @@ export function AppShell({ user, children }: { user: AppShellUser; children: Rea
       >
         Skip to content
       </a>
+      <NavHistory />
       <AppNav />
       <main id="main-content" className="min-w-0 pt-16">
         <AppMain>{children}</AppMain>

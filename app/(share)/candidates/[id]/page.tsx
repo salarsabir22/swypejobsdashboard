@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ShareButton } from "@/components/share/ShareButton"
 import { ProfileViewTracker } from "@/components/profile/ProfileViewTracker"
 import { ReportBlockMenu } from "@/components/moderation/ReportBlockMenu"
+import { BackLink } from "@/components/nav/BackLink"
 import { ArrowLeft, BadgeCheck, Calendar, Lock, Check, Eye, FileText, Github, Globe, GraduationCap, Linkedin, Mail, MessageCircle, Minus, Phone } from "lucide-react"
 import { ApplicationAnswersList } from "@/components/jobs/ApplicationAnswersList"
 import { CandidateDecision } from "@/components/candidates/CandidateDecision"
@@ -249,14 +250,10 @@ export default async function CandidatePublicPage({
       ) : null}
 
       {backHref ? (
-        <Link
-          href={backHref.href}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-sj-muted hover:text-sj-ink sm:min-h-0"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          {backHref.label}
-          {reviewJob ? ` · ${reviewJob.title}` : ""}
-        </Link>
+        <BackLink
+          fallbackHref={backHref.href}
+          fallbackLabel={reviewJob ? `${backHref.label} · ${reviewJob.title}` : backHref.label}
+        />
       ) : null}
 
       <ProfileHero
