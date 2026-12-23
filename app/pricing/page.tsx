@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowRight, Check, Mail, Minus, Sparkles } from "lucide-react"
+import { ArrowRight, Check, Minus, Sparkles } from "lucide-react"
 import { Logo } from "@/components/brand/Logo"
 import { cn } from "@/lib/utils"
-import { PLANS, UPGRADE_EMAIL, UPGRADE_MAILTO, type PlanDefinition } from "@/lib/plans"
+import { PLANS, UPGRADE_EMAIL, UPGRADE_MAILTO, UPGRADE_PATH, type PlanDefinition } from "@/lib/plans"
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -48,7 +48,10 @@ function PlanCard({ plan, highlighted }: { plan: PlanDefinition; highlighted: bo
         {plan.name}
       </h2>
       <p className={cn("mt-1 text-sm", pro ? "text-white/75" : "text-sj-muted")}>{plan.tagline}</p>
-      <p className="mt-6 font-display text-[2.25rem] font-bold leading-none tracking-[-0.04em]">{plan.priceLabel}</p>
+      <p className="mt-6 font-display text-[2.25rem] font-bold leading-none tracking-[-0.04em]">
+        {plan.priceLabel}
+        {plan.price > 0 ? <span className={cn("ml-1 text-base font-semibold", pro ? "text-white/70" : "text-sj-muted")}>/ {plan.billingPeriod}</span> : null}
+      </p>
       <p className={cn("mt-2 text-sm", pro ? "text-white/70" : "text-sj-muted")}>{plan.priceNote}</p>
 
       <ul className="mt-6 space-y-2.5 text-[0.9375rem]">
@@ -63,15 +66,18 @@ function PlanCard({ plan, highlighted }: { plan: PlanDefinition; highlighted: bo
       <div className="mt-8 flex flex-1 flex-col justify-end gap-2">
         {pro ? (
           <>
-            <a
-              href={UPGRADE_MAILTO}
+            <Link
+              href={UPGRADE_PATH}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-[0.9375rem] font-bold text-sj-violet-deep transition-colors hover:bg-sj-lime hover:text-sj-ink"
             >
-              <Mail className="size-4" aria-hidden />
-              Contact us to upgrade
-            </a>
+              Upgrade to Pro
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
             <p className="text-center text-xs text-white/70">
-              Online checkout is coming soon. Email {UPGRADE_EMAIL} and we’ll switch your company to Pro.
+              Sign in as your company’s owner to upgrade. Questions?{" "}
+              <a href={UPGRADE_MAILTO} className="font-semibold text-white underline underline-offset-2">
+                {UPGRADE_EMAIL}
+              </a>
             </p>
           </>
         ) : (

@@ -5,7 +5,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
-import { canUseFeature, checkSeatLimit, PLANS, PRICING_PATH, seatLimitMessage, usageLabel, type PlanId } from "@/lib/plans"
+import { canUseFeature, checkSeatLimit, PLANS, PRICING_PATH, seatLimitMessage, UPGRADE_PATH, usageLabel, type PlanId } from "@/lib/plans"
 import { UpgradeBanner } from "@/components/plans/UpgradeBanner"
 import { COMPANY_INDUSTRIES, EMPLOYEE_RANGES } from "@/lib/company-options"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
@@ -582,7 +582,7 @@ export function CompanyWorkspace({
             </Card>
           ) : (
             <Link
-              href={`${PRICING_PATH}?plan=pro`}
+              href={UPGRADE_PATH}
               className="group flex items-start gap-3 rounded-2xl border border-sj-line bg-card p-5 transition-colors hover:border-sj-lav-line hover:bg-sj-lav-2"
             >
               <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-sj-lav text-sj-violet-deep">

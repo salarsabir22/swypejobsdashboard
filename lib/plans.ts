@@ -16,7 +16,11 @@ export type PlanDefinition = {
   id: PlanId
   name: string
   tagline: string
-  /** Shown on the pricing page. No payment provider yet, so Pro has no fixed price here. */
+  /** Price per billing period, in `currency` major units (0 for Free). */
+  price: number
+  currency: "PKR"
+  billingPeriod: "month"
+  /** Shown on the pricing page and checkout. */
   priceLabel: string
   priceNote: string
   /** Open (active) jobs at once, across everyone in the company. */
@@ -28,11 +32,21 @@ export type PlanDefinition = {
   highlights: string[]
 }
 
+/** Placeholder Pro price (PKR per company per month). Confirm before taking real payments. */
+export const PRO_MONTHLY_PRICE_PKR = 15_000
+
+export function formatPrice(amount: number, currency: "PKR") {
+  return `${currency} ${amount.toLocaleString("en-US")}`
+}
+
 export const PLANS: Record<PlanId, PlanDefinition> = {
   free: {
     id: "free",
     name: "Free",
     tagline: "For a single recruiter getting started.",
+    price: 0,
+    currency: "PKR",
+    billingPeriod: "month",
     priceLabel: "PKR 0",
     priceNote: "Free forever",
     jobLimit: 3,
@@ -49,8 +63,12 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     id: "pro",
     name: "Pro",
     tagline: "For hiring teams that work together.",
-    priceLabel: "Talk to us",
-    priceNote: "Billed per company",
+    // PLACEHOLDER price until the business confirms it; checkout and the pricing page read it from here.
+    price: PRO_MONTHLY_PRICE_PKR,
+    currency: "PKR",
+    billingPeriod: "month",
+    priceLabel: formatPrice(PRO_MONTHLY_PRICE_PKR, "PKR"),
+    priceNote: "Per company, per month",
     jobLimit: 3,
     seatLimit: 5,
     features: { ai_chatbot: true },
@@ -63,9 +81,10 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   },
 }
 
-/** Where "Upgrade" goes until a payment provider exists. */
 export const PRICING_PATH = "/pricing"
-export const UPGRADE_PATH = "/pricing?plan=pro"
+/** Where every "Upgrade" button goes: the checkout (logged-in, company owner). */
+export const CHECKOUT_PATH = "/checkout"
+export const UPGRADE_PATH = "/checkout?plan=pro"
 export const UPGRADE_EMAIL = "hello@swypejobs.app"
 export const UPGRADE_MAILTO = `mailto:${UPGRADE_EMAIL}?subject=${encodeURIComponent("Upgrade to SwypeJobs Pro")}`
 
@@ -76,6 +95,10 @@ export const UPGRADE_MAILTO = `mailto:${UPGRADE_EMAIL}?subject=${encodeURICompon
 export function normalizePlan(value: unknown): PlanId {
   const plan = typeof value === "string" ? value.trim().toLowerCase() : ""
   return plan === "pro" || plan === "paid" || plan === "enterprise" ? "pro" : "free"
+}
+
+export function isPlanId(value: unknown): value is PlanId {
+  return typeof value === "string" && (PLAN_IDS as readonly string[]).includes(value)
 }
 
 export function planFor(value: unknown): PlanDefinition {

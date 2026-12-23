@@ -10,7 +10,9 @@
 -- the backstop for writes that come straight from the browser (RLS / RPC). Staff writes with
 -- the service role (admin console, SQL editor) can still set a plan or approve a job.
 --
--- To move a company to Pro until billing is live:
+-- Section 5 adds checkout_sessions (upgrade requests / provider checkouts) for /checkout.
+--
+-- To move a company to Pro by hand (or POST the manual webhook, see lib/payments/manual.ts):
 --   update public.companies set plan = 'pro' where id = '<company id>';
 
 -- 1. The plan column ---------------------------------------------------------------------------
@@ -177,5 +179,44 @@ drop trigger if exists jobs_company_job_limit on public.jobs;
 create trigger jobs_company_job_limit
   before insert or update of is_active on public.jobs
   for each row execute function public.enforce_company_job_limit();
+
+-- 5. Checkout sessions / upgrade requests ------------------------------------------------------
+-- One row per "Continue to payment". With the manual provider (no payment provider yet) the
+-- row is an upgrade request (status 'requested') for the team to follow up. With a real
+-- provider it tracks the hosted checkout until the webhook marks it completed / canceled.
+-- Only the service role writes here (app API routes). Company owners can read their own.
+create table if not exists public.checkout_sessions (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references public.companies(id) on delete cascade,
+  requested_by uuid references auth.users(id) on delete set null,
+  plan text not null check (plan in ('free', 'pro')),
+  provider text not null default 'manual',
+  status text not null default 'pending'
+    check (status in ('pending', 'requested', 'completed', 'canceled', 'failed')),
+  provider_session_id text,
+  checkout_url text,
+  amount numeric,
+  currency text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists checkout_sessions_company_idx on public.checkout_sessions (company_id, created_at desc);
+create unique index if not exists checkout_sessions_provider_session_key
+  on public.checkout_sessions (provider, provider_session_id) where provider_session_id is not null;
+
+alter table public.checkout_sessions enable row level security;
+
+drop policy if exists checkout_sessions_owner_read on public.checkout_sessions;
+create policy checkout_sessions_owner_read on public.checkout_sessions
+  for select to authenticated
+  using (
+    exists (
+      select 1 from public.company_members m
+      where m.company_id = checkout_sessions.company_id
+        and m.user_id = auth.uid()
+        and m.role = 'owner'
+    )
+  );
 
 notify pgrst, 'reload schema';
