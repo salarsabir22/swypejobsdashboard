@@ -19,6 +19,9 @@ import { countCreatedBetween, weekOverWeekHint } from "@/lib/dashboard/period-me
 import { conversationChatHref } from "@/lib/dashboard/chat-links"
 import { coalesceRelation } from "@/lib/dashboard/relations"
 import { SHORTLISTED_STAGE_FILTER, effectiveStage } from "@/lib/match/fit"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { loadCompanyPlanUsage } from "@/lib/plans-server"
+import { UpgradeBanner } from "@/components/plans/UpgradeBanner"
 
 type JobRow = {
   id: string
@@ -55,7 +58,7 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
   const since14 = fourteenDaysAgo.toISOString()
 
   // Wave 1: jobs + profile + match scans (head counts stay exact; pipeline capped for stages).
-  const [jobsRes, matchesRes, shortlistedRes, companyRes, profileRes, pipelineRes, recentMatchesRes, matchTimelineRes] =
+  const [jobsRes, matchesRes, shortlistedRes, companyRes, profileRes, pipelineRes, recentMatchesRes, matchTimelineRes, planUsage] =
     await Promise.all([
       supabase
         .from("jobs")
@@ -85,6 +88,8 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
         .order("created_at", { ascending: false })
         .limit(8),
       supabase.from("matches").select("created_at").eq("recruiter_id", userId).gte("created_at", since).limit(300),
+      // Plan for the upgrade nudge (DEV-71). Never blocks the dashboard.
+      loadCompanyPlanUsage(createAdminClient(), userId).catch(() => null),
     ])
 
   const jobs = (jobsRes.data || []) as JobRow[]
@@ -280,6 +285,8 @@ export async function RecruiterDashboardView({ userId, fullName }: { userId: str
       />
 
       <DashboardFocusBanner {...focus} />
+
+      {planUsage?.plan === "free" && !isNew ? <UpgradeBanner id="dashboard" /> : null}
 
       {isNew ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

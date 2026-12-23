@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { hasJobErrors, validateJob } from "@/lib/jobs/validate"
 import { queueJobForReview } from "@/lib/jobs/moderation"
 import { filterPartnerTargets, loadEmployer, pickEmployerFields, writeJob } from "@/lib/jobs/employer-api"
+import { countActiveJobs, loadCompanyPlanUsage } from "@/lib/plans-server"
+import { checkJobLimit } from "@/lib/plans"
 
 export const runtime = "nodejs"
 
@@ -36,6 +38,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ jo
       const errors = validateJob(job)
       if (hasJobErrors(errors)) {
         return NextResponse.json({ error: "Complete the listing before turning it on.", errors }, { status: 422 })
+      }
+      // DEV-68: turning a job on counts toward the company's open-job limit.
+      if (!job.is_active) {
+        const usage = await loadCompanyPlanUsage(ctx.admin, ctx.user.id)
+        const active = await countActiveJobs(ctx.admin, usage.memberIds, jobId)
+        const limit = checkJobLimit(usage.plan, active)
+        if (!limit.ok) {
+          return NextResponse.json({ error: limit.message, code: "job_limit", plan: usage.plan }, { status: 403 })
+        }
       }
       patch = { is_active: true, closed_at: null }
     } else {

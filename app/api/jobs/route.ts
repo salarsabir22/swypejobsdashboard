@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { hasJobErrors, validateJob } from "@/lib/jobs/validate"
 import { queueJobForReview } from "@/lib/jobs/moderation"
 import { filterPartnerTargets, loadEmployer, pickEmployerFields, writeJob } from "@/lib/jobs/employer-api"
+import { loadCompanyPlanUsage } from "@/lib/plans-server"
+import { checkJobLimit } from "@/lib/plans"
 
 export const runtime = "nodejs"
 
@@ -14,6 +16,16 @@ export async function POST(request: Request) {
 
   const errors = validateJob(payload)
   if (hasJobErrors(errors)) return NextResponse.json({ error: "Fix the highlighted fields.", errors }, { status: 422 })
+
+  // DEV-68: a job that would go live counts toward the company's open-job limit.
+  // Unverified companies save drafts (switched off), which don't count.
+  if (ctx.gate.ok) {
+    const usage = await loadCompanyPlanUsage(ctx.admin, ctx.user.id)
+    const limit = checkJobLimit(usage.plan, usage.activeJobs)
+    if (!limit.ok) {
+      return NextResponse.json({ error: limit.message, code: "job_limit", plan: usage.plan }, { status: 403 })
+    }
+  }
 
   const partnerError = await filterPartnerTargets(ctx.admin, ctx.user.id, payload)
   if (partnerError) return NextResponse.json({ error: partnerError, errors: { target_universities: partnerError } }, { status: 422 })

@@ -5,6 +5,8 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
+import { canUseFeature, checkSeatLimit, PLANS, PRICING_PATH, seatLimitMessage, UPGRADE_PATH, usageLabel, type PlanId } from "@/lib/plans"
+import { UpgradeBanner } from "@/components/plans/UpgradeBanner"
 import { COMPANY_INDUSTRIES, EMPLOYEE_RANGES } from "@/lib/company-options"
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 import { Button } from "@/components/ui/button"
@@ -15,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getInitials } from "@/lib/utils"
-import { BadgeCheck } from "lucide-react"
+import { BadgeCheck, Lock, Sparkles } from "lucide-react"
 import { useToast } from "@/lib/hooks/use-toast"
 
 export type CompanyProfile = {
@@ -59,9 +61,30 @@ type Props = {
   members: CompanyMember[]
   invites: CompanyInvite[]
   schemaReady: boolean
+  /** The company's plan (DEV-68). Recruiters without a company are on Free. */
+  plan: PlanId
+  /** Members plus pending invites, owner included. */
+  seatsUsed: number
+  /** Open jobs across the company; null when it couldn't be read. */
+  activeJobs: number | null
 }
 
-export function CompanyWorkspace({ userId, verified, logoUrl, locations, partnerCount, role, company, defaults, members, invites, schemaReady }: Props) {
+export function CompanyWorkspace({
+  userId,
+  verified,
+  logoUrl,
+  locations,
+  partnerCount,
+  role,
+  company,
+  defaults,
+  members,
+  invites,
+  schemaReady,
+  plan,
+  seatsUsed,
+  activeJobs,
+}: Props) {
   const router = useRouter()
   const { toast } = useToast()
   const seed = company || defaults
@@ -106,16 +129,24 @@ export function CompanyWorkspace({ userId, verified, logoUrl, locations, partner
     setDrafts((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
   }
 
+  const planInfo = PLANS[plan]
+  const seats = checkSeatLimit(plan, seatsUsed)
+  // Rows a new company can fill in: the owner already takes one seat.
+  const draftSlots = Math.max(0, planInfo.seatLimit - 1)
+
+  // DEV-68: goes through the API so the plan's seat limit is checked with a clear reason.
   const addRecruiters = async (rows: DraftRecruiter[]) => {
-    const supabase = createClient()
     const ready = rows.filter((row) => row.email.includes("@"))
     for (const row of ready) {
-      const { error } = await supabase.rpc("add_company_recruiter", {
-        invite_email: row.email,
-        invite_name: row.name,
-        hiring_area: row.area,
-      })
-      if (error) return error.message
+      const res = await fetch("/api/company/members", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: row.email, name: row.name, area: row.area }),
+      }).catch(() => null)
+      if (!res?.ok) {
+        const json = (await res?.json().catch(() => null)) as { error?: string } | null
+        return json?.error || "Check your connection and try again."
+      }
     }
     return null
   }
@@ -155,7 +186,7 @@ export function CompanyWorkspace({ userId, verified, logoUrl, locations, partner
       return
     }
     if (!company) {
-      const addError = await addRecruiters(drafts)
+      const addError = await addRecruiters(drafts.slice(0, draftSlots))
       setSaving(false)
       if (addError) {
         toast({ variant: "destructive", title: "Company saved, recruiter not added", description: addError })
@@ -186,6 +217,7 @@ export function CompanyWorkspace({ userId, verified, logoUrl, locations, partner
     const addError = await addRecruiters([extra])
     setAdding(false)
     if (addError) {
+      setExtraError(addError)
       toast({ variant: "destructive", title: "Couldn’t add recruiter", description: addError })
       return
     }
@@ -333,22 +365,35 @@ export function CompanyWorkspace({ userId, verified, logoUrl, locations, partner
               <Label htmlFor="company-focus">Hiring focus</Label>
               <Textarea id="company-focus" rows={3} value={hiringFocus} onChange={(e) => setHiringFocus(e.target.value)} disabled={!canEdit} />
             </div>
-            {!company && canEdit ? (
+            {!company && canEdit && draftSlots === 0 ? (
+              <div className="space-y-1 border-t border-border pt-4">
+                <p className="text-sm font-medium">Recruiters</p>
+                <p className="text-xs text-muted-foreground">
+                  {seatLimitMessage(plan)}{" "}
+                  <Link href={PRICING_PATH} className="font-medium text-sj-violet-deep underline underline-offset-4">
+                    Compare plans
+                  </Link>
+                </p>
+              </div>
+            ) : null}
+            {!company && canEdit && draftSlots > 0 ? (
               <div className="space-y-3 border-t border-border pt-4">
                 <div>
                   <p className="text-sm font-medium">Recruiters</p>
                   <p className="text-xs text-muted-foreground">Add more than one. Each person signs in to their own jobs, applications, and pipeline.</p>
                 </div>
-                {drafts.map((row, index) => (
+                {drafts.slice(0, draftSlots).map((row, index) => (
                   <div key={index} className="grid gap-2 sm:grid-cols-3">
                     <Input placeholder="Name, e.g. Jose" value={row.name} onChange={(e) => updateDraft(index, { name: e.target.value })} />
                     <Input type="email" placeholder="jose@company.com" value={row.email} onChange={(e) => updateDraft(index, { email: e.target.value })} />
                     <Input placeholder="Hires for, e.g. Sales" value={row.area} onChange={(e) => updateDraft(index, { area: e.target.value })} />
                   </div>
                 ))}
-                <Button type="button" variant="outline" className="rounded-full" onClick={() => setDrafts((rows) => [...rows, emptyRecruiter()])}>
-                  Add another recruiter
-                </Button>
+                {drafts.length < draftSlots ? (
+                  <Button type="button" variant="outline" className="rounded-full" onClick={() => setDrafts((rows) => [...rows, emptyRecruiter()])}>
+                    Add another recruiter
+                  </Button>
+                ) : null}
               </div>
             ) : null}
             {canEdit ? (
@@ -384,8 +429,13 @@ export function CompanyWorkspace({ userId, verified, logoUrl, locations, partner
 
         <div className="space-y-6">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
               <CardTitle>Team</CardTitle>
+              {company ? (
+                <span className="text-[0.8125rem] tabular-nums text-sj-muted">
+                  {usageLabel(seatsUsed, planInfo.seatLimit, "seat")} · {planInfo.name}
+                </span>
+              ) : null}
             </CardHeader>
             <CardContent className="space-y-4">
               {members.length === 0 ? (
@@ -422,7 +472,23 @@ export function CompanyWorkspace({ userId, verified, logoUrl, locations, partner
                   ))}
                 </ul>
               )}
-              {isOwner && company ? (
+              {isOwner && company && !seats.ok ? (
+                <div className="space-y-3 border-t border-border pt-4">
+                  <p className="text-sm text-sj-ink" role="status">
+                    {seats.message}
+                  </p>
+                  {plan === "free" ? (
+                    <UpgradeBanner
+                      id="company-seats"
+                      compact
+                      title="Add your hiring team"
+                      description={`Pro gives your company up to ${PLANS.pro.seatLimit} recruiter seats, each with their own portal.`}
+                      cta="Upgrade to Pro"
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+              {isOwner && company && seats.ok ? (
                 <div className="space-y-2 border-t border-border pt-4">
                   <Label htmlFor="recruiter-name">Add a teammate</Label>
                   <Input id="recruiter-name" placeholder="Name, e.g. Joshua" value={extra.name} onChange={(e) => setExtra({ ...extra, name: e.target.value })} />
@@ -475,6 +541,61 @@ export function CompanyWorkspace({ userId, verified, logoUrl, locations, partner
               ) : null}
             </CardContent>
           </Card>
+          <Card>
+            <CardContent className="space-y-3 p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Plan</h2>
+                <Badge variant={plan === "pro" ? "default" : "outline"}>{planInfo.name}</Badge>
+              </div>
+              <dl className="space-y-1.5 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-sj-muted">Open jobs</dt>
+                  <dd className="tabular-nums font-semibold text-sj-ink">
+                    {activeJobs === null ? `Up to ${planInfo.jobLimit}` : usageLabel(activeJobs, planInfo.jobLimit, "job")}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-sj-muted">Recruiter seats</dt>
+                  <dd className="tabular-nums font-semibold text-sj-ink">{usageLabel(seatsUsed, planInfo.seatLimit, "seat")}</dd>
+                </div>
+              </dl>
+              <Link
+                href={PRICING_PATH}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-sj-ink underline underline-offset-4 hover:text-sj-violet-deep sm:min-h-0"
+              >
+                {plan === "pro" ? "View plans" : "Compare plans"}
+              </Link>
+            </CardContent>
+          </Card>
+          {/* DEV-70: the AI assistant is a Pro feature. The assistant itself isn't built yet. */}
+          {canUseFeature(plan, "ai_chatbot") ? (
+            <Card>
+              <CardContent className="flex items-start gap-3 p-5">
+                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-sj-lav text-sj-violet-deep">
+                  <Sparkles className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-display text-base font-bold tracking-[-0.02em] text-sj-ink">AI hiring assistant</h2>
+                  <p className="mt-0.5 text-sm text-sj-muted">Included in your Pro plan. It’s coming soon to your workspace.</p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Link
+              href={UPGRADE_PATH}
+              className="group flex items-start gap-3 rounded-2xl border border-sj-line bg-card p-5 transition-colors hover:border-sj-lav-line hover:bg-sj-lav-2"
+            >
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-sj-lav text-sj-violet-deep">
+                <Lock className="size-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-2 font-display text-base font-bold tracking-[-0.02em] text-sj-ink">
+                  AI assistant <Badge variant="outline">Pro</Badge>
+                </span>
+                <span className="mt-0.5 block text-sm text-sj-muted">Draft job posts and screen applicants with AI. Upgrade to unlock.</span>
+              </span>
+            </Link>
+          )}
           <Card>
             <CardContent className="space-y-2 p-5">
               <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Campus partners</h2>
