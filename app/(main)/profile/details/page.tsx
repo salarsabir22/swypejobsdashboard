@@ -2,7 +2,8 @@ import Link from "next/link"
 import { parseResumeLibrary } from "@/lib/resume/schema"
 import { redirect } from "next/navigation"
 import { getRequestUser, loadAppShellUser } from "@/lib/nav/app-shell-user"
-import { ProfileDetailsEditor, type ProfileDetails } from "@/components/profile/ProfileDetailsEditor"
+import { ProfileDetailsEditor, type ProfileDetails, type ProfileImportContext } from "@/components/profile/ProfileDetailsEditor"
+import { parseAcademicHistory } from "@/lib/profile/academics"
 import { mergeContact } from "@/lib/profile/contact"
 import { parseCareerHistory } from "@/lib/profile/career"
 import { studentCompleteness } from "@/lib/profile/completeness"
@@ -14,7 +15,12 @@ import { DeleteAccountCard } from "@/components/account/DeleteAccountCard"
 import { loadEmailPreference } from "@/lib/profile/email-preference"
 
 /** A prefilled profile editor, separate from the first-run onboarding wizard. */
-export default async function ProfileDetailsPage() {
+export default async function ProfileDetailsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ linkedin?: string; linkedin_error?: string }>
+}) {
+  const query = await searchParams
   const [{ supabase, user }, appShellUser] = await Promise.all([getRequestUser(), loadAppShellUser()])
   if (!user) redirect("/login?next=/profile/details")
 
@@ -69,6 +75,39 @@ export default async function ProfileDetailsPage() {
     linkedin: row?.linkedin_url || "",
     github: row?.github_url || "",
     portfolio: row?.portfolio_url || "",
+  }
+
+  // Same fallback as /profile/education: a profile with only the single columns counts as one degree.
+  let education = parseAcademicHistory((row as { academic_history?: unknown } | null)?.academic_history)
+  if (!education.length && (row?.university || row?.degree)) {
+    education = [
+      {
+        id: "primary",
+        institution: row?.university || "",
+        degree: row?.degree || "",
+        department: (row as { department?: string | null } | null)?.department || "",
+        startYear: "",
+        endYear: row?.graduation_year ? String(row.graduation_year) : "",
+        cgpa: row?.cgpa ? String(row.cgpa) : "",
+        current: true,
+      },
+    ]
+  }
+  const linkedinIdentity = user.identities?.find((identity) => identity.provider === "linkedin_oidc")
+  const linkedinData = (linkedinIdentity?.identity_data || {}) as Record<string, unknown>
+  const importContext: ProfileImportContext = {
+    fullName: profile?.full_name || "",
+    education,
+    work: career.work,
+    linkedin: linkedinIdentity
+      ? {
+          name: String(linkedinData.name || linkedinData.full_name || ""),
+          email: String(linkedinData.email || ""),
+          picture: typeof linkedinData.picture === "string" ? linkedinData.picture : null,
+        }
+      : null,
+    openLinkedinReview: query.linkedin === "connected",
+    linkedinError: query.linkedin_error ? String(query.linkedin_error).slice(0, 200) : null,
   }
 
   const providers = Array.isArray(user.app_metadata?.providers)
@@ -148,6 +187,7 @@ export default async function ProfileDetailsPage() {
               completionHref={firstIncomplete?.href || "#about"}
               nextIncompleteLabel={firstIncomplete?.label}
               hasResume={Boolean(row?.resume_url)}
+              importContext={importContext}
             />
           </section>
           <DeleteAccountCard />
@@ -161,6 +201,12 @@ export default async function ProfileDetailsPage() {
             {providers.includes("google") ? (
               <p className="mt-3 flex items-center justify-between gap-3 text-sm font-semibold text-sj-ink">
                 Google
+                <span className="rounded-full bg-sj-green-bg px-2.5 py-0.5 text-xs font-semibold text-sj-green">Connected</span>
+              </p>
+            ) : null}
+            {linkedinIdentity ? (
+              <p className="mt-3 flex items-center justify-between gap-3 text-sm font-semibold text-sj-ink">
+                LinkedIn
                 <span className="rounded-full bg-sj-green-bg px-2.5 py-0.5 text-xs font-semibold text-sj-green">Connected</span>
               </p>
             ) : null}
