@@ -15,6 +15,19 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { ProfileImportCard, type ImportDetailsPatch, type LinkedinIdentity } from "@/components/profile/ProfileImportCard"
+import type { AcademicRecord } from "@/lib/profile/academics"
+import type { WorkEntry } from "@/lib/profile/career"
+
+/** What the CV / LinkedIn import needs beyond the form itself. */
+export type ProfileImportContext = {
+  fullName: string
+  education: AcademicRecord[]
+  work: WorkEntry[]
+  linkedin: LinkedinIdentity | null
+  openLinkedinReview?: boolean
+  linkedinError?: string | null
+}
 
 export type ProfileDetails = {
   bio: string
@@ -56,6 +69,7 @@ export function ProfileDetailsEditor({
   completionHref,
   nextIncompleteLabel,
   hasResume = false,
+  importContext,
 }: {
   userId: string
   initial: ProfileDetails
@@ -64,6 +78,8 @@ export function ProfileDetailsEditor({
   nextIncompleteLabel?: string
   /** A CV on file also counts as the "one link" onboarding asks for. */
   hasResume?: boolean
+  /** Shows "Import your details" (CV, LinkedIn PDF, Connect LinkedIn) above the form. */
+  importContext?: ProfileImportContext
 }) {
   const router = useRouter()
   const { toast } = useToast()
@@ -73,6 +89,17 @@ export function ProfileDetailsEditor({
   const [missing, setMissing] = useState<string[]>([])
 
   const set = (patch: Partial<ProfileDetails>) => setDetails((prev) => ({ ...prev, ...patch }))
+
+  /** Imported values the student ticked in the review. They still need Save details. */
+  const applyImport = ({ addSkills, ...fields }: ImportDetailsPatch) =>
+    setDetails((prev) => {
+      const skills = [...prev.skills]
+      for (const skill of addSkills || []) {
+        if (skills.length >= MAX_SKILLS) break
+        if (!skills.some((s) => s.toLowerCase() === skill.toLowerCase())) skills.push(skill)
+      }
+      return { ...prev, ...fields, skills }
+    })
 
   // Functional updates so fast clicks never lose a skill or category.
   const addSkill = (value: string) => {
@@ -231,6 +258,32 @@ export function ProfileDetailsEditor({
 
   return (
     <div className="space-y-6">
+      {importContext ? (
+        <ProfileImportCard
+          userId={userId}
+          hasResume={hasResume}
+          linkedin={importContext.linkedin}
+          openLinkedinReview={importContext.openLinkedinReview}
+          linkedinError={importContext.linkedinError}
+          current={{
+            name: importContext.fullName,
+            bio: details.bio,
+            phone: details.phone,
+            personalEmail: details.personalEmail,
+            university: details.university,
+            degree: details.degree,
+            graduationYear: details.graduationYear,
+            cgpa: details.cgpa,
+            linkedin: details.linkedin,
+            github: details.github,
+            portfolio: details.portfolio,
+            skills: details.skills,
+            education: importContext.education,
+            work: importContext.work,
+          }}
+          onApplyDetails={applyImport}
+        />
+      ) : null}
       <Link
         href={completionHref}
         className="inline-flex min-h-11 items-center rounded-full border border-sj-lav-line bg-sj-lav-2 px-4 py-2 text-sm font-medium text-sj-violet-deep hover:bg-sj-lav"
