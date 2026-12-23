@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { Check } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { googleStartUrl, usesLocalGoogle } from "@/lib/auth-sites"
 import { provisionUniversityAccount } from "@/lib/campus/provision"
@@ -10,7 +10,16 @@ import { applySignupRole } from "@/lib/profile/completeness"
 import { UniversityPicker } from "@/components/profile/UniversityPicker"
 import { IOBM_SELF_STAFF_ROLES } from "@/lib/sso/iobm"
 import { cn } from "@/lib/utils"
-import { LEGAL_VERSION, PRIVACY_URL, TERMS_URL } from "@/lib/legal"
+import {
+  consentMetadata,
+  otpErrorMessage,
+  parsePlanIntent,
+  postSignupNext,
+  storePendingSignupMeta,
+  termsConsentError,
+  type PlanIntent,
+} from "@/lib/auth/signup"
+import { OtpCodeForm } from "@/components/auth/OtpCodeForm"
 import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, passwordError } from "@/lib/auth/password"
 import { Eye, EyeOff } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -53,6 +62,23 @@ type PickedRole = SignupRole | "alumni"
 
 const STAFF_ROLES = IOBM_SELF_STAFF_ROLES
 
+const PLAN_OPTIONS: { id: PlanIntent; label: string; price: string; description: string; points: string[] }[] = [
+  {
+    id: "free",
+    label: "Free",
+    price: "No card needed",
+    description: "Post jobs and meet candidates.",
+    points: ["Create your account now", "Upgrade any time"],
+  },
+  {
+    id: "pro",
+    label: "Pro",
+    price: "Paid plan",
+    description: "More reach and hiring tools.",
+    points: ["Create your account", "Then finish checkout"],
+  },
+]
+
 export default function SignupPage() {
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
@@ -68,11 +94,20 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [verifyMode, setVerifyMode] = useState(false)
+  // DEV-58: employers pick Free or Pro before anything else.
+  const [plan, setPlan] = useState<PlanIntent | null>(null)
+  // DEV-61: Terms of Service and Privacy Policy must be ticked before any signup.
+  const [termsAccepted, setTermsAccepted] = useState(false)
 
   const strength = getPasswordStrength(password)
 
+  // Read ?role= and ?plan= once on mount (not during render, which would break hydration).
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    const picked = new URLSearchParams(window.location.search).get("role")
+    const params = new URLSearchParams(window.location.search)
+    const pickedPlan = parsePlanIntent(params.get("plan"))
+    if (pickedPlan) setPlan(pickedPlan)
+    const picked = params.get("role")
     if (picked === "alumni") {
       setRole("student")
       setAlumniIntent(true)
@@ -84,6 +119,16 @@ export default function SignupPage() {
       setCareerOfficeNote(true)
     }
   }, [])
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  const choosePlan = (next: PlanIntent | null) => {
+    setPlan(next)
+    setError(null)
+    const url = new URL(window.location.href)
+    if (next) url.searchParams.set("plan", next)
+    else url.searchParams.delete("plan")
+    window.history.replaceState(null, "", url.toString())
+  }
 
   const pickRole = (next: PickedRole) => {
     if (next === "alumni") {
@@ -109,6 +154,8 @@ export default function SignupPage() {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "Enter a valid email address"
     const pwError = passwordError(password, email)
     if (pwError) errs.password = pwError
+    const termsError = termsConsentError(termsAccepted)
+    if (termsError) errs.terms = termsError
     setFieldErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -132,9 +179,8 @@ export default function SignupPage() {
           full_name: fullName.trim(),
           role,
           // Consent record: which policy versions the person agreed to, and when.
-          terms_version: LEGAL_VERSION,
-          privacy_version: LEGAL_VERSION,
-          legal_accepted_at: new Date().toISOString(),
+          ...consentMetadata(),
+          ...(role === "recruiter" && plan ? { plan_intent: plan } : {}),
           ...(role === "university" ? { university: university.trim(), staff_role: staffRole } : {}),
         },
       },
@@ -179,7 +225,8 @@ export default function SignupPage() {
       if (check?.role !== applied) {
         await supabase.from("profiles").update({ role: applied }).eq("id", userId)
       }
-      window.location.href = applied === "recruiter" || applied === "student" ? "/onboarding" : "/campus"
+      window.location.href =
+        postSignupNext(applied, plan) ?? (applied === "recruiter" || applied === "student" ? "/onboarding" : "/campus")
     } else if (data.user) {
       // Email confirm required — keep role in metadata (already set) and pending for after verify.
       localStorage.setItem("pending_role", role)
@@ -195,6 +242,12 @@ export default function SignupPage() {
 
   const handleGoogleSignup = async () => {
     setError(null)
+    const termsError = termsConsentError(termsAccepted)
+    if (termsError) {
+      setFieldErrors((prev) => ({ ...prev, terms: termsError }))
+      setError(termsError)
+      return
+    }
     setGoogleLoading(true)
     if (role === "university" && (!university.trim() || university === "Other (type your own)")) {
       setFieldErrors((prev) => ({ ...prev, university: "Choose your university" }))
@@ -207,6 +260,8 @@ export default function SignupPage() {
       localStorage.setItem("pending_university", university.trim())
       localStorage.setItem("pending_staff_role", staffRole)
     }
+    // Google drops signUp metadata; /auth/finish writes these once the session exists.
+    storePendingSignupMeta({ ...consentMetadata(), ...(role === "recruiter" && plan ? { plan_intent: plan } : {}) })
     if (!usesLocalGoogle(window.location.origin)) {
       window.location.href = googleStartUrl(window.location.origin, {
         role,
@@ -233,44 +288,31 @@ export default function SignupPage() {
   }
 
   if (verifyMode) {
+    const supabase = createClient()
     return (
-      <div>
-        <Button
-          type="button"
-          variant="ghost"
-          className="-ml-3 mb-4 h-9 rounded-full px-3 text-muted-foreground"
-          onClick={() => setVerifyMode(false)}
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back
-        </Button>
-        <div className="mb-6">
-          <h1 className="font-display text-[2.125rem] font-bold leading-[1.05] tracking-[-0.035em]">Check your inbox</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            We sent a confirmation link to <span className="font-medium text-foreground">{email}</span>
-          </p>
-        </div>
-        <div>
-          <div className="mb-5 rounded-xl border border-border bg-muted/50 p-3.5 text-left">
-            <p className="mb-2 text-sm font-medium text-foreground">Next steps</p>
-            <ol className="list-inside list-decimal space-y-1">
-              <li className="text-xs text-muted-foreground">Open the email from swypejobs</li>
-              <li className="text-xs text-muted-foreground">Click &quot;Confirm your email&quot;</li>
-              <li className="text-xs text-muted-foreground">
-                {role === "university" ? "Sign in to open your career office" : "Complete your profile"}
-              </li>
-            </ol>
-          </div>
-          <p className="text-center text-xs text-muted-foreground">
-            Didn&apos;t receive it? Check spam or{" "}
-            <Button variant="link" className="h-auto p-0 text-xs" onClick={() => setVerifyMode(false)}>
-              try again
-            </Button>
-          </p>
-        </div>
-      </div>
+      <OtpCodeForm
+        email={email}
+        title="Check your inbox"
+        description="Enter the code we emailed to"
+        submitLabel="Verify and continue"
+        onBack={() => setVerifyMode(false)}
+        onVerify={async (token) => {
+          const { error } = await supabase.auth.verifyOtp({ email, token, type: "signup" })
+          if (error) return otpErrorMessage(error)
+          // /auth/finish applies the pending role (student, recruiter, career office) and routes on;
+          // it sends Pro employers to checkout (plan_intent is in user_metadata from signUp).
+          window.location.href = "/auth/finish"
+          return null
+        }}
+        onResend={async () => {
+          const { error } = await supabase.auth.resend({ type: "signup", email })
+          return error ? otpErrorMessage(error) : null
+        }}
+      />
     )
   }
+
+  const needsPlan = role === "recruiter" && !plan
 
   return (
     <div>
@@ -327,6 +369,58 @@ export default function SignupPage() {
             account on your university&apos;s page.
           </p>
         </div>
+
+        {needsPlan ? (
+          <div className="mb-2">
+            <h2 className="text-base font-bold text-sj-ink">Choose your plan first</h2>
+            <p className="mt-1 text-sm text-sj-muted">You can change plans later.</p>
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {PLAN_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => choosePlan(option.id)}
+                  className="flex flex-col gap-1 rounded-[14px] border border-sj-line-2 bg-white p-4 text-left text-sj-ink transition-colors hover:border-sj-ink"
+                >
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="text-base font-bold">{option.label}</span>
+                    <span className="text-xs font-semibold text-sj-muted">{option.price}</span>
+                  </span>
+                  <span className="text-[0.8125rem] text-sj-muted">{option.description}</span>
+                  <ul className="mt-2 space-y-1">
+                    {option.points.map((point) => (
+                      <li key={point} className="flex items-center gap-1.5 text-[0.8125rem] text-sj-ink-2">
+                        <Check className="h-3.5 w-3.5 text-sj-violet" aria-hidden />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-[0.8125rem] text-sj-muted">
+              Compare plans on the{" "}
+              <Link href="/pricing" className="font-medium text-sj-ink underline underline-offset-2">
+                pricing page
+              </Link>
+              .
+            </p>
+          </div>
+        ) : (
+        <>
+        {role === "recruiter" && plan ? (
+          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-sj-lav-2 p-3 text-sm text-sj-ink">
+            <span>
+              <span className="font-semibold">{plan === "pro" ? "Pro plan" : "Free plan"}.</span>{" "}
+              {plan === "pro"
+                ? "Create and verify your account, then you'll go to checkout."
+                : "No payment needed."}
+            </span>
+            <Button type="button" variant="link" className="h-auto shrink-0 p-0 text-sm" onClick={() => choosePlan(null)}>
+              Change
+            </Button>
+          </div>
+        ) : null}
 
         {error && (
           <Alert variant="destructive" className="mb-5">
@@ -473,6 +567,35 @@ export default function SignupPage() {
             </Alert>
           )}
 
+          {/* Next to the button, so it's read at the moment of signing up (tester feedback, Dec 16). Also gates Google. */}
+          <div className="space-y-1">
+            <label className="flex items-start gap-2.5 text-sm leading-5 text-sj-ink-2">
+              <input
+                id="signup-terms"
+                type="checkbox"
+                className="mt-0.5 h-4! w-4! shrink-0 rounded-none! px-0! accent-[#6D4AFF]"
+                checked={termsAccepted}
+                onChange={(e) => { setTermsAccepted(e.target.checked); clearFieldError("terms") }}
+                aria-invalid={Boolean(fieldErrors.terms)}
+                aria-describedby={fieldErrors.terms ? "signup-terms-error" : undefined}
+              />
+              <span>
+                I agree to the{" "}
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-sj-ink underline underline-offset-2">
+                  Terms of Service
+                </a>{" "}
+                and{" "}
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-sj-ink underline underline-offset-2">
+                  Privacy Policy
+                </a>
+                .
+              </span>
+            </label>
+            {fieldErrors.terms ? (
+              <p id="signup-terms-error" className="pl-0.5 text-xs text-destructive">{fieldErrors.terms}</p>
+            ) : null}
+          </div>
+
           <Button
             type="submit"
             className="h-11 w-full rounded-full text-sm font-bold"
@@ -481,19 +604,9 @@ export default function SignupPage() {
           >
             {role === "recruiter" ? "Create employer account" : "Create my profile"}
           </Button>
-          {/* Right under the button, so it's read at the moment of signing up (tester feedback, Dec 16). */}
-          <p className="text-center text-[0.8125rem] leading-5 text-sj-muted">
-            By signing up you agree to our{" "}
-            <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-sj-ink underline underline-offset-2">
-              Terms of Service
-            </a>{" "}
-            and{" "}
-            <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-sj-ink underline underline-offset-2">
-              Privacy Policy
-            </a>
-            .
-          </p>
         </form>
+        </>
+        )}
       </div>
     </div>
   )

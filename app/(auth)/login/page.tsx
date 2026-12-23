@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
+import { OtpCodeForm } from "@/components/auth/OtpCodeForm"
+import { otpErrorMessage } from "@/lib/auth/signup"
 
 const GoogleIcon = () => (
   <svg className="h-4 w-4" viewBox="0 0 24 24">
@@ -39,7 +41,12 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
   const [success, setSuccess] = useState(false)
+  // DEV-65: sign in with a one-time code emailed to any account type.
+  const [codeSending, setCodeSending] = useState(false)
+  const [codeSent, setCodeSent] = useState(false)
 
+  // Show ?error= from a failed redirect once on mount.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const raw = new URLSearchParams(window.location.search).get("error")
     if (!raw) return
@@ -50,6 +57,7 @@ export default function LoginPage() {
     }
     setError(decoded)
   }, [])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const validate = () => {
     const errs: { email?: string; password?: string } = {}
@@ -103,6 +111,34 @@ export default function LoginPage() {
     })
   }
 
+  const sendSignInCode = async () => {
+    const supabase = createClient()
+    // shouldCreateUser: false, so a typo can't create an account that skipped signup and the Terms.
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } })
+    return error ? otpErrorMessage(error) : null
+  }
+
+  const handleEmailCode = async () => {
+    setError(null)
+    if (!email) {
+      setFieldErrors({ email: "Enter your email to get a code" })
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFieldErrors({ email: "Enter a valid email address" })
+      return
+    }
+    setFieldErrors({})
+    setCodeSending(true)
+    const failed = await sendSignInCode()
+    setCodeSending(false)
+    if (failed) {
+      setError(failed)
+      return
+    }
+    setCodeSent(true)
+  }
+
   const handleGoogleLogin = async () => {
     setError(null)
     setGoogleLoading(true)
@@ -129,6 +165,29 @@ export default function LoginPage() {
 
   const inputClass =
     "h-11 rounded-[12px] border-sj-line-2 bg-white px-4 text-sm"
+
+  if (codeSent) {
+    return (
+      <OtpCodeForm
+        email={email.trim()}
+        title="Enter your code"
+        description="We emailed a sign-in code to"
+        submitLabel="Log in"
+        onBack={() => setCodeSent(false)}
+        onResend={sendSignInCode}
+        onVerify={async (token) => {
+          const supabase = createClient()
+          const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: "email" })
+          if (error) return otpErrorMessage(error)
+          clearSignupIntent()
+          // /auth/finish routes every role (student, employer, career office, admin) to its home.
+          const next = safeInternalPath(new URLSearchParams(window.location.search).get("next"))
+          window.location.href = next ? `/auth/finish?next=${encodeURIComponent(next)}` : "/auth/finish"
+          return null
+        }}
+      />
+    )
+  }
 
   return (
     <div>
@@ -228,6 +287,17 @@ export default function LoginPage() {
           loadingText="Signing in…"
         >
           Log in
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full rounded-full text-sm"
+          onClick={handleEmailCode}
+          disabled={loading || success}
+          loading={codeSending}
+          loadingText="Sending code…"
+        >
+          Email me a sign-in code
         </Button>
       </form>
 

@@ -1,7 +1,8 @@
 /**
  * Outbound email transport. Server-only.
  *
- * Provider is picked from env:
+ * Provider is picked from env, first match wins:
+ *   - BREVO_API_KEY (+ sender)      → Brevo transactional API (lib/email/brevo.ts)
  *   - RESEND_API_KEY                → Resend HTTP API
  *   - SMTP_USER + SMTP_PASS (+HOST) → SMTP via nodemailer (Gmail defaults)
  * If neither is set, sends are skipped (returns ok:false, skipped:true) so the app
@@ -9,6 +10,7 @@
  */
 
 import nodemailer from "nodemailer"
+import { brevoConfigured, sendWithBrevo } from "@/lib/email/brevo"
 
 export type MailMessage = {
   to: string
@@ -58,10 +60,19 @@ function smtpTransport() {
 }
 
 export function emailConfigured() {
-  return Boolean(resendKey() || smtpTransport())
+  return Boolean(brevoConfigured() || resendKey() || smtpTransport())
 }
 
 export async function sendMail(message: MailMessage): Promise<MailResult> {
+  if (brevoConfigured()) {
+    const sent = await sendWithBrevo(message)
+    // A Brevo outage falls through to the next configured provider instead of dropping the email.
+    if (sent.ok || !(resendKey() || smtpTransport())) return sent
+    console.error("[email] Brevo failed, trying fallback provider:", sent.error)
+  } else if (process.env.BREVO_API_KEY?.trim()) {
+    console.warn("[email] BREVO_API_KEY is set but no sender: set BREVO_SENDER_EMAIL or EMAIL_FROM")
+  }
+
   const key = resendKey()
   if (key) {
     try {

@@ -30,6 +30,7 @@ import { UniversityPicker } from "@/components/profile/UniversityPicker"
 import { COMPANY_INDUSTRIES, EMPLOYEE_RANGES } from "@/lib/company-options"
 import { normalizeCalendlyUrl } from "@/lib/hiring/interview-invite"
 import { IOBM_UNIVERSITY_NAME } from "@/lib/sso/iobm"
+import { employerHomeAfterOnboarding } from "@/lib/auth/signup"
 import {
   IOBM_COLLEGES,
   IOBM_STUDENT_ID_HELP,
@@ -1953,7 +1954,8 @@ export default function OnboardingPage() {
         window.location.href =
           localStorage.getItem("pending_sso") === "iobm" || user.user_metadata?.sso === "iobm"
             ? "/partnerships"
-            : "/company"
+            : // DEV-58: employers who chose Pro at signup go to checkout once their company exists.
+              employerHomeAfterOnboarding(user.user_metadata?.plan_intent, "/company")
       }
     } catch (error) {
       console.error("Onboarding save failed:", error)
