@@ -116,6 +116,12 @@ export function AccountSettingsForm({
               Change password
             </Button>
           </form>
+          {/* DEV-65: every account type can sign in with a one-time email code. */}
+          <p className="mt-4 border-t pt-4 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">Sign-in codes.</span> You can also log in without a password: choose
+            &ldquo;Email me a sign-in code&rdquo; on the login page and we&apos;ll send a one-time code to{" "}
+            <span className="font-medium text-foreground">{email || "your email"}</span>.
+          </p>
         </CardContent>
       </Card>
     </div>

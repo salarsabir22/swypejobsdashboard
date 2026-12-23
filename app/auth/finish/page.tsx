@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { isAllowedReturn } from "@/lib/auth-sites"
+import { applyPendingSignupMeta, postSignupNext } from "@/lib/auth/signup"
 import { provisionUniversityAccount } from "@/lib/campus/provision"
 import { googleSubjectOf } from "@/lib/sso/identity"
 import { provisionIobmSsoAccount } from "@/lib/sso/provision"
@@ -94,6 +95,9 @@ export default function AuthCallbackPage() {
         window.location.replace(`${dest.toString()}#${fragment.toString()}`)
         return
       }
+
+      // Terms consent and plan choice parked by the signup page before a Google round trip.
+      const planIntent = await applyPendingSignupMeta(supabase, session.user.user_metadata)
 
       const next = params.get("next")
       if (next === "reset-password") {
@@ -262,7 +266,10 @@ export default function AuthCallbackPage() {
           .maybeSingle()
         recruiterReady = isRecruiterOnboardingComplete(data)
       }
-      window.location.replace(postAuthRedirect({ role, studentReady, recruiterReady, next }))
+      // DEV-58: an employer who chose Pro goes to checkout, only when arriving from signup
+      // (pending_role was set there), never on later Google or email-code logins.
+      const signupNext = pendingRole ? postSignupNext(role, planIntent) : null
+      window.location.replace(postAuthRedirect({ role, studentReady, recruiterReady, next: next || signupNext }))
     }
 
     void run()
