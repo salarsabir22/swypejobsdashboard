@@ -20,7 +20,7 @@ import { ProfilePosts } from "@/components/feed/ProfilePosts"
 import { ProfileHero } from "@/components/profile/ProfileHero"
 import { profileSharePath } from "@/lib/share/profile-path"
 import { signedStorageUrl } from "@/lib/storage/signed-url"
-import { currentRole, formatWorkDates, parseCareerHistory, WORK_KIND_LABEL, WORK_MODE_LABEL } from "@/lib/profile/career"
+import { currentRole, parseCareerHistory } from "@/lib/profile/career"
 import { studentIsAlumni } from "@/lib/jobs/targeting"
 import type { UserRole } from "@/types"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -29,7 +29,9 @@ import { writeCampusAudit } from "@/lib/campus/access"
 import { parseResumeLibrary } from "@/lib/resume/schema"
 import { ResumePreview } from "@/components/resume/ResumePreview"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
-import { studentProfileAccess, type ProfileAccess } from "@/lib/profile/profile-access"
+import { studentProfileAccess, studentProfileView, type ProfileAccess } from "@/lib/profile/profile-access"
+import { CareerSections } from "@/components/profile/CareerSections"
+import { PublicCandidateProfile } from "./PublicCandidateProfile"
 
 /**
  * DEV-56: open the CV preview at page width, without the PDF viewer's thumbnail strip and
@@ -75,10 +77,24 @@ export default async function CandidatePublicPage({
     recruiterApproved: recruiterRow?.is_approved,
     isCampusStaff: Boolean(staffRow),
   })
+  // DEV-72: anyone else sees the public view only if the student turned on "Anyone". Read just
+  // that flag (service role, since signed-out visitors can't read the table) before anything else.
+  let publicProfile = false
   if (!access.ok) {
-    const next = `/candidates/${id}${jobId ? `?job=${encodeURIComponent(jobId)}` : ""}`
-    return <ProfileGate reason={access.reason} next={next} />
+    const { data: setting, error } = await createAdminClient()
+      .from("student_profiles")
+      .select("public_profile")
+      .eq("id", id)
+      .maybeSingle()
+    // A missing column (migration not run yet) or a bad id keeps the profile private.
+    publicProfile = !error && (setting as { public_profile?: boolean | null } | null)?.public_profile === true
   }
+  const view = studentProfileView(access, publicProfile)
+  if (view.view === "private") {
+    const next = `/candidates/${id}${jobId ? `?job=${encodeURIComponent(jobId)}` : ""}`
+    return <ProfileGate reason={view.reason} next={next} />
+  }
+  if (view.view === "public") return <PublicCandidateProfile studentId={id} viewerId={user?.id ?? null} />
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -432,74 +448,7 @@ export default async function CandidatePublicPage({
             </Card>
           ) : null}
 
-          {(() => {
-            const career = parseCareerHistory(student)
-            if (!career.work.length && !career.projects.length && !career.certifications.length) return null
-            return (
-              <Card className="shadow-none">
-                <CardContent className="space-y-5 p-5 sm:p-6">
-                  {career.work.length ? (
-                    <div>
-                      <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Experience</h2>
-                      <ul className="space-y-3">
-                        {career.work.map((w) => (
-                          <li key={w.id}>
-                            <p className="font-heading text-sm font-semibold">
-                              {w.position}
-                              <span className="font-normal text-muted-foreground"> · {w.name}</span>
-                            </p>
-                            <p className="mt-0.5 font-body text-xs text-muted-foreground">
-                              {[
-                                WORK_KIND_LABEL[w.kind],
-                                formatWorkDates(w),
-                                w.location,
-                                w.workMode ? WORK_MODE_LABEL[w.workMode] : null,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </p>
-                            {w.summary ? <p className="mt-1 font-body text-sm text-foreground/90">{w.summary}</p> : null}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                  {career.projects.length ? (
-                    <div>
-                      <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Projects</h2>
-                      <ul className="space-y-2">
-                        {career.projects.map((p) => (
-                          <li key={p.id}>
-                            {p.url ? (
-                              <a href={p.url} target="_blank" rel="noopener noreferrer" className="font-heading text-sm font-semibold text-primary hover:underline">
-                                {p.name}
-                              </a>
-                            ) : (
-                              <p className="font-heading text-sm font-semibold">{p.name}</p>
-                            )}
-                            {p.description ? <p className="font-body text-sm text-muted-foreground">{p.description}</p> : null}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                  {career.certifications.length ? (
-                    <div>
-                      <h2 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Certifications</h2>
-                      <div className="flex flex-wrap gap-2">
-                        {career.certifications.map((c) => (
-                          <Badge key={c.id} variant="outline" className="font-normal">
-                            {c.name}
-                            {c.issuer ? <span className="text-muted-foreground"> · {c.issuer}</span> : null}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-            )
-          })()}
+          <CareerSections career={parseCareerHistory(student)} />
 
           {student?.skills?.length ? (
             <Card className="shadow-none">
@@ -677,7 +626,7 @@ export default async function CandidatePublicPage({
   )
 }
 
-/** What anyone who isn't allowed to see the profile gets instead. Names nothing about the student. */
+/** What anyone who isn't allowed to see the profile gets instead ("Anyone" is off). Names nothing about the student. */
 function ProfileGate({ reason, next }: { reason: Exclude<ProfileAccess, { ok: true }>["reason"]; next: string }) {
   const signIn = `/login?next=${encodeURIComponent(next)}`
   return (
@@ -692,11 +641,11 @@ function ProfileGate({ reason, next }: { reason: Exclude<ProfileAccess, { ok: tr
       ) : (
         <DashboardEmptyState
           icon={Lock}
-          title="Only verified employers can view this profile"
+          title="This profile is private"
           description={
             reason === "signed_out"
-              ? "Students share their profile with verified employers and their career office. Sign in with a verified employer account to view it."
-              : "Students share their profile with verified employers and their career office only."
+              ? "This student shares their profile with verified employers and their career office only. If you're an employer, sign in with your verified company account to view it."
+              : "This student shares their profile with verified employers and their career office only."
           }
           primaryAction={
             reason === "signed_out"

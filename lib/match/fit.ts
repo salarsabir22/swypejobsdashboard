@@ -1,3 +1,13 @@
+import { parseWorkHistory } from "@/lib/profile/career"
+import {
+  degreeMatchesPrograms,
+  parseCgpa,
+  parseJobTargeting,
+  studentIsExperienced,
+  type TargetableJob,
+  type TargetableStudent,
+} from "@/lib/jobs/targeting"
+
 /** Other names for the same skill, after spaces, dots, dashes and case are removed. */
 const SKILL_ALIASES: Record<string, string> = {
   reactjs: "react",
@@ -113,6 +123,40 @@ export function jobFitScore(opts: {
 /** Penalty when the job is on site outside every city on the student's profile. */
 export const OUTSIDE_CITY_FACTOR = 0.8
 
+/**
+ * DEV-75: how much each part counts towards the "% match". The ticket leaves the split open,
+ * so the three parts count equally. Change the split here only; it is renormalised over the
+ * parts that have data, so the numbers need not add up to 1.
+ */
+export const MATCH_SCORE_WEIGHTS = {
+  skills: 1 / 3,
+  experience: 1 / 3,
+  education: 1 / 3,
+} as const
+
+export type MatchComponent = keyof typeof MATCH_SCORE_WEIGHTS
+
+/** Each part 0–100, or null when the job asks nothing about it (it is then left out, not guessed). */
+export type MatchBreakdown = Record<MatchComponent, number | null>
+
+/**
+ * Experience scoring (DEV-75). Jobs only say "any", "fresh" (students and fresh graduates) or
+ * "experienced" (graduated earlier), so:
+ * - any / not set: no experience component.
+ * - fresh: FRESH_BASE for meeting the requirement, plus up to the rest for internships or work,
+ *   full at FRESH_FULL_MONTHS. A graduate from an earlier year scores 0.
+ * - experienced: EXPERIENCED_GRADUATED_SHARE for having graduated, the rest for months of work,
+ *   full at EXPERIENCED_FULL_MONTHS.
+ * Projects are not work experience. An entry without dates counts as UNDATED_ENTRY_MONTHS.
+ */
+export const EXPERIENCE_SCORING = {
+  FRESH_BASE: 0.7,
+  FRESH_FULL_MONTHS: 6,
+  EXPERIENCED_GRADUATED_SHARE: 0.4,
+  EXPERIENCED_FULL_MONTHS: 24,
+  UNDATED_ENTRY_MONTHS: 3,
+} as const
+
 export type ProfileMatch = {
   percent: number
   /** Required skills the student has, spelled as on the job. */
@@ -121,20 +165,114 @@ export type ProfileMatch = {
   missing: string[]
   /** The job is on site and in none of the student's cities. */
   outsideCities: boolean
+  /** The parts the percentage is made of, each 0–100 (null = the job asks nothing about it). */
+  breakdown: MatchBreakdown
+}
+
+/** The job fields the experience and education parts read (all columns on `jobs`). */
+export type MatchJob = TargetableJob
+
+/** The student fields the experience and education parts read (all columns on `student_profiles`). */
+export type MatchStudent = TargetableStudent & { work_history?: unknown }
+
+function monthIndex(value: string | undefined) {
+  const m = value?.match(/^(\d{4})(?:-(\d{2}))?/)
+  if (!m) return null
+  return Number(m[1]) * 12 + (m[2] ? Number(m[2]) - 1 : 0)
+}
+
+/** Months of internships, jobs and fellowships on the student's profile (overlaps are not merged). */
+export function experienceMonths(workHistory: unknown, now = new Date()) {
+  const nowIndex = now.getFullYear() * 12 + now.getMonth()
+  let months = 0
+  for (const entry of parseWorkHistory(workHistory)) {
+    if (entry.kind === "project") continue
+    const start = monthIndex(entry.startDate)
+    if (start === null) {
+      months += EXPERIENCE_SCORING.UNDATED_ENTRY_MONTHS
+      continue
+    }
+    const end = entry.current ? nowIndex : (monthIndex(entry.endDate) ?? nowIndex)
+    // A month that starts and ends in the same month still counts as one.
+    months += Math.max(1, Math.min(end, nowIndex) - start + 1)
+  }
+  return months
+}
+
+/** 0–100 against the job's experience level, or null when the job does not set one. */
+export function experienceScore(job: MatchJob | null | undefined, student: MatchStudent | null | undefined, now = new Date()) {
+  const level = parseJobTargeting(job).experienceLevel
+  if (level === "any") return null
+  const s = student || {}
+  const months = experienceMonths(s.work_history, now)
+  const graduated = studentIsExperienced(s, now)
+  const c = EXPERIENCE_SCORING
+  let score: number
+  if (level === "fresh") {
+    score = graduated ? 0 : c.FRESH_BASE + (1 - c.FRESH_BASE) * Math.min(1, months / c.FRESH_FULL_MONTHS)
+  } else {
+    score =
+      (graduated ? c.EXPERIENCED_GRADUATED_SHARE : 0) +
+      (1 - c.EXPERIENCED_GRADUATED_SHARE) * Math.min(1, months / c.EXPERIENCED_FULL_MONTHS)
+  }
+  return Math.round(score * 100)
+}
+
+/**
+ * 0–100: the share of the job's education requirements (degree programs, departments,
+ * graduation years, minimum CGPA, semesters) the student meets. A CGPA the student hasn't
+ * added does not meet a minimum. Null when the job sets none of them.
+ */
+export function educationScore(job: MatchJob | null | undefined, student: MatchStudent | null | undefined) {
+  const t = parseJobTargeting(job)
+  const s = student || {}
+  const checks: boolean[] = []
+  if (t.degreePrograms.length) checks.push(degreeMatchesPrograms(s.degree, t.degreePrograms))
+  if (t.departments.length) checks.push(degreeMatchesPrograms(s.department || s.degree, t.departments))
+  if (t.graduationYears.length) checks.push(t.graduationYears.includes(Number(s.graduation_year)))
+  if (t.minCgpa !== null) {
+    const cgpa = parseCgpa(s.cgpa)
+    checks.push(cgpa !== null && cgpa >= t.minCgpa)
+  }
+  if (t.requiredSemesters.length) {
+    checks.push(Boolean(s.still_enrolled) && t.requiredSemesters.includes(Number(s.current_semester)))
+  }
+  if (!checks.length) return null
+  return Math.round((checks.filter(Boolean).length / checks.length) * 100)
+}
+
+/** Weighted mean of the parts that have data, with the weights renormalised over those parts. */
+export function combineMatchBreakdown(breakdown: MatchBreakdown, weights: Record<MatchComponent, number> = MATCH_SCORE_WEIGHTS) {
+  let total = 0
+  let weight = 0
+  for (const key of Object.keys(MATCH_SCORE_WEIGHTS) as MatchComponent[]) {
+    const value = breakdown[key]
+    const w = Math.max(0, Number(weights[key]) || 0)
+    if (value === null || w === 0) continue
+    total += value * w
+    weight += w
+  }
+  return weight > 0 ? total / weight : null
 }
 
 /**
  * The "% match" a student sees on a job, with the parts it is made of so the card can
  * explain it. Unlike jobFitScore (which ranks the feed and mixes in recency and employer
- * tier), this only measures the student against what the job asks for:
+ * tier), this only measures the student against what the job asks for (DEV-75):
  *
- *   percent = share of required skills the student has (× 0.8 if the job is on site in
- *   none of the student's cities)
+ *   skills      share of the job's required skills the student has (skills and tools)
+ *   experience  internships and work against the job's experience level (experienceScore)
+ *   education   degree, department, class year, CGPA, semester against the job's (educationScore)
  *
- * Preferred category and good-to-have tools are not requirements, so they never raise the
- * number above the skills the student actually has (QA, DEV-13: "1 of 3 skills" showed 60%).
- * Returns null when the job lists no skills or the student has none, so we never show a
- * number with nothing behind it.
+ *   percent = weighted mean of the parts the job asks about (MATCH_SCORE_WEIGHTS), × 0.8 if
+ *   the job is on site in none of the student's cities
+ *
+ * A part the job says nothing about is left out and the weights are renormalised, so a job
+ * that only lists skills scores exactly the share of skills, as before. Preferred category
+ * and good-to-have tools are not requirements, so they never raise the number (QA, DEV-13:
+ * "1 of 3 skills" showed 60%). The skills part is left out when either side lists no
+ * skills; returns null when no part has data, so we never show a number with nothing
+ * behind it.
  */
 export function profileMatch(opts: {
   studentSkills?: string[] | null
@@ -144,6 +282,11 @@ export function profileMatch(opts: {
   /** Cities from the student's profile, never the Discover search filter. */
   studentLocations?: string[] | null
   remote?: boolean
+  /** The job's experience level and education requirements. Leave out to score skills only. */
+  job?: MatchJob | null
+  /** The student's degree, CGPA, class year and work history. */
+  student?: MatchStudent | null
+  now?: Date
 }): ProfileMatch | null {
   const seen = new Set<string>()
   const required: string[] = []
@@ -154,22 +297,45 @@ export function profileMatch(opts: {
     seen.add(key)
     required.push(skill)
   }
-  if (!required.length) return null
   const student = [...(opts.studentSkills || []), ...(opts.studentTools || [])]
-  if (!student.some((s) => s.trim())) return null
+  const hasSkillData = required.length > 0 && student.some((s) => s.trim())
 
-  const matched = skillOverlap(student, required)
+  const matched = hasSkillData ? skillOverlap(student, required) : []
   const matchedKeys = new Set(matched.map(skillKey))
-  const missing = required.filter((s) => !matchedKeys.has(skillKey(s)))
+  const missing = hasSkillData ? required.filter((s) => !matchedKeys.has(skillKey(s))) : []
+
+  const now = opts.now ?? new Date()
+  const breakdown: MatchBreakdown = {
+    skills: hasSkillData ? Math.round((matched.length / required.length) * 100) : null,
+    experience: opts.job ? experienceScore(opts.job, opts.student, now) : null,
+    education: opts.job ? educationScore(opts.job, opts.student) : null,
+  }
+  // Combine the unrounded skill share so a skills-only job scores exactly as before.
+  const exact = { ...breakdown, skills: hasSkillData ? (matched.length / required.length) * 100 : null }
+  const combined = combineMatchBreakdown(exact)
+  if (combined === null) return null
 
   const cities = (opts.studentLocations || []).map((c) => c.trim().toLowerCase()).filter(Boolean)
   const jobLocation = (opts.jobLocation || "").trim().toLowerCase()
   const outsideCities =
     !opts.remote && cities.length > 0 && jobLocation !== "" && !cities.some((city) => jobLocation.includes(city))
 
-  const coverage = matched.length / required.length
-  const percent = Math.round(coverage * (outsideCities ? OUTSIDE_CITY_FACTOR : 1) * 100)
-  return { percent, matched, missing, outsideCities }
+  const percent = Math.round(combined * (outsideCities ? OUTSIDE_CITY_FACTOR : 1))
+  return { percent, matched, missing, outsideCities, breakdown }
+}
+
+const BREAKDOWN_LABEL: Record<MatchComponent, string> = {
+  skills: "Skills",
+  experience: "Experience",
+  education: "Education",
+}
+
+/** "Skills 33% · Education 100%" for a tooltip; parts the job doesn't ask about are skipped. */
+export function describeMatchBreakdown(breakdown: MatchBreakdown) {
+  return (Object.keys(BREAKDOWN_LABEL) as MatchComponent[])
+    .filter((key) => breakdown[key] !== null)
+    .map((key) => `${BREAKDOWN_LABEL[key]} ${breakdown[key]}%`)
+    .join(" · ")
 }
 
 export function profileMatchPercent(opts: Parameters<typeof profileMatch>[0]) {

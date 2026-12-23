@@ -1,6 +1,8 @@
 /**
  * Who may open a student's full profile (/candidates/[id], the link behind "Share").
- * The site promises students that only verified employers and their career office see it.
+ * Verified employers and the career office always see it. Everyone else (signed-out visitors,
+ * other students, unverified employers) sees only the public view, and only when the student
+ * turned on "Anyone" (student_profiles.public_profile, DEV-72).
  */
 export type ProfileAccess =
   | { ok: true }
@@ -22,4 +24,22 @@ export function studentProfileAccess(input: {
     return input.recruiterApproved === true ? { ok: true } : { ok: false, reason: "unverified_employer" }
   }
   return { ok: false, reason: "not_allowed" }
+}
+
+/**
+ * What /candidates/[id] shows (DEV-72):
+ * - "full": the student, verified employers, the career office and admins, whatever the setting.
+ * - "public": anyone else, when the student turned on "Anyone". No CV, CGPA, contact details,
+ *   cities, notes or pipeline data.
+ * - "private": anyone else while "Anyone" is off (the default). Nothing about the student is shown.
+ */
+export type ProfileView =
+  | { view: "full" }
+  | { view: "public" }
+  | { view: "private"; reason: Exclude<ProfileAccess, { ok: true }>["reason"] }
+
+export function studentProfileView(access: ProfileAccess, publicProfile: boolean | null | undefined): ProfileView {
+  if (access.ok) return { view: "full" }
+  if (publicProfile === true) return { view: "public" }
+  return { view: "private", reason: access.reason }
 }

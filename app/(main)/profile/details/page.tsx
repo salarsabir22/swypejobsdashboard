@@ -7,6 +7,7 @@ import { mergeContact } from "@/lib/profile/contact"
 import { parseCareerHistory } from "@/lib/profile/career"
 import { studentCompleteness } from "@/lib/profile/completeness"
 import { DiscoverableCard } from "@/components/profile/DiscoverableCard"
+import { PublicProfileCard } from "@/components/profile/PublicProfileCard"
 import { EmailPreferencesCard } from "@/components/profile/EmailPreferencesCard"
 import { AccountSettingsForm } from "@/components/account/AccountSettingsForm"
 import { DeleteAccountCard } from "@/components/account/DeleteAccountCard"
@@ -124,6 +125,11 @@ export default async function ProfileDetailsPage() {
             available={Boolean(row) && "discoverable" in (row as object)}
             initialOn={Boolean((row as { discoverable?: boolean | null } | null)?.discoverable)}
             initialNote={(row as { discoverable_note?: string | null } | null)?.discoverable_note || ""}
+          />
+          <PublicProfileCard
+            userId={user.id}
+            available={Boolean(row) && "public_profile" in (row as object)}
+            initialOn={(row as { public_profile?: boolean | null } | null)?.public_profile === true}
           />
           <section id="notifications" aria-label="Notifications" className="scroll-mt-24">
             <EmailPreferencesCard userId={user.id} enabled={emailsOn} role="student" />

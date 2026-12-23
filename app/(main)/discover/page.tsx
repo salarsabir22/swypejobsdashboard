@@ -99,6 +99,7 @@ export default async function DiscoverPage() {
     department?: string | null
     preferred_locations?: string[] | null
     university?: string | null
+    work_history?: unknown
   } | null
 
   const requirements = await readStudentRequirements(createAdminClient(), user.id).catch(() => null)
@@ -119,6 +120,7 @@ export default async function DiscoverPage() {
       gender={student?.gender ?? requirements?.gender ?? null}
       department={student?.department ?? null}
       preferredLocations={student?.preferred_locations ?? []}
+      workHistory={student?.work_history ?? null}
       university={membership.university || student?.university || null}
       campusConnected={membership.campusConnected !== false}
       selfImageUrl={publicStorageUrl(supabase, "avatars", profile.avatar_url)}

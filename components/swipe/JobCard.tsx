@@ -1,7 +1,7 @@
 import { Building2 } from "lucide-react"
 import type { Job } from "@/types"
 import { cn, formatRelativeTime } from "@/lib/utils"
-import { skillOverlap, profileMatch } from "@/lib/match/fit"
+import { describeMatchBreakdown, profileMatch, skillOverlap, type MatchStudent } from "@/lib/match/fit"
 import { fitEncouragement, isEarlyApplicant, jobRequiresVideo } from "@/lib/jobs/badges"
 import { formatSalary } from "@/lib/jobs/salary"
 import { deadlineLabel, deadlineSoon } from "@/lib/jobs/deadline"
@@ -27,6 +27,8 @@ interface JobCardProps {
   studentSkills?: string[] | null
   preferredCategories?: string[] | null
   studentLocations?: string[] | null
+  /** Degree, CGPA, class year and work history, for the experience and education parts of the match. */
+  matchStudent?: MatchStudent | null
 }
 
 export function JobCard({
@@ -37,6 +39,7 @@ export function JobCard({
   reasons,
   studentSkills,
   studentLocations,
+  matchStudent,
 }: JobCardProps) {
   const company = Array.isArray(job.recruiter_profiles) ? job.recruiter_profiles[0] : job.recruiter_profiles
   const typeLabel = JOB_TYPE_LABEL[job.job_type] ?? job.job_type
@@ -58,6 +61,8 @@ export function JobCard({
     jobLocation: job.location,
     studentLocations,
     remote: job.is_remote,
+    job,
+    student: matchStudent,
   })
   // The chips and the "x of y" line use the same lists as the percentage, so they always agree.
   const matched = fit?.matched ?? skillOverlap(studentSkills, job.required_skills)
@@ -71,6 +76,7 @@ export function JobCard({
   const requiresVideo = jobRequiresVideo(job)
   const early = isEarlyApplicant(job.application_count)
   const matchPct = fit?.percent ?? null
+  const matchParts = fit ? describeMatchBreakdown(fit.breakdown) : ""
   // Below 80% the line only repeats the match badge above it.
   const encouragement = matchPct != null && matchPct >= 80 ? fitEncouragement({ matchPercent: matchPct }) : null
 
@@ -129,7 +135,10 @@ export function JobCard({
           </span>
         </span>
         {matchPct != null ? (
-          <span className="shrink-0 rounded-full bg-sj-green-bg px-2.5 py-1 text-[0.8125rem] font-semibold text-sj-green">
+          <span
+            className="shrink-0 rounded-full bg-sj-green-bg px-2.5 py-1 text-[0.8125rem] font-semibold text-sj-green"
+            title={matchParts ? `${matchParts}${fit?.outsideCities ? " · outside your cities" : ""}` : undefined}
+          >
             {matchPct}% match
           </span>
         ) : null}

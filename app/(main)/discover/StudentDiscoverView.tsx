@@ -30,6 +30,7 @@ import {
   jobFitScore,
   normalizeRankingWeights,
   whyThisJob,
+  type MatchStudent,
   type RankingWeights,
 } from "@/lib/match/fit"
 import { applyHref, jobAsksQuestions } from "@/lib/jobs/screening"
@@ -116,6 +117,7 @@ export function StudentDiscoverView({
   gender,
   department,
   preferredLocations,
+  workHistory,
   university,
   campusConnected = true,
   selfImageUrl,
@@ -134,6 +136,8 @@ export function StudentDiscoverView({
   gender?: string | null
   department?: string | null
   preferredLocations?: string[] | null
+  /** student_profiles.work_history, for the experience part of the match % (DEV-75). */
+  workHistory?: unknown
   university?: string | null
   /** False when CDC disconnected this student from the career center (SwypeJobs account stays active). */
   campusConnected?: boolean
@@ -176,6 +180,19 @@ export function StudentDiscoverView({
   const [matchImage, setMatchImage] = useState<string | null>(null)
   const [rankingWeights, setRankingWeights] = useState<RankingWeights>(DEFAULT_RANKING_WEIGHTS)
   const jobsRef = useRef<Job[]>([])
+  const matchStudent = useMemo<MatchStudent>(
+    () => ({
+      degree,
+      department,
+      graduation_year: graduationYear,
+      cgpa,
+      still_enrolled: stillEnrolled,
+      current_semester: currentSemester,
+      is_alumni: isAlumni,
+      work_history: workHistory,
+    }),
+    [degree, department, graduationYear, cgpa, stillEnrolled, currentSemester, isAlumni, workHistory]
+  )
   const loadingMoreRef = useRef(false)
   const hasMoreRef = useRef(false)
 
@@ -921,6 +938,7 @@ export function StudentDiscoverView({
                     studentSkills={skills}
                     preferredCategories={preferredCategories}
                     studentLocations={preferredLocations}
+                    matchStudent={matchStudent}
                   />
                 </div>
               ) : null}
@@ -938,6 +956,7 @@ export function StudentDiscoverView({
                   studentSkills={skills}
                   preferredCategories={preferredCategories}
                   studentLocations={preferredLocations}
+                  matchStudent={matchStudent}
                   onOpenCompany={() => router.push(`/company/${currentJob.recruiter_id}`)}
                   onOpenListing={() => router.push(`/jobs/${currentJob.id}`)}
                 />
