@@ -6,6 +6,7 @@ import Link from "next/link"
 import { cn, formatDate } from "@/lib/utils"
 import { formatSalary } from "@/lib/jobs/salary"
 import { applicationStatus } from "@/lib/match/fit"
+import { isAuthLockError } from "@/lib/supabase/lock-error"
 import { STAGE_REACH, reachedApplicationStage, type ApplicationStageFilter } from "@/lib/match/application-stage"
 import { withTimeout } from "@/lib/async"
 import { Button } from "@/components/ui/button"
@@ -85,7 +86,7 @@ export function StudentMatchesView({
   }
   const activeRequest = useRef<AbortController | null>(null)
 
-  const loadApplications = useCallback(async () => {
+  const loadApplications = useCallback(async (attempt = 0) => {
     activeRequest.current?.abort()
     const controller = new AbortController()
     activeRequest.current = controller
@@ -162,6 +163,12 @@ export function StudentMatchesView({
       })
     } catch (requestError) {
       if (activeRequest.current !== controller) return
+      // DEV-51: a stolen sign-in lock is not a real failure; try again quietly.
+      if (attempt < 2 && isAuthLockError(requestError)) {
+        activeRequest.current = null
+        setTimeout(() => void loadApplications(attempt + 1), 400 * (attempt + 1))
+        return
+      }
       setError(requestError instanceof Error ? requestError.message : "Could not load applications.")
     } finally {
       if (activeRequest.current === controller) {
@@ -304,7 +311,7 @@ export function StudentMatchesView({
             { key: "offer", n: reachedStage("offer").length, label: "Offer", hint: "They made you an offer" },
           ] as const).map((step) => {
             const selected = step.key === null ? view === "active" && stage === null : stage === step.key
-            const highlight = stage === null ? step.key === "shortlisted" && step.n > 0 : selected
+            const highlight = selected
             return (
               <li key={step.label} className="min-w-0 border-b border-r border-sj-line sm:border-b-0 sm:last:border-r-0">
                 <button

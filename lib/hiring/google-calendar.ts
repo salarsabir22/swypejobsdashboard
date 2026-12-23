@@ -43,7 +43,8 @@ export function googleAuthUrl(opts: { origin: string; state: string }) {
   url.searchParams.set("response_type", "code")
   url.searchParams.set("scope", GOOGLE_CALENDAR_SCOPES)
   url.searchParams.set("access_type", "offline")
-  url.searchParams.set("prompt", "consent")
+  // select_account: always offer Google's account chooser, so a different account can be picked (DEV-55).
+  url.searchParams.set("prompt", "consent select_account")
   url.searchParams.set("include_granted_scopes", "true")
   url.searchParams.set("state", opts.state)
   return url.toString()

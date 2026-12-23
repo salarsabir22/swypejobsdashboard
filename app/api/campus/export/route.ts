@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { readCampusAccess, writeCampusAudit } from "@/lib/campus/access"
 import { canCampus, scopedCampus } from "@/lib/campus/rbac"
 import { buildCampusExport, isCampusExportDataset } from "@/lib/campus/export"
-import { loadCampusSnapshot } from "@/lib/campus/metrics"
+import { loadCampusSnapshotFresh } from "@/lib/campus/metrics"
 import { toCsvSheets, toPdf } from "@/lib/export/formats"
 import { toXlsx, XLSX_MIME } from "@/lib/export/xlsx"
 
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
   const to = url.searchParams.get("to")
 
   try {
-    const snapshot = await loadCampusSnapshot(access, campus, range, { from, to })
+    const snapshot = await loadCampusSnapshotFresh(access, campus, range, { from, to })
     const result = buildCampusExport(snapshot, dataset)
     void writeCampusAudit(access.userId, "export", dataset, dataset, { format, sheets: result.sheets.length, university: campus || null, range: range || null }).catch(() => undefined)
 

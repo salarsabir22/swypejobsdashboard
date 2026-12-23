@@ -27,6 +27,15 @@ type CalendarStatus = { configured: boolean; connected: boolean; email: string |
 type GroupOption = { id: string; name: string; kind: string; memberCount: number }
 type SearchHit = { id: string; title: string; subtitle?: string | null; kind: "person" | "company" }
 
+/** Red asterisk for required fields (DEV-53). Screen readers get "required" from the field itself. */
+function RequiredMark() {
+  return (
+    <span className="ml-0.5 font-semibold text-destructive" aria-hidden>
+      *
+    </span>
+  )
+}
+
 export function EventCreateForm({ university }: { university: string }) {
   const { toast } = useToast()
   const router = useRouter()
@@ -46,6 +55,17 @@ export function EventCreateForm({ university }: { university: string }) {
   const [calendar, setCalendar] = useState<CalendarStatus | null>(null)
   const [addToCalendar, setAddToCalendar] = useState(true)
   const connectHref = useGoogleCalendarConnectHref("/campus/events")
+  const disconnectCalendar = async () => {
+    const res = await fetch("/api/calendar/google/disconnect", { method: "POST" })
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null
+      toast({ variant: "destructive", title: "Couldn’t disconnect Google Calendar", description: body?.error })
+      return
+    }
+    setCalendar((prev) => (prev ? { ...prev, connected: false, email: null } : prev))
+    setAddToCalendar(false)
+    toast({ title: "Google Calendar disconnected" })
+  }
   const [attachments, setAttachments] = useState<CampusAttachment[]>([])
   const [pendingLink, setPendingLink] = useState("")
   const [registrationRequired, setRegistrationRequired] = useState(true)
@@ -273,8 +293,12 @@ export function EventCreateForm({ university }: { university: string }) {
   return (
     <form onSubmit={(e) => void save(e)} noValidate className="space-y-4">
       <h3 className="font-display text-base font-bold text-sj-ink">Event details</h3>
+      {/* DEV-53: mark what must be filled before publishing. */}
+      <p className="-mt-2 text-xs text-muted-foreground">
+        Fields marked <span className="font-semibold text-destructive">*</span> are required.
+      </p>
       <div className="space-y-1.5">
-        <Label htmlFor="event-title">Title</Label>
+        <Label htmlFor="event-title">Title<RequiredMark /></Label>
         <Input
           id="event-title"
           value={title}
@@ -300,8 +324,8 @@ export function EventCreateForm({ university }: { university: string }) {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="event-starts">Starts ({APP_TIMEZONE_LABEL})</Label>
-          <DateTimePicker id="event-starts" value={starts} onChange={setStarts} min={nowLocal} minuteStep={15} />
+          <Label htmlFor="event-starts">Starts ({APP_TIMEZONE_LABEL})<RequiredMark /></Label>
+          <DateTimePicker id="event-starts" value={starts} onChange={setStarts} min={nowLocal} minuteStep={15} required />
         </div>
       </div>
 
@@ -338,7 +362,7 @@ export function EventCreateForm({ university }: { university: string }) {
 
       {format === "onsite" ? (
         <div className="space-y-1.5">
-          <Label htmlFor="event-venue">Venue</Label>
+          <Label htmlFor="event-venue">Venue<RequiredMark /></Label>
           <Input
             id="event-venue"
             value={venue}
@@ -366,6 +390,21 @@ export function EventCreateForm({ university }: { university: string }) {
                 {calendar.email ? <span className="mt-0.5 block text-muted-foreground">Connected as {calendar.email}</span> : null}
               </span>
             </label>
+          ) : null}
+          {calendar?.connected ? (
+            // DEV-55: a way to switch to another Google account, or remove this one.
+            <div className="flex flex-wrap gap-x-4 gap-y-1 pl-6 text-sm">
+              <a href={connectHref} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline sm:min-h-0">
+                Use a different account
+              </a>
+              <button
+                type="button"
+                className="inline-flex min-h-11 cursor-pointer items-center font-medium text-muted-foreground hover:text-foreground hover:underline sm:min-h-0"
+                onClick={() => void disconnectCalendar()}
+              >
+                Disconnect
+              </button>
+            </div>
           ) : (
             // Always offered when not connected (DEV-29); the round trip returns to this page.
             <div className="space-y-2">
@@ -434,7 +473,7 @@ export function EventCreateForm({ university }: { university: string }) {
       </div>
 
       <div className="space-y-2">
-        <h3 className="font-display text-base font-bold text-sj-ink">Who should see it</h3>
+        <h3 className="font-display text-base font-bold text-sj-ink">Who should see it<RequiredMark /></h3>
         <p className="text-[0.8125rem] text-muted-foreground">Pick an audience. You can also add saved groups, people or companies.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="flex items-start gap-3 rounded-2xl border border-border bg-secondary/40 p-3 text-sm">

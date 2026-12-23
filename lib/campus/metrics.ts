@@ -1046,3 +1046,28 @@ export const loadCampusSnapshot = cache(async (
     access: { ...access, university: university || access.university },
   }
 })
+
+/**
+ * Uncached snapshot for downloads. The cached one can be up to a minute stale, and the first
+ * request after it expires still gets the old numbers, so a CSV and an Excel file downloaded
+ * seconds apart showed different counts (DEV-33: 33 vs 35 applications).
+ */
+export async function loadCampusSnapshotFresh(
+  access: CampusAccess,
+  universityFilter?: string | null,
+  rangeId?: string | null,
+  bounds?: CampusRangeBounds | null
+): Promise<CampusSnapshot> {
+  const university = universityFilter ?? access.university
+  const period = parseCampusRange(rangeId, bounds || undefined)
+  const snapshot = await buildCampusSnapshot(
+    {
+      ...access,
+      university: university || null,
+      universities: university ? [university] : access.universities,
+    },
+    university,
+    period
+  )
+  return { ...snapshot, access: { ...access, university: university || access.university } }
+}

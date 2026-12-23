@@ -245,7 +245,9 @@ export async function StudentDashboardView({
     matchRows.filter((row) => !row.is_archived && stages.includes(row.pipeline_status || "chatting")).length
   const tracker = [
     { label: "Saved", value: savedJobs.length, href: "/saved", icon: Bookmark },
-    { label: "Applied", value: appliedJobs.length, href: "/matches", icon: Send },
+    // DEV-52: count every application, like the Applications page, including ones whose job
+    // was since closed or removed (appliedJobs skips those because there is no job to show).
+    { label: "Applied", value: swipeJobs.filter((row) => row.direction === "right").length, href: "/matches", icon: Send },
     // Each tile opens Applications filtered to the same applications it counts (DEV-43).
     { label: "Employer interested", value: matchRows.filter((row) => !row.is_archived).length, href: "/matches?stage=interested", icon: Users },
     { label: "Interviews", value: stageCount("interview"), href: "/matches?stage=interview", icon: CalendarClock },

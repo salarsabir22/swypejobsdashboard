@@ -31,6 +31,14 @@ import { ResumePreview } from "@/components/resume/ResumePreview"
 import { DashboardEmptyState } from "@/components/dashboard/DashboardEmptyState"
 import { studentProfileAccess, type ProfileAccess } from "@/lib/profile/profile-access"
 
+/**
+ * DEV-56: open the CV preview at page width, without the PDF viewer's thumbnail strip and
+ * toolbar. Browsers that ignore these settings show the PDF as before.
+ */
+function pdfPreviewSrc(href: string) {
+  return `${href.split("#")[0]}#toolbar=0&navpanes=0&view=FitH`
+}
+
 export default async function CandidatePublicPage({
   params,
   searchParams,
@@ -358,7 +366,7 @@ export default async function CandidatePublicPage({
                 </div>
                 {resumeHref ? (
                   <iframe
-                    src={resumeHref}
+                    src={cvIsPdf ? pdfPreviewSrc(resumeHref) : resumeHref}
                     title={`${name} CV`}
                     className="h-[70vh] w-full rounded-xl border border-border bg-muted"
                   />
@@ -544,7 +552,7 @@ export default async function CandidatePublicPage({
                 </div>
                 {cvIsPdf ? (
                   <iframe
-                    src={resumeHref}
+                    src={pdfPreviewSrc(resumeHref)}
                     title={`${name} CV`}
                     loading="lazy"
                     className="hidden h-[32rem] w-full rounded-xl border border-sj-line bg-white sm:block"

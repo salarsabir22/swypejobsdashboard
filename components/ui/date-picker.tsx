@@ -296,7 +296,13 @@ export function DateTimePicker({
             </SelectContent>
           </Select>
         </div>
-        <p className="px-3 pb-3 text-xs text-muted-foreground">Times are in {APP_TIMEZONE_LABEL}.</p>
+        {/* DEV-54: a clear way to finish after picking the day and time. */}
+        <div className="flex items-center justify-between gap-3 px-3 pb-3">
+          <p className="text-xs text-muted-foreground">Times are in {APP_TIMEZONE_LABEL}.</p>
+          <Button type="button" size="sm" className="h-9 rounded-full px-4" onClick={() => setOpen(false)}>
+            Done
+          </Button>
+        </div>
       </PopoverContent>
     </Popover>
   )
