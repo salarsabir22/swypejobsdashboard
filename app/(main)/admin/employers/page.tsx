@@ -231,8 +231,9 @@ export default async function AdminEmployersPage({
 
       <DashboardPanel title="Tiers, seats, and ghosting">
         <p className="text-[0.875rem] text-muted-foreground">
-          Plans live in employer_billing (free / paid / enterprise). A company owner adds recruiters from the company
-          page. Each recruiter posts jobs and reviews applications in their own portal.
+          Each company is on Free (3 open jobs, 1 seat) or Pro (3 open jobs, up to 5 seats), stored in companies.plan.
+          Move a company to Pro from the SQL editor until billing is live. A company owner adds recruiters from the
+          company page. Each recruiter posts jobs and reviews applications in their own portal.
         </p>
       </DashboardPanel>
     </AdminFrame>

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation"
 import { listActiveEmployerPartnerUniversities } from "@/lib/campus/partnership"
 import { publicStorageUrl } from "@/lib/storage/signed-url"
 import { isCompanySchemaMissing } from "@/lib/companies"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { loadCompanyPlanUsage } from "@/lib/plans-server"
 import { CompanyWorkspace, type CompanyInvite, type CompanyMember, type CompanyProfile } from "@/components/company/CompanyWorkspace"
 
 type MemberRow = {
@@ -88,10 +90,11 @@ export default async function CompanyWorkspacePage() {
     }
   }
 
-  const [{ data: recruiter }, { data: jobRows }, partners] = await Promise.all([
+  const [{ data: recruiter }, { data: jobRows }, partners, planUsage] = await Promise.all([
     supabase.from("recruiter_profiles").select("is_approved, logo_url").eq("id", user.id).maybeSingle(),
     supabase.from("jobs").select("location, is_remote").eq("recruiter_id", user.id).eq("is_active", true).limit(200),
     listActiveEmployerPartnerUniversities(user.id).catch(() => null),
+    loadCompanyPlanUsage(createAdminClient(), user.id).catch(() => null),
   ])
   const byPlace = new Map<string, number>()
   for (const job of (jobRows || []) as { location: string | null; is_remote: boolean | null }[]) {
@@ -113,6 +116,9 @@ export default async function CompanyWorkspacePage() {
       members={members}
       invites={invites}
       schemaReady={schemaReady}
+      plan={planUsage?.plan || "free"}
+      seatsUsed={planUsage?.seatsUsed ?? members.length + invites.length}
+      activeJobs={planUsage?.activeJobs ?? null}
     />
   )
 }

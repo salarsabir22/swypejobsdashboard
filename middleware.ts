@@ -12,6 +12,7 @@ const PUBLIC_PREFIXES = [
   "/reset-password",
   "/privacy",
   "/terms",
+  "/pricing",
   "/candidates",
   "/invite",
   "/help",

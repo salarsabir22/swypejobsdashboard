@@ -1,8 +1,49 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { loadCompanyPlanUsage } from "@/lib/plans-server"
+import { checkSeatLimit, UPGRADE_PATH } from "@/lib/plans"
 
 export const runtime = "nodejs"
+
+/**
+ * The company owner adds a recruiter (DEV-68: within the plan's seats). The seat check runs
+ * here first so the owner gets a clear reason; the database trigger is the backstop.
+ */
+export async function POST(request: Request) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 })
+
+  const body = (await request.json().catch(() => null)) as { email?: string; name?: string; area?: string } | null
+  const email = body?.email?.trim().toLowerCase() || ""
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json({ error: "Enter their full work email, e.g. joshua@company.com." }, { status: 400 })
+  }
+
+  const admin = createAdminClient()
+  const usage = await loadCompanyPlanUsage(admin, user.id)
+  if (!usage.companyId || usage.role !== "owner") {
+    return NextResponse.json({ error: "Only the company owner can add recruiters." }, { status: 403 })
+  }
+  const seats = checkSeatLimit(usage.plan, usage.seatsUsed)
+  if (!seats.ok) {
+    return NextResponse.json(
+      { error: seats.message, code: "seat_limit", plan: usage.plan, upgradeUrl: UPGRADE_PATH },
+      { status: 403 }
+    )
+  }
+
+  const { error } = await supabase.rpc("add_company_recruiter", {
+    invite_email: email,
+    invite_name: body?.name?.trim().slice(0, 120) || "",
+    hiring_area: body?.area?.trim().slice(0, 120) || "",
+  })
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  return NextResponse.json({ ok: true })
+}
 
 /**
  * The company owner removes a recruiter from the company, or withdraws an invite that
