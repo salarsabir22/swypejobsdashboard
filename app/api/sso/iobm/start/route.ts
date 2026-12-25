@@ -31,7 +31,6 @@ export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin
   const oidcIssuer = process.env.IOBM_OIDC_ISSUER?.replace(/\/$/, "")
   const oidcClientId = process.env.IOBM_OIDC_CLIENT_ID
-  const samlSso = process.env.IOBM_SAML_IDP_SSO_URL
 
   if (oidcIssuer && oidcClientId) {
     try {
@@ -50,12 +49,6 @@ export async function GET(request: NextRequest) {
     } catch {
       return fail(request, portalRaw, "IoBM OIDC is not reachable. Try again or use Google campus sign-in.")
     }
-  }
-
-  if (samlSso) {
-    const sso = new URL(samlSso)
-    sso.searchParams.set("RelayState", nonce)
-    return NextResponse.redirect(sso)
   }
 
   const google = new URL("/iobm/sso/google", origin)

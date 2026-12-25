@@ -11,7 +11,7 @@ import {
   studentCompleteness,
   type StudentOnboardingFields,
 } from "@/lib/profile/completeness"
-import { normalizeModules, type AdminStaffRole } from "@/lib/admin/modules"
+import { resolveStaff } from "@/lib/admin/staff-role"
 import { canonicalizeUniversity } from "@/lib/campus/student-campus"
 import { parseResumeLibrary } from "@/lib/resume/schema"
 import { IOBM_UNIVERSITY_NAME } from "@/lib/sso/iobm"
@@ -128,15 +128,10 @@ export const loadAppShellUser = cache(async (requireOnboarding = false): Promise
       canonicalizeUniversity(student?.university || metaUni) ||
       (user.user_metadata?.sso === "iobm" ? IOBM_UNIVERSITY_NAME : null)
   } else if (role === "admin") {
-    const { data: staff, error: staffError } = await supabase
-      .from("platform_staff")
-      .select("staff_role, modules")
-      .eq("user_id", user.id)
-      .maybeSingle()
-    const staffRole: AdminStaffRole = staffError
-      ? "super_admin"
-      : (staff?.staff_role as AdminStaffRole) || "moderator"
-    adminModules = normalizeModules(staffError ? ["all"] : (staff?.modules as string[] | null), staffRole)
+    const staff = resolveStaff(
+      await supabase.from("platform_staff").select("staff_role, modules").eq("user_id", user.id).maybeSingle()
+    )
+    adminModules = staff?.modules ?? ["home"]
   } else if (role === "university") {
     const first = await supabase
       .from("campus_staff")

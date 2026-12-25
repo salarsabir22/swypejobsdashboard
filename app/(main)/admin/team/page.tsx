@@ -1,4 +1,5 @@
 import { requireAdminModule } from "@/lib/admin/access"
+import { normalizeModules, type AdminStaffRole } from "@/lib/admin/modules"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { AdminFrame } from "@/components/admin/AdminFrame"
 import { AuditLogFilter, TeamInviteForm, TeamRoleSelect } from "@/components/admin/TeamAdminPanel"
@@ -6,6 +7,7 @@ import { DashboardPanel } from "@/components/dashboard/DashboardPanel"
 
 export default async function AdminTeamPage() {
   const admin = await requireAdminModule("team")
+  const canManage = admin.staffRole === "super_admin"
   const supabase = createAdminClient()
   const [{ data: admins }, { data: staff }, { data: audit }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, created_at").eq("role", "admin").limit(100),
@@ -26,19 +28,28 @@ export default async function AdminTeamPage() {
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <DashboardPanel title="Invite admin">
-          <TeamInviteForm />
+          {canManage ? (
+            <TeamInviteForm />
+          ) : (
+            <p className="text-[0.875rem] text-muted-foreground">Only super admins can invite admins or change roles.</p>
+          )}
         </DashboardPanel>
         <DashboardPanel title="Admins">
           <ul className="space-y-3 text-[0.875rem]">
             {(admins || []).map((a) => {
               const row = (staff || []).find((s) => s.user_id === a.id)
+              const role = (row?.staff_role as AdminStaffRole) || "moderator"
               return (
                 <li key={a.id} className="space-y-2 rounded-xl border border-border p-3">
                   <p className="font-medium">{a.full_name || a.id}</p>
                   <p className="text-[0.8125rem] text-muted-foreground">
-                    {(row?.modules || ["all"]).join(", ")}
+                    {normalizeModules(row?.modules, role).join(", ")}
                   </p>
-                  <TeamRoleSelect userId={a.id} currentRole={row?.staff_role || "super_admin"} />
+                  {canManage ? (
+                    <TeamRoleSelect userId={a.id} currentRole={role} />
+                  ) : (
+                    <p className="text-[0.8125rem] capitalize">{role.replace("_", " ")}</p>
+                  )}
                 </li>
               )
             })}

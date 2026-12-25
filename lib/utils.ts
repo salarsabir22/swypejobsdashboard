@@ -46,6 +46,8 @@ export function getInitials(name: string) {
 export function safeInternalPath(path: string | null | undefined): string | null {
   if (!path) return null
   if (!path.startsWith("/") || path.startsWith("//")) return null
+  // Browsers treat a backslash as "/" and drop tabs and newlines, so either can turn a path into another site.
+  if (/[\\\u0000-\u001f]/.test(path)) return null
   if (path.includes("://")) return null
   return path
 }

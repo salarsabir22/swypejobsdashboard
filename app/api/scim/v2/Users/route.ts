@@ -7,6 +7,7 @@ import {
   upsertSsoIdentity,
   type SsoAffiliation,
 } from "@/lib/sso/identity"
+import { scimBoolean } from "@/lib/sso/scim-active"
 import { requireScimBearer, scimUserResource } from "@/lib/sso/scim-auth"
 
 export const runtime = "nodejs"
@@ -69,7 +70,8 @@ export async function POST(request: Request) {
   const affiliation = affiliationFrom(body)
   const portal = affiliation === "faculty" ? "faculty" : affiliation === "alumni" ? "alumni" : "student"
   await applyCampusPortal({ userId: resolved.userId, portal, fullName: name?.formatted })
-  if (body.active === false) await setSsoStatus(resolved.userId, "deprovisioned")
+  const inactive = scimBoolean(body.active) === false
+  if (inactive) await setSsoStatus(resolved.userId, "deprovisioned")
   else {
     await upsertSsoIdentity({
       userId: resolved.userId,
@@ -87,7 +89,7 @@ export async function POST(request: Request) {
     user_id: resolved.userId,
     email,
     subject,
-    status: body.active === false ? "deprovisioned" : "active",
+    status: inactive ? "deprovisioned" : "active",
     affiliation,
   }
   return NextResponse.json(scimUserResource(row), { status: 201 })

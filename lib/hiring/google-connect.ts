@@ -3,7 +3,7 @@
 
 /** True for a path on this site: "//host" and "/\\host" also start with "/" but leave it. */
 export function isSameSitePath(path: string | null | undefined): path is string {
-  return typeof path === "string" && /^\/(?![/\\])/.test(path)
+  return typeof path === "string" && /^\/(?![/\\])/.test(path) && !/[\u0000-\u001f]/.test(path)
 }
 
 /** The current page minus any earlier ?calendar= result, so it can be returned to. */

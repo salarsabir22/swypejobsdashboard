@@ -5,10 +5,10 @@ import { getRequestUser } from "@/lib/nav/app-shell-user"
 import {
   canAccessModule,
   moduleForPath,
-  normalizeModules,
   type AdminModule,
   type AdminStaffRole,
 } from "@/lib/admin/modules"
+import { resolveStaff } from "@/lib/admin/staff-role"
 
 export type { AdminStaffRole, AdminModule }
 
@@ -23,19 +23,13 @@ export const requireAdmin = cache(async () => {
 
   const profile = profileRes.data
   if (profile?.role !== "admin") redirect("/discover")
-  // Table missing → bootstrap as super_admin. Row missing → least privilege (moderator), not full access.
-  const staffRole: AdminStaffRole = staffRes.error
-    ? "super_admin"
-    : (staffRes.data?.staff_role as AdminStaffRole) || "moderator"
-  const modules = normalizeModules(
-    staffRes.error ? ["all"] : (staffRes.data?.modules as string[] | null),
-    staffRole,
-  )
+  const staff = resolveStaff(staffRes)
+  if (!staff) throw new Error("Couldn’t check your admin access. Try again.")
   return {
     userId: user.id,
     name: profile.full_name,
-    staffRole,
-    modules,
+    staffRole: staff.staffRole,
+    modules: staff.modules,
   }
 })
 

@@ -3,10 +3,9 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import {
   canAccessModule,
-  normalizeModules,
   type AdminModule,
-  type AdminStaffRole,
 } from "@/lib/admin/modules"
+import { resolveStaff } from "@/lib/admin/staff-role"
 
 export async function requireAdminApi(module?: AdminModule) {
   const supabase = await createClient()
@@ -24,13 +23,11 @@ export async function requireAdminApi(module?: AdminModule) {
     return { error: NextResponse.json({ error: "Admin access required." }, { status: 403 }) }
   }
 
-  const staffRole: AdminStaffRole = staffRes.error
-    ? "super_admin"
-    : (staffRes.data?.staff_role as AdminStaffRole) || "moderator"
-  const modules = normalizeModules(
-    staffRes.error ? ["all"] : (staffRes.data?.modules as string[] | null),
-    staffRole,
-  )
+  const staff = resolveStaff(staffRes)
+  if (!staff) {
+    return { error: NextResponse.json({ error: "Couldn’t check your admin access. Try again." }, { status: 503 }) }
+  }
+  const { staffRole, modules } = staff
 
   if (module && !canAccessModule(modules, module)) {
     return { error: NextResponse.json({ error: "Module access denied." }, { status: 403 }) }

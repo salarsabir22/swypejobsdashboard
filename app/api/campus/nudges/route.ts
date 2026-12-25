@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { requireCampusCapabilityApi } from "@/lib/campus/staff-api"
 import { writeCampusAudit } from "@/lib/campus/access"
 import { directoryUniversity } from "@/lib/campus/directory"
+import { sameCampus } from "@/lib/jobs/curation"
 
 export const runtime = "nodejs"
 
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
   const studentIds = Array.isArray(body?.studentIds)
     ? [...new Set(body.studentIds.filter((id): id is string => typeof id === "string" && Boolean(id.trim())))]
     : []
-  const university = directoryUniversity(body?.university || staff.university || "")
+  const university = directoryUniversity((staff.isAdmin && body?.university) || staff.university || "")
 
   if (!title || !message) {
     return NextResponse.json({ error: "Title and message are required." }, { status: 400 })
@@ -34,7 +35,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No students in this segment." }, { status: 400 })
   }
 
-  const ids = studentIds.slice(0, 80)
+  let ids = studentIds.slice(0, 80)
+  if (!staff.isAdmin) {
+    // Career office staff can only message students at their own campus.
+    const { data, error } = await staff.admin.from("student_profiles").select("id, university").in("id", ids)
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+    ids = (data || []).filter((row) => sameCampus(row.university, staff.university)).map((row) => row.id as string)
+    if (!ids.length) {
+      return NextResponse.json({ error: "Those students are not in your campus directory." }, { status: 403 })
+    }
+  }
   const rows = ids.map((userId) => ({
     user_id: userId,
     type: "campus_nudge",

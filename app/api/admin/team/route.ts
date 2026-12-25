@@ -22,14 +22,19 @@ export async function POST(request: Request) {
     const action = body?.action
     const { admin, user, staffRole: actorRole } = auth
 
+    // Inviting someone or changing a role hands out permissions, so the "team" module alone isn't enough.
+    if (actorRole !== "super_admin") {
+      return NextResponse.json({ error: "Only super admins can invite admins or change roles." }, { status: 403 })
+    }
+
     if (action === "invite") {
       const email = body?.email?.trim().toLowerCase()
       const staffRole = (body?.staffRole || "moderator") as AdminStaffRole
       if (!email || !ROLES.includes(staffRole)) {
         return NextResponse.json({ error: "email and valid staffRole required." }, { status: 400 })
       }
-      if (staffRole === "super_admin" && actorRole !== "super_admin") {
-        return NextResponse.json({ error: "Only super admins can grant super_admin." }, { status: 403 })
+      if (email === user!.email?.toLowerCase()) {
+        return NextResponse.json({ error: "You’re already an admin." }, { status: 400 })
       }
       const modules = body?.modules?.length ? body.modules : DEFAULT_MODULES_BY_ROLE[staffRole]
 
@@ -73,9 +78,6 @@ export async function POST(request: Request) {
       const staffRole = body?.staffRole as AdminStaffRole
       if (!userId || !staffRole || !ROLES.includes(staffRole)) {
         return NextResponse.json({ error: "userId and valid staffRole required." }, { status: 400 })
-      }
-      if (staffRole === "super_admin" && actorRole !== "super_admin") {
-        return NextResponse.json({ error: "Only super admins can grant super_admin." }, { status: 403 })
       }
       if (userId === user!.id && staffRole !== "super_admin") {
         return NextResponse.json({ error: "Cannot demote yourself." }, { status: 400 })

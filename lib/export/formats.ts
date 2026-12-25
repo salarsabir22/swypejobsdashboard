@@ -290,7 +290,7 @@ export async function toPdf(opts: {
     const rowSize = 8
 
     const paintRow = (values: string[], face: PDFFont, header: boolean, zebra: boolean) => {
-      const wrapped = values.map((value) => wrap(value || "-", face, rowSize, colW - 8).slice(0, header ? 1 : 3))
+      const wrapped = values.map((value) => wrap(latin(value) || "-", face, rowSize, colW - 8).slice(0, header ? 1 : 3))
       const lines = Math.max(1, ...wrapped.map((w) => w.length))
       const padY = 6
       const height = lines * (rowSize + 2) + padY * 2
@@ -305,7 +305,7 @@ export async function toPdf(opts: {
       })
       wrapped.forEach((block, i) => {
         block.forEach((line, li) => {
-          page.drawText(latin(line), {
+          page.drawText(line, {
             x: MARGIN + 4 + i * colW,
             y: bottom + height - padY - rowSize - li * (rowSize + 2),
             size: rowSize,
