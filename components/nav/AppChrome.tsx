@@ -245,7 +245,13 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
   )
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-sj-page text-foreground selection:bg-sj-lav [--app-header-height:3rem] [--app-sidebar-width:0px] lg:[--app-header-height:0px] lg:[--app-sidebar-width:216px]">
+    <div
+      className={cn(
+        "min-h-screen overflow-x-hidden text-foreground selection:bg-sj-lav [--app-header-height:3rem] [--app-sidebar-width:0px] lg:[--app-header-height:0px] lg:[--app-sidebar-width:216px]",
+        // DEV-2: the career-office portal sits on cream so its white cards stand out.
+        user.role === "university" || onCampus ? "bg-sj-cream" : "bg-sj-page"
+      )}
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-sj-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"

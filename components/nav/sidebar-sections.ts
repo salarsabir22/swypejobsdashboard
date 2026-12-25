@@ -41,6 +41,8 @@ export type SidebarLink = {
 
 export type SidebarItem = SidebarLink & {
   children?: SidebarLink[]
+  /** Show one plain link, no dropdown: the sub-pages are tabs under the page title instead. */
+  flat?: boolean
 }
 
 export type SidebarSection = {
@@ -74,6 +76,7 @@ function fromCampus(items: CampusNavItem[]): SidebarItem[] {
     href: item.href,
     label: item.label,
     icon: item.icon,
+    flat: true, // DEV-2
     children: item.children?.map((child) => ({ href: child.href, label: child.label, icon: child.icon })),
   }))
 }

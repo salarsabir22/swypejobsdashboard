@@ -62,7 +62,7 @@ function NavLink({
       href={href}
       title={item.label}
       onClick={onNavigate}
-      aria-current={active && !item.children?.length ? "page" : undefined}
+      aria-current={active && (item.flat || !item.children?.length) ? "page" : undefined}
       className={cn(
         "relative flex flex-1 items-center gap-3 rounded-[10px] px-2.5 font-medium text-sj-ink transition-colors hover:bg-sj-lav-2 hover:text-sj-violet-deep",
         compact ? "min-h-[34px] text-[0.8125rem] text-sj-ink-2 max-lg:min-h-11" : "min-h-9 text-sm max-lg:min-h-11",
@@ -144,6 +144,7 @@ function AppSidebarNav({
           {collapsed && index > 0 ? <div className="mx-2 my-1 h-px bg-border/80" aria-hidden /> : null}
           {section.items.map((item) => {
             const active = itemActive(pathname, search, item)
+            const nested = !collapsed && !item.flat && item.children?.length ? item.children : null
             const expanded = open[item.href] ?? active
             const href = withCampusFilters(item.children?.length ? item.children[0].href : item.href, params)
 
@@ -161,7 +162,7 @@ function AppSidebarNav({
                     onNavigate={onNavigate}
                     compact={compact}
                   />
-                  {!collapsed && item.children?.length ? (
+                  {nested ? (
                     <button
                       type="button"
                       className="inline-flex h-9 w-8 shrink-0 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-[10px] text-sj-muted hover:bg-sj-lav-2 hover:text-sj-violet-deep"
@@ -173,9 +174,9 @@ function AppSidebarNav({
                     </button>
                   ) : null}
                 </div>
-                {!collapsed && expanded && item.children?.length ? (
+                {nested && expanded ? (
                   <ul className="mb-1 ml-[21px] mt-0.5 space-y-0.5 border-l border-sj-line pl-2.5">
-                    {item.children.map((child) => {
+                    {nested.map((child) => {
                       const childActive = linkActive(pathname, child.href, search, child.exact)
                       return (
                         <li key={child.href}>

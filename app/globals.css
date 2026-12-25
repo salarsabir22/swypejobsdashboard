@@ -81,6 +81,7 @@
   --sj-line: #E4E4E7;
   --sj-line-2: #D4D4D8;
   --sj-page: #FFFFFF;
+  --sj-cream: #F7F5F2;
   --sj-sand: #FFFFFF;
   --sj-stone: #FFFFFF;
   --sj-violet: #6D4AFF;
@@ -147,6 +148,7 @@
   --sj-line: #2E2E34;
   --sj-line-2: #45454E;
   --sj-page: #111113;
+  --sj-cream: #111113;
   --sj-sand: #1A1A1E;
   --sj-stone: #1A1A1E;
   --sj-violet: #7655FF;
@@ -204,6 +206,7 @@
   --sj-line: #E4E4E7;
   --sj-line-2: #D4D4D8;
   --sj-page: #FFFFFF;
+  --sj-cream: #F7F5F2;
   --sj-sand: #FFFFFF;
   --sj-stone: #FFFFFF;
   --sj-violet: #6D4AFF;
@@ -229,6 +232,7 @@
   --color-sj-line: var(--sj-line);
   --color-sj-line-2: var(--sj-line-2);
   --color-sj-page: var(--sj-page);
+  --color-sj-cream: var(--sj-cream);
   --color-sj-sand: var(--sj-sand);
   --color-sj-stone: var(--sj-stone);
   --color-sj-violet: var(--sj-violet);
