@@ -33,7 +33,7 @@ export function useCvUpload(userId: string, onUploaded?: () => void) {
     })
     const { error } = uploadError
       ? { error: uploadError }
-      : await supabase.from("student_profiles").update({ resume_url: path }).eq("id", userId)
+      : await supabase.from("student_profiles").upsert({ id: userId, resume_url: path }, { onConflict: "id" })
     setUploading(false)
     if (fileInput.current) fileInput.current.value = ""
     if (error) {

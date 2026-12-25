@@ -58,7 +58,7 @@ export function JobModerationPanel({
     return (
       <div className="space-y-2 border-t border-border pt-3">
         {status === "featured" ? (
-          <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-800">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-800 dark:text-emerald-300">
             <CheckCircle2 className="h-4 w-4" aria-hidden />
             Featured listing
           </p>

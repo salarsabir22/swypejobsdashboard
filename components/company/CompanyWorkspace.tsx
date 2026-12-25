@@ -567,19 +567,20 @@ export function CompanyWorkspace({
               </Link>
             </CardContent>
           </Card>
-          {/* DEV-70: the AI assistant is a Pro feature. The assistant itself isn't built yet. */}
+          {/* DEV-70: the AI assistant is a Pro feature. */}
           {canUseFeature(plan, "ai_chatbot") ? (
-            <Card>
-              <CardContent className="flex items-start gap-3 p-5">
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-sj-lav text-sj-violet-deep">
-                  <Sparkles className="size-4" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="font-display text-base font-bold tracking-[-0.02em] text-sj-ink">AI hiring assistant</h2>
-                  <p className="mt-0.5 text-sm text-sj-muted">Included in your Pro plan. It’s coming soon to your workspace.</p>
-                </div>
-              </CardContent>
-            </Card>
+            <Link
+              href="/assistant"
+              className="flex items-start gap-3 rounded-2xl border border-sj-line bg-card p-5 transition-colors hover:border-sj-lav-line hover:bg-sj-lav-2"
+            >
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-sj-lav text-sj-violet-deep">
+                <Sparkles className="size-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-display text-base font-bold tracking-[-0.02em] text-sj-ink">AI hiring assistant</span>
+                <span className="mt-0.5 block text-sm text-sj-muted">Draft job posts and compare applicants. Included in your Pro plan.</span>
+              </span>
+            </Link>
           ) : (
             <Link
               href={UPGRADE_PATH}

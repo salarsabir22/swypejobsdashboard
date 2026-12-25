@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronsUpDown, LogOut, Menu, MessageSquareText, Plus, Settings, UserRound } from "lucide-react"
+import { ChevronsUpDown, LogOut, Menu, MessageSquareText, Moon, Plus, Settings, Sun, UserRound } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { Logo } from "@/components/brand/Logo"
 import { CampusSearch } from "@/components/campus/CampusSearch"
@@ -17,6 +17,7 @@ import { profileSharePath } from "@/lib/share/profile-path"
 import { campusStaffCanSearch } from "@/lib/campus/staff-roles"
 import { formatIobmStaffRole } from "@/lib/sso/iobm"
 import type { AppShellUser } from "@/lib/nav/app-shell-user"
+import { useTheme } from "@/lib/hooks/use-theme"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -54,6 +55,7 @@ function OrgCard({ initials, title, subtitle }: { initials: string; title: strin
 export function AppChrome({ user, children }: { user: AppShellUser; children: React.ReactNode }) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
+  const { theme, setTheme } = useTheme()
 
   const displayName = user.fullName ?? user.email?.split("@")[0] ?? "User"
   const initials = initialsOf(displayName)
@@ -228,6 +230,10 @@ export function AppChrome({ user, children }: { user: AppShellUser; children: Re
                 <DropdownMenuSeparator />
               </>
             )}
+            <DropdownMenuItem onSelect={() => setTheme(theme === "dark" ? "light" : "dark")}>
+              {theme === "dark" ? <Sun /> : <Moon />}
+              {theme === "dark" ? "Light mode" : "Dark mode"}
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOut />
               Sign out

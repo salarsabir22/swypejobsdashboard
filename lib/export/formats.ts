@@ -86,6 +86,18 @@ export function csvEscape(value: unknown) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+/** One CSV per table, so each opens in Excel as a normal sheet (DEV-33). Names are safe and unique. */
+export function toCsvFiles(sheets: Sheet[]): { name: string; content: string }[] {
+  const used = new Set<string>()
+  return sheets.map((sheet, index) => {
+    const base = `${String(index + 1).padStart(2, "0")}-${sheet.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "table"}`
+    let name = `${base}.csv`
+    for (let n = 2; used.has(name); n++) name = `${base}-${n}.csv`
+    used.add(name)
+    return { name, content: toCsvSheets([sheet]) }
+  })
+}
+
 /** One workbook as a sectioned CSV so overall reports keep every table. */
 export function toCsvSheets(sheets: Sheet[]) {
   const parts = (sheets.length ? sheets : [{ name: "Report", columns: ["value"], rows: [] as Record<string, unknown>[] }]).map((sheet) => {

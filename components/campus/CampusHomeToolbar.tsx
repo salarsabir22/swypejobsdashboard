@@ -202,7 +202,7 @@ export function CampusHomeToolbar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {[
-              { id: "csv", label: "CSV" },
+              { id: "csv", label: "CSV (one file per table)" },
               { id: "xls", label: "Excel" },
               { id: "pdf", label: "PDF" },
             ].map((format) => (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { strFromU8, unzipSync } from "fflate"
 import { toCsv } from "@/lib/admin/export"
-import { exportText, headerLabel, toCsvSheets } from "./formats"
+import { exportText, headerLabel, toCsvFiles, toCsvSheets } from "./formats"
 import { toXlsx } from "./xlsx"
 
 const sheet = { name: "Students", columns: ["full_name", "cgpa"], rows: [{ full_name: "Ali, Sara", cgpa: 3.5 }] }
@@ -37,6 +37,12 @@ describe("export formatting (DEV-33)", () => {
     expect(exportText({ company_name: "Deosai Health" })).toBe("Deosai Health")
     expect(exportText("—")).toBe("")
     expect(exportText(Number.NaN)).toBe("")
+  })
+
+  it("splits a report into one CSV per table", () => {
+    const files = toCsvFiles([sheet, { ...sheet, name: "Alumni / 2026" }])
+    expect(files.map((file) => file.name)).toEqual([expect.stringMatching(/^01-.*\.csv$/), "02-alumni-2026.csv"])
+    expect(files[1].content).toBe(toCsvSheets([sheet]))
   })
 
   it("keeps CSV text from running as a formula", () => {

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   insert: vi.fn(),
   remove: vi.fn(),
   direction: null as string | null,
+  sharesContact: true,
 }))
 
 vi.mock("next/navigation", () => {
@@ -17,7 +18,7 @@ vi.mock("next/navigation", () => {
 vi.mock("@/lib/hooks/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
-    from: () => {
+    from: (table: string) => {
       const query = {
         select: () => query,
         eq: () => query,
@@ -26,7 +27,9 @@ vi.mock("@/lib/supabase/client", () => ({
           return query
         },
         insert: mocks.insert,
-        maybeSingle: async () => ({ data: mocks.direction ? { direction: mocks.direction } : null }),
+        maybeSingle: async () => ({
+          data: table === "student_profiles" ? { share_contact: mocks.sharesContact } : mocks.direction ? { direction: mocks.direction } : null,
+        }),
       }
       return query
     },
@@ -40,6 +43,8 @@ describe("StudentJobActions", () => {
     cleanup()
     vi.clearAllMocks()
     mocks.direction = null
+    mocks.sharesContact = true
+    window.localStorage.clear()
     mocks.insert.mockResolvedValue({ error: null })
   })
 
@@ -66,6 +71,26 @@ describe("StudentJobActions", () => {
     await waitFor(() => expect(mocks.push).toHaveBeenCalled())
     expect(mocks.remove).not.toHaveBeenCalled()
     expect(mocks.insert).not.toHaveBeenCalled()
+  })
+
+  it("warns once about the CV when contact details are hidden", async () => {
+    mocks.sharesContact = false
+    render(<StudentJobActions {...props} />)
+    fireEvent.click(await screen.findByRole("button", { name: "Apply" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(screen.queryByText("Check your CV before you apply")).toBeNull())
+    expect(mocks.insert).not.toHaveBeenCalled()
+
+    fireEvent.click(await screen.findByRole("button", { name: "Apply" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Continue and apply" }))
+    expect(await screen.findByText("You applied")).toBeTruthy()
+    expect(mocks.insert).toHaveBeenCalledTimes(1)
+
+    cleanup()
+    render(<StudentJobActions {...props} />)
+    fireEvent.click(await screen.findByRole("button", { name: "Apply" }))
+    expect(await screen.findByText("You applied")).toBeTruthy()
+    expect(screen.queryByText("Check your CV before you apply")).toBeNull()
   })
 
   it("offers no Apply once the deadline has passed", async () => {

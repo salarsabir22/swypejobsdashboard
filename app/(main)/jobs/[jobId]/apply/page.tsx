@@ -71,7 +71,7 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
   const requirements = await readStudentRequirements(createAdminClient(), user.id)
   if (requirements.applyMissing.length) {
     const gapHref = (gap: ApplyGap) =>
-      gap === "cv" ? "/resume" : gap === "skills" ? "/profile/details#skills" : gap === "education" ? "/profile/education" : "/profile/details"
+      gap === "cv" ? "/resume" : gap === "skills" ? "/profile/edit#skills" : gap === "education" ? "/profile/education" : "/profile"
     return (
       <div className="mx-auto max-w-xl space-y-4">
         <h1 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-[-0.02em]">Finish your profile to apply</h1>
@@ -82,7 +82,7 @@ export default async function JobApplyPage({ params }: { params: Promise<{ jobId
           {requirements.applyMissing.map((gap) => (
             <li key={gap}>
               <Link
-                href={`${gapHref(gap)}?next=/jobs/${job.id}/apply`}
+                href={gapHref(gap).replace(/(#.*)?$/, (hash) => `?next=/jobs/${job.id}/apply${hash}`)}
                 className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium hover:border-primary"
               >
                 {APPLY_GAP_LABEL[gap]}

@@ -98,50 +98,127 @@
   --sj-dot: #2B63F0;
 }
 
-/* Logged-in product: Handshake/LinkedIn navy on dark (marketing stays on :root) */
+/* Dark mode for the logged-in app (DEV-89). lib/theme.ts puts .dark on <html>. */
 .dark {
   color-scheme: dark;
-  --clearpath-page: #0b1220;
-  --clearpath-surface: #131c2e;
-  --clearpath-text: #e8eef8;
-  --clearpath-text-secondary: #93a0b8;
-  --clearpath-navy: #5b9cff;
-  --clearpath-navy-hover: #7eb0ff;
-  --clearpath-accent: #3b82f6;
-  --clearpath-separator: rgba(232, 238, 248, 0.1);
+  --clearpath-page: #111113;
+  --clearpath-surface: #1A1A1E;
+  --clearpath-text: #F4F4F5;
+  --clearpath-text-secondary: #A9A9B4;
+  --clearpath-navy: #F4F4F5;
+  --clearpath-navy-hover: #D4D4D8;
+  --clearpath-accent: #8B70FF;
+  --clearpath-separator: #2E2E34;
 
-  --apple-grouped: #0b1220;
-  --apple-card: #131c2e;
-  --apple-blue: #5b9cff;
-  --apple-blue-hover: #7eb0ff;
-  --apple-blue-press: #3d7ae0;
-  --apple-label: #e8eef8;
-  --apple-secondary-label: #93a0b8;
-  --apple-separator: var(--clearpath-separator);
+  --apple-grouped: #111113;
+  --apple-card: #1A1A1E;
+  --apple-blue: #A996FF;
+  --apple-blue-hover: #C3B5FF;
+  --apple-blue-press: #C3B5FF;
+  --apple-label: #F4F4F5;
+  --apple-secondary-label: #A9A9B4;
 
-  --void:       var(--clearpath-page);
-  --surface:    var(--clearpath-surface);
-  --foreground: var(--clearpath-text);
-  --muted:      #6b7a94;
-  --background: #0b1220;
-  --card:       #131c2e;
-  --card-foreground: #e8eef8;
-  --popover:    #1a2540;
-  --popover-foreground: #e8eef8;
-  --primary:    #5b9cff;
-  --primary-foreground: #071018;
-  --secondary:  #1a2540;
-  --secondary-foreground: #e8eef8;
-  --muted-var:  #1a2540;
-  --muted-foreground: #93a0b8;
-  --accent:     #1a2540;
-  --accent-foreground: #e8eef8;
-  --destructive: #f07178;
-  --border:     rgba(232, 238, 248, 0.1);
-  --input:      rgba(232, 238, 248, 0.14);
-  --ring:       #5b9cff;
-  --success:    #3dd68c;
-  --success-foreground: #062016;
+  --foreground: #F4F4F5;
+  --muted: #8A8A96;
+  --background: #111113;
+  --card: #1A1A1E;
+  --card-foreground: #F4F4F5;
+  --popover: #212126;
+  --popover-foreground: #F4F4F5;
+  --primary: #F4F4F5;
+  --primary-foreground: #0E0E10;
+  --secondary: #26262C;
+  --secondary-foreground: #F4F4F5;
+  --muted-var: #26262C;
+  --muted-foreground: #A9A9B4;
+  --accent: #2A2442;
+  --accent-foreground: #C3B5FF;
+  --destructive: #FF8A80;
+  --border: #2E2E34;
+  --input: #3F3F47;
+  --ring: #8B70FF;
+  --success: #4CC38A;
+  --success-foreground: #06200F;
+
+  --sj-ink: #F4F4F5;
+  --sj-ink-2: #D4D4D8;
+  --sj-muted: #A9A9B4;
+  --sj-faint: #75757F;
+  --sj-line: #2E2E34;
+  --sj-line-2: #45454E;
+  --sj-page: #111113;
+  --sj-sand: #1A1A1E;
+  --sj-stone: #1A1A1E;
+  --sj-violet: #7655FF;
+  --sj-violet-deep: #B5A5FF;
+  --sj-lav: #2A2442;
+  --sj-lav-2: #221F31;
+  --sj-lav-line: #453A70;
+  --sj-green: #5CD39A;
+  --sj-green-bg: #14301F;
+  --sj-amber: #F0C36A;
+  --sj-amber-bg: #33270F;
+  --sj-red: #FF8A80;
+  --sj-red-bg: #3A1917;
+  --sj-dot: #6E95FF;
+}
+
+/* "White" surfaces are cards in dark mode. Add .keep-white to anything that must stay white
+   (switch knobs, paper previews, logo tiles). */
+.dark .bg-white:not(.keep-white) { background-color: var(--card); }
+.dark .hover\:bg-white:hover { background-color: var(--sj-lav-2); }
+.dark .bg-white\/90, .dark .bg-white\/95 { background-color: color-mix(in srgb, var(--card) 92%, transparent); }
+/* Ink, primary and deep violet turn light in dark mode, so white text on them turns dark. */
+.dark .bg-sj-ink.text-white,
+.dark .bg-primary.text-white,
+.dark .group:hover .group-hover\:bg-primary { color: var(--primary-foreground); }
+.dark .bg-sj-violet.hover\:bg-sj-violet-deep:hover { background-color: #8B70FF; }
+
+/* A CV is a sheet of white paper in either theme. */
+.dark .resume-sheet {
+  color-scheme: light;
+  --background: #FFFFFF;
+  --foreground: #0E0E10;
+  --card: #ffffff;
+  --card-foreground: #0E0E10;
+  --popover: #ffffff;
+  --popover-foreground: #0E0E10;
+  --primary: #0E0E10;
+  --primary-foreground: #ffffff;
+  --secondary: #FFFFFF;
+  --secondary-foreground: #0E0E10;
+  --muted-var: #FFFFFF;
+  --muted-foreground: #52525B;
+  --accent: #F0ECFF;
+  --accent-foreground: #4B2BD9;
+  --destructive: #B42318;
+  --border: #E4E4E7;
+  --input: #D4D4D8;
+  --ring: #6D4AFF;
+  --success: #157A4F;
+  --success-foreground: #ffffff;
+  --sj-ink: #0E0E10;
+  --sj-ink-2: #3F3F46;
+  --sj-muted: #52525B;
+  --sj-faint: #A1A1AA;
+  --sj-line: #E4E4E7;
+  --sj-line-2: #D4D4D8;
+  --sj-page: #FFFFFF;
+  --sj-sand: #FFFFFF;
+  --sj-stone: #FFFFFF;
+  --sj-violet: #6D4AFF;
+  --sj-violet-deep: #4B2BD9;
+  --sj-lav: #F0ECFF;
+  --sj-lav-2: #F5F2FF;
+  --sj-lav-line: #DCD3FF;
+  --sj-lime: #D9F95D;
+  --sj-green: #157A4F;
+  --sj-green-bg: #E3F5EC;
+  --sj-amber: #7A5200;
+  --sj-amber-bg: #FBF1DC;
+  --sj-red: #B42318;
+  --sj-red-bg: #FEECEB;
+  --sj-dot: #2B63F0;
 }
 
 @theme inline {
@@ -223,6 +300,7 @@ body {
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 2px; }
+.dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); }
 
 /* ─── Typography Utilities ───────────────────────────────────────── */
 .font-heading {
@@ -273,15 +351,12 @@ html { font-size: 15px; }
 }
 
 .dark .glass {
-  background: rgba(11, 18, 32, 0.86);
+  background: rgba(26, 26, 30, 0.86);
   border-color: var(--border);
 }
 
 .dark .apple-grouped-bg {
-  background:
-    radial-gradient(900px 420px at 8% -12%, rgba(91, 156, 255, 0.12), transparent 52%),
-    radial-gradient(720px 360px at 100% 0%, rgba(30, 58, 95, 0.35), transparent 48%),
-    var(--background);
+  background: var(--background);
 }
 
 .dark .gradient-text,
@@ -703,7 +778,6 @@ html { font-size: 15px; }
 
 /* CDC / campus: inherits the SwypeJobs redesign palette from :root. */
 .campus-brand {
-  color-scheme: light;
   color: var(--foreground);
 }
 
@@ -711,7 +785,7 @@ html { font-size: 15px; }
   position: relative;
   overflow: hidden;
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--card);
   border: 1px solid var(--sj-line);
   box-shadow: none;
   transition: border-color 160ms ease;

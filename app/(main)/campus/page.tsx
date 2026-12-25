@@ -44,7 +44,7 @@ function WeeklyBars({ weeks }: { weeks: Array<{ label: string; value: number }> 
           <div key={week.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
             <span className={cn("text-xs tabular-nums", last ? "font-bold text-sj-ink" : "text-sj-muted")}>{week.value}</span>
             <div
-              className={cn("w-full rounded-t-md", last ? "bg-sj-violet" : "bg-[#E7E7EA]")}
+              className={cn("w-full rounded-t-md", last ? "bg-sj-violet" : "bg-sj-line")}
               // Leave room for the count above and the date below the tallest bar.
               style={{ height: `${Math.max(3, Math.round((week.value / max) * 72))}%` }}
             />
@@ -392,7 +392,7 @@ export default async function CampusHomePage({
                 <li key={row.title}>
                   <Link
                     href={href(row.href)}
-                    className="flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1.5 text-sm text-[#0E0E10] hover:bg-sj-lav-2"
+                    className="flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1.5 text-sm text-sj-ink hover:bg-sj-lav-2"
                   >
                     <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", ICON)}>
                       <row.icon className="h-3.5 w-3.5" aria-hidden />
@@ -419,7 +419,7 @@ export default async function CampusHomePage({
                 <li key={item.href}>
                   <Link
                     href={href(item.href)}
-                    className="flex min-h-11 items-center gap-3 rounded-2xl px-2 text-sm font-medium text-[#0E0E10] hover:bg-sj-lav-2"
+                    className="flex min-h-11 items-center gap-3 rounded-2xl px-2 text-sm font-medium text-sj-ink hover:bg-sj-lav-2"
                   >
                     <span className={cn("grid size-7 place-items-center rounded-full", ICON)}>
                       <item.icon className="h-3.5 w-3.5" aria-hidden />
@@ -449,7 +449,7 @@ export default async function CampusHomePage({
                     <item.icon className="h-4 w-4" aria-hidden />
                   </span>
                   <div className="min-w-0">
-                  <p className="text-xl sm:mt-3 font-semibold tabular-nums text-[#0E0E10]">{item.value}</p>
+                  <p className="text-xl sm:mt-3 font-semibold tabular-nums text-sj-ink">{item.value}</p>
                   <p className="mt-1 text-[0.8125rem] leading-snug text-sj-muted">{item.copy}</p>
                   <p className="mt-2 hidden text-[12px] font-semibold text-sj-violet-deep opacity-0 transition-opacity group-hover:opacity-100 sm:block">
                     Open list →

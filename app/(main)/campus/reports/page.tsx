@@ -98,7 +98,7 @@ export default async function CampusReportsPage({
       showSources
       exportDataset="overview"
       title="Reports"
-      description={`Download every CDC report for ${snapshot.period.label.toLowerCase()}, or open one report and export just that file. Overview packages all six reports in one CSV, Excel, or PDF.`}
+      description={`Download every CDC report for ${snapshot.period.label.toLowerCase()}, or open one report and export just that file. Overview packages all six reports in one Excel or PDF file, or a zip of CSV files with one per table.`}
     >
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-5">

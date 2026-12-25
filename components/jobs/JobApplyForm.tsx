@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
+import { useContactWarning } from "@/lib/hooks/use-contact-warning"
 import { notifyApplicationMilestone } from "@/lib/engagement"
 import type { ScreeningQuestion } from "@/lib/jobs/screening"
 import { Button } from "@/components/ui/button"
@@ -46,6 +47,7 @@ export function JobApplyForm({
   const [coverLetter, setCoverLetter] = useState(savedLetters[0]?.body || "")
   const [resumeId, setResumeId] = useState(savedResumes.find((doc) => doc.isProfile)?.id || savedResumes[0]?.id || "")
   const [busy, setBusy] = useState(false)
+  const { checkContact, contactWarning } = useContactWarning(userId)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,6 +62,8 @@ export function JobApplyForm({
         return
       }
     }
+
+    if ((await checkContact()) === "stop") return
 
     setBusy(true)
     const supabase = createClient()
@@ -172,6 +176,7 @@ export function JobApplyForm({
 
   return (
     <form onSubmit={submit} className="space-y-6">
+      {contactWarning}
       {savedResumes.length ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">

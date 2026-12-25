@@ -4,7 +4,8 @@ import { readCampusAccess, writeCampusAudit } from "@/lib/campus/access"
 import { canCampus, scopedCampus } from "@/lib/campus/rbac"
 import { buildCampusExport, isCampusExportDataset } from "@/lib/campus/export"
 import { loadCampusSnapshotFresh } from "@/lib/campus/metrics"
-import { toCsvSheets, toPdf } from "@/lib/export/formats"
+import { strToU8, zipSync } from "fflate"
+import { toCsvFiles, toCsvSheets, toPdf } from "@/lib/export/formats"
 import { toXlsx, XLSX_MIME } from "@/lib/export/xlsx"
 
 export const runtime = "nodejs"
@@ -69,6 +70,19 @@ export async function GET(request: Request) {
         headers: {
           "Content-Type": "application/pdf",
           "Content-Disposition": `attachment; filename="${result.filename}.pdf"`,
+          "Cache-Control": "no-store",
+        },
+      })
+    }
+
+    // A CSV can only hold one table, so a report with several comes as a zip with one file each (DEV-33).
+    if (result.sheets.length > 1) {
+      const files = Object.fromEntries(toCsvFiles(result.sheets).map((file) => [file.name, strToU8(file.content)]))
+      return new NextResponse(Buffer.from(zipSync(files, { level: 6 })), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/zip",
+          "Content-Disposition": `attachment; filename="${result.filename}-csv.zip"`,
           "Cache-Control": "no-store",
         },
       })

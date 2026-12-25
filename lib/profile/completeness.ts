@@ -251,11 +251,11 @@ export function studentCompleteness(opts: {
   const items: (CompletenessItem & { weight: number })[] = [
     { id: "school", label: "Education", done: Boolean(opts.university?.trim()), href: "/profile/education" },
     { id: "resume", label: "CV", done: Boolean(opts.resume?.trim()) || Boolean(opts.hasResumeDocument), href: "/resume" },
-    { id: "skills", label: "At least 3 skills", done: skills.length >= 3, href: "/profile/details#skills" },
+    { id: "skills", label: "At least 3 skills", done: skills.length >= 3, href: "/profile/edit#skills" },
     { id: "experience", label: "Work experience", done: Boolean(opts.experience), href: "/profile/experience" },
     { id: "photo", label: "Profile photo", done: Boolean(opts.avatar), href: "/profile#profile-photo" },
-    { id: "bio", label: "Bio", done: Boolean(opts.bio?.trim()), href: "/profile/details#about" },
-    { id: "linkedin", label: "LinkedIn", done: Boolean(opts.linkedin?.trim()), href: "/profile/details#links" },
+    { id: "bio", label: "Bio", done: Boolean(opts.bio?.trim()), href: "/profile/edit#about" },
+    { id: "linkedin", label: "LinkedIn", done: Boolean(opts.linkedin?.trim()), href: "/profile/edit#links" },
     { id: "video", label: "Intro video (optional)", done: Boolean(opts.video), href: "/profile#profile-video" },
     { id: "projects", label: "A project (optional)", done: Boolean(opts.projects), href: "/profile/experience" },
   ].map((item) => ({ ...item, weight: STUDENT_STRENGTH_WEIGHTS[item.id as keyof typeof STUDENT_STRENGTH_WEIGHTS] }))

@@ -57,8 +57,12 @@ export function RequiredProfileBanner({ userId, missing }: { userId: string; mis
             <span className="hidden sm:inline">Finish your profile to keep applying</span>
           </p>
           <p className="hidden text-[0.8125rem] text-muted-foreground sm:block">
-            Your career office requires {left.length === 2 ? "a CV and your gender" : left[0] === "cv" ? "a CV" : "your gender"} on
-            every student profile. You can’t apply to jobs until {left.length === 2 ? "both are" : "it’s"} added.
+            {left.length === 2
+              ? "You need a CV, and your career office asks for your gender."
+              : left[0] === "cv"
+                ? "Every student profile needs a CV."
+                : "Your career office asks for your gender."}{" "}
+            You can’t apply to jobs until {left.length === 2 ? "both are" : "it’s"} added.
           </p>
         </div>
       </div>

@@ -32,8 +32,8 @@ export type PlanDefinition = {
   highlights: string[]
 }
 
-/** Placeholder Pro price (PKR per company per month). Confirm before taking real payments. */
-export const PRO_MONTHLY_PRICE_PKR = 15_000
+/** Pro price (PKR per company per month). Same as the pricing page on the landing site. */
+export const PRO_MONTHLY_PRICE_PKR = 5_499
 
 export function formatPrice(amount: number, currency: "PKR") {
   return `${currency} ${amount.toLocaleString("en-US")}`
@@ -63,7 +63,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     id: "pro",
     name: "Pro",
     tagline: "For hiring teams that work together.",
-    // PLACEHOLDER price until the business confirms it; checkout and the pricing page read it from here.
+    // Checkout and the pricing page read the price from here.
     price: PRO_MONTHLY_PRICE_PKR,
     currency: "PKR",
     billingPeriod: "month",

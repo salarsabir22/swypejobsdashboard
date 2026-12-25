@@ -73,7 +73,7 @@ export function UpgradeBanner({
     <section
       aria-label="Upgrade to Pro"
       className={cn(
-        "relative rounded-2xl border border-sj-lav-line bg-[linear-gradient(120deg,var(--sj-lav-2)_0%,#fff_70%)]",
+        "relative rounded-2xl border border-sj-lav-line bg-[linear-gradient(120deg,var(--sj-lav-2)_0%,var(--card)_70%)]",
         compact ? "p-4 pr-11" : "px-5 py-5 pr-12 sm:px-6",
         className
       )}

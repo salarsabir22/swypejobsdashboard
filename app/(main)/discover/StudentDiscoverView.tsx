@@ -46,6 +46,7 @@ import { Button } from "@/components/ui/button"
 import { undoJobSwipe } from "@/lib/swipe/undo"
 import { getBlockedPeerIds } from "@/lib/moderation/blocks"
 import { useToast } from "@/lib/hooks/use-toast"
+import { useContactWarning } from "@/lib/hooks/use-contact-warning"
 import { cn } from "@/lib/utils"
 import {
   FEED_ALL,
@@ -174,6 +175,7 @@ export function StudentDiscoverView({
   const [feedMode, setFeedMode] = useState<DiscoverFeedMode>(FEED_ALL)
   const [matchOpen, setMatchOpen] = useState(false)
   const [consentOpen, setConsentOpen] = useState(false)
+  const { checkContact, contactWarning } = useContactWarning(userId)
   const undoRef = useRef<() => void>(() => undefined)
   const [matchName, setMatchName] = useState("")
   const [matchHref, setMatchHref] = useState<string | null>(null)
@@ -539,6 +541,15 @@ export function StudentDiscoverView({
         router.push(applyHref(job.id))
         return
       }
+      if (direction === "right") {
+        const contact = await checkContact()
+        if (contact === "stop") {
+          setCardEpoch((n) => n + 1)
+          return
+        }
+        // They just read what the employer receives; don't ask a second time.
+        if (contact === "continue") window.localStorage.setItem(APPLY_CONSENT_KEY, new Date().toISOString())
+      }
       // First apply ever on this device: say plainly what the employer receives (QA UX-1).
       if (direction === "right" && typeof window !== "undefined" && !window.localStorage.getItem(APPLY_CONSENT_KEY)) {
         setConsentOpen(true)
@@ -607,7 +618,7 @@ export function StudentDiscoverView({
         setSwiping(false)
       }, 100)
     },
-    [userId, swiping, currentJob, toast, router, profileIncomplete]
+    [userId, swiping, currentJob, toast, router, profileIncomplete, checkContact]
   )
 
   const handleUndo = useCallback(async () => {
@@ -1034,9 +1045,13 @@ export function StudentDiscoverView({
         selfImageUrl={selfImageUrl}
         selfName={selfName}
       />
+      {contactWarning}
       <ConfirmDialog
         open={consentOpen}
-        onOpenChange={setConsentOpen}
+        onOpenChange={(next) => {
+          setConsentOpen(next)
+          if (!next) setCardEpoch((n) => n + 1)
+        }}
         title="Your profile and CV go to the employer"
         description={`Applying shares your profile, CV and any answers with ${currentJob?.recruiter_profiles?.company_name || "this employer"}. Your career office can also see your applications. You can undo an apply for a few seconds afterwards.`}
         confirmLabel="Apply"

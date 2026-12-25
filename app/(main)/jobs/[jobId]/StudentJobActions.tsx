@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
+import { useContactWarning } from "@/lib/hooks/use-contact-warning"
 import { Bookmark, X, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -33,6 +34,7 @@ export function StudentJobActions({
 }) {
   const router = useRouter()
   const { toast } = useToast()
+  const { checkContact, contactWarning } = useContactWarning(userId)
   const needsApplyForm = profileIncomplete || jobAsksQuestions({ screening_questions: screeningQuestions })
   const [direction, setDirection] = useState<Direction | null>(null)
   const [loadingState, setLoadingState] = useState<"idle" | "fetch" | "act">("fetch")
@@ -60,6 +62,7 @@ export function StudentJobActions({
       router.push(applyHref(jobId))
       return
     }
+    if (next === "right" && (await checkContact()) === "stop") return
     setLoadingState("act")
     setPendingAction(next)
     const supabase = createClient()
@@ -97,6 +100,8 @@ export function StudentJobActions({
       router.push(applyHref(jobId))
       return
     }
+    // The apply form asks for itself; asking here too would be twice.
+    if (!needsApplyForm && (await checkContact()) === "stop") return
     setLoadingState("act")
     setPendingAction("right")
     const supabase = createClient()
@@ -165,6 +170,7 @@ export function StudentJobActions({
     const saved = direction === "saved"
     return (
       <div className="space-y-2.5">
+        {contactWarning}
         <p className="pb-1 text-sm text-sj-ink-2">
           {saved ? "Saved for later. Apply when you’re ready." : "You passed on this listing. If that was a mistake, undo and apply."}
         </p>
@@ -189,6 +195,7 @@ export function StudentJobActions({
 
   return (
     <div className="space-y-2.5">
+      {contactWarning}
       <p className="pb-1 text-sm text-sj-ink-2">Applying sends your profile and CV to {companyName || "the employer"}.</p>
       <Button
         type="button"

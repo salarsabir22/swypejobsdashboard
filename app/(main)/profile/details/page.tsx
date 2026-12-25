@@ -1,33 +1,25 @@
 import Link from "next/link"
-import { parseResumeLibrary } from "@/lib/resume/schema"
 import { redirect } from "next/navigation"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { ensureStudentRow } from "@/lib/profile/requirements"
 import { getRequestUser, loadAppShellUser } from "@/lib/nav/app-shell-user"
-import { ProfileDetailsEditor, type ProfileDetails, type ProfileImportContext } from "@/components/profile/ProfileDetailsEditor"
-import { parseAcademicHistory } from "@/lib/profile/academics"
-import { mergeContact } from "@/lib/profile/contact"
-import { parseCareerHistory } from "@/lib/profile/career"
-import { studentCompleteness } from "@/lib/profile/completeness"
 import { DiscoverableCard } from "@/components/profile/DiscoverableCard"
 import { PublicProfileCard } from "@/components/profile/PublicProfileCard"
+import { ShareContactCard } from "@/components/profile/ShareContactCard"
 import { EmailPreferencesCard } from "@/components/profile/EmailPreferencesCard"
 import { AccountSettingsForm } from "@/components/account/AccountSettingsForm"
 import { DeleteAccountCard } from "@/components/account/DeleteAccountCard"
 import { loadEmailPreference } from "@/lib/profile/email-preference"
 
-/** A prefilled profile editor, separate from the first-run onboarding wizard. */
-export default async function ProfileDetailsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ linkedin?: string; linkedin_error?: string }>
-}) {
-  const query = await searchParams
+/** Account settings only. The profile itself is edited on /profile/edit (DEV-82). */
+export default async function StudentSettingsPage() {
   const [{ supabase, user }, appShellUser] = await Promise.all([getRequestUser(), loadAppShellUser()])
   if (!user) redirect("/login?next=/profile/details")
 
   const [{ data: profile }, studentRes, emailsOn] = await Promise.all([
     supabase
       .from("profiles")
-      .select("role, full_name, avatar_url, profile_video_url, bio")
+      .select("role, full_name")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -39,77 +31,12 @@ export default async function ProfileDetailsPage({
   ])
   if ((profile?.role || appShellUser.role) !== "student") redirect("/profile")
 
-  const row = studentRes.error ? null : studentRes.data
-  const cgpa = row?.cgpa === null || row?.cgpa === undefined ? "" : Number(row.cgpa).toFixed(2)
-  const contactRes = await supabase.from("student_profiles").select("phone, personal_email").eq("id", user.id).maybeSingle()
-  const contact = mergeContact(
-    contactRes.error ? null : (contactRes.data as { phone?: unknown; personal_email?: unknown } | null),
-    user.user_metadata as Record<string, unknown> | null
-  )
-  const career = parseCareerHistory(row)
-  const completeness = studentCompleteness({
-    avatar: profile?.avatar_url,
-    bio: profile?.bio,
-    university: row?.university,
-    skills: row?.skills,
-    resume: row?.resume_url,
-    hasResumeDocument: parseResumeLibrary((row as { resume_document?: unknown } | null | undefined)?.resume_document).length > 0,
-    video: profile?.profile_video_url,
-    linkedin: row?.linkedin_url,
-    experience: career.work.length > 0,
-    projects: career.projects.length > 0,
-  })
-  const firstIncomplete = completeness.items.find((item) => !item.done)
-
-  const initial: ProfileDetails = {
-    bio: profile?.bio || "",
-    phone: contact.phone,
-    personalEmail: contact.personalEmail,
-    university: row?.university || "",
-    degree: row?.degree || "",
-    graduationYear: row?.graduation_year ? String(row.graduation_year) : "",
-    cgpa,
-    skills: row?.skills || [],
-    tools: Array.isArray((row as { tools?: unknown } | null)?.tools) ? ((row as { tools: string[] }).tools) : [],
-    categories: row?.preferred_job_categories || [],
-    linkedin: row?.linkedin_url || "",
-    github: row?.github_url || "",
-    portfolio: row?.portfolio_url || "",
-  }
-
-  // Same fallback as /profile/education: a profile with only the single columns counts as one degree.
-  let education = parseAcademicHistory((row as { academic_history?: unknown } | null)?.academic_history)
-  if (!education.length && (row?.university || row?.degree)) {
-    education = [
-      {
-        id: "primary",
-        institution: row?.university || "",
-        degree: row?.degree || "",
-        department: (row as { department?: string | null } | null)?.department || "",
-        startYear: "",
-        endYear: row?.graduation_year ? String(row.graduation_year) : "",
-        cgpa: row?.cgpa ? String(row.cgpa) : "",
-        current: true,
-      },
-    ]
+  let row = studentRes.error ? null : studentRes.data
+  // First visit of an account without a profile row: create it, or every switch below stays disabled.
+  if (!row && !studentRes.error && (await ensureStudentRow(createAdminClient(), user.id).catch(() => false))) {
+    row = (await supabase.from("student_profiles").select("*").eq("id", user.id).maybeSingle()).data
   }
   const linkedinIdentity = user.identities?.find((identity) => identity.provider === "linkedin_oidc")
-  const linkedinData = (linkedinIdentity?.identity_data || {}) as Record<string, unknown>
-  const importContext: ProfileImportContext = {
-    fullName: profile?.full_name || "",
-    education,
-    work: career.work,
-    linkedin: linkedinIdentity
-      ? {
-          name: String(linkedinData.name || linkedinData.full_name || ""),
-          email: String(linkedinData.email || ""),
-          picture: typeof linkedinData.picture === "string" ? linkedinData.picture : null,
-        }
-      : null,
-    openLinkedinReview: query.linkedin === "connected",
-    linkedinError: query.linkedin_error ? String(query.linkedin_error).slice(0, 200) : null,
-  }
-
   const providers = Array.isArray(user.app_metadata?.providers)
     ? (user.app_metadata.providers as string[])
     : [user.app_metadata?.provider].filter((p): p is string => typeof p === "string")
@@ -122,23 +49,14 @@ export default async function ProfileDetailsPage({
           ← Me
         </Link>
         <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em] text-sj-ink sm:text-[1.5rem]">Settings</h1>
-        <p className="mt-1 text-sm text-sj-muted">Your account, privacy, notifications and profile details.</p>
+        <p className="mt-1 text-sm text-sj-muted">Your account, privacy and notifications.</p>
       </div>
       <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
         {[
           ["Account", "#account"],
           ["Privacy", "#visibility"],
           ["Notifications", "#notifications"],
-          ["About", "#about"],
-          ["Contact", "#contact"],
-          ["Education", "#education"],
-          ["Skills", "#skills"],
-          ["Links", "#links"],
-          ["Photo and cover", "/profile#profile-photo"],
-          ["More education", "/profile/education"],
-          ["Experience", "/profile/experience"],
-          ["CV builder", "/resume"],
-          ["Intro video", "/profile#profile-video"],
+          ["Edit profile", "/profile/edit"],
         ].map(([label, href]) => (
           <Link
             key={label}
@@ -170,25 +88,13 @@ export default async function ProfileDetailsPage({
             available={Boolean(row) && "public_profile" in (row as object)}
             initialOn={(row as { public_profile?: boolean | null } | null)?.public_profile === true}
           />
+          <ShareContactCard
+            userId={user.id}
+            available={Boolean(row) && "share_contact" in (row as object)}
+            initialOn={(row as { share_contact?: boolean | null } | null)?.share_contact !== false}
+          />
           <section id="notifications" aria-label="Notifications" className="scroll-mt-24">
             <EmailPreferencesCard userId={user.id} enabled={emailsOn} role="student" />
-          </section>
-          <section aria-labelledby="details-heading" className="space-y-4">
-            <div>
-              <h2 id="details-heading" className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">
-                Profile details
-              </h2>
-              <p className="mt-0.5 text-sm text-sj-muted">Press Save details when you are done.</p>
-            </div>
-            <ProfileDetailsEditor
-              userId={user.id}
-              initial={initial}
-              completionPercent={completeness.percent}
-              completionHref={firstIncomplete?.href || "#about"}
-              nextIncompleteLabel={firstIncomplete?.label}
-              hasResume={Boolean(row?.resume_url)}
-              importContext={importContext}
-            />
           </section>
           <DeleteAccountCard />
         </div>
@@ -226,7 +132,7 @@ export default async function ProfileDetailsPage({
                 : "Add your university to connect with its career center."}
             </p>
             <Link
-              href={schoolName ? "/career-office" : "#education"}
+              href={schoolName ? "/career-office" : "/profile/edit#education"}
               className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-sj-violet-deep hover:underline"
             >
               {schoolName ? "Open your career center →" : "Add your university →"}

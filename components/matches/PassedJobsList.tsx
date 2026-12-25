@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Building2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { useToast } from "@/lib/hooks/use-toast"
+import { useContactWarning } from "@/lib/hooks/use-contact-warning"
 import { applyHref, jobHasMandatoryQuestions } from "@/lib/jobs/screening"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -21,13 +22,16 @@ export type PassedJobItem = {
   hasMandatoryQuestions: boolean
 }
 
-export function PassedJobsList({ items }: { items: PassedJobItem[] }) {
+export function PassedJobsList({ userId, items }: { userId: string; items: PassedJobItem[] }) {
   const router = useRouter()
   const { toast } = useToast()
   const [rows, setRows] = useState(items)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const { checkContact, contactWarning } = useContactWarning(userId)
 
   const undoAndApply = async (item: PassedJobItem) => {
+    // Roles with questions continue on the apply form, which shows the same warning.
+    if (!item.hasMandatoryQuestions && (await checkContact()) === "stop") return
     setBusyId(item.id)
     const supabase = createClient()
     const { error: delError } = await supabase.from("job_swipes").delete().eq("id", item.id)
@@ -79,6 +83,7 @@ export function PassedJobsList({ items }: { items: PassedJobItem[] }) {
 
   return (
     <div className="space-y-3">
+      {contactWarning}
       <div>
         <h2 className="font-heading text-base font-semibold tracking-tight">Passed / discarded</h2>
         <p className="mt-1 font-body text-sm text-muted-foreground">

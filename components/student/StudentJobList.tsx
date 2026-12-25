@@ -232,7 +232,7 @@ export function StudentJobList({
                 <Empty
                   title="No new roles right now"
                   body="Jobs your career office approves show up here. Add your interests to your profile to see better matches."
-                  action={{ href: "/profile/details", label: "Add your interests" }}
+                  action={{ href: "/profile/edit", label: "Add your interests" }}
                 />
               )
             ) : (

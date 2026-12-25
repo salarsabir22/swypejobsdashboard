@@ -208,7 +208,10 @@ export default async function CampusEventsPage({
       description="Events, advising, notices and study-abroad listings your students see. Create fairs, workshops and info sessions here."
       actions={
         canCreate ? (
-          <Dialog>
+          <Dialog
+            // Back from connecting Google Calendar: reopen the form they left (DEV-55).
+            defaultOpen={Boolean(params.calendar)}
+          >
             <DialogTrigger asChild>
               <Button className="rounded-full">
                 <Plus className="h-4 w-4" />

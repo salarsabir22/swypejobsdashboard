@@ -100,7 +100,7 @@ export function DiscoverableCard({
         >
           <span
             className={cn(
-              "inline-block h-5 w-5 rounded-full bg-white shadow transition-transform",
+              "inline-block h-5 w-5 rounded-full bg-white keep-white shadow transition-transform",
               on ? "translate-x-[22px]" : "translate-x-0.5"
             )}
           />

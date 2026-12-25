@@ -60,7 +60,7 @@ export function CampusExportButtons({
           size="sm"
           variant="outline"
           className={cn(
-            "rounded-full border-[rgba(14,14,16,0.14)] bg-white text-[#0E0E10] shadow-none hover:bg-[rgba(109,74,255,0.06)] hover:text-[#6D4AFF]",
+            "rounded-full border-sj-line-2 bg-white text-sj-ink shadow-none hover:bg-sj-lav-2 hover:text-sj-violet-deep",
             compact ? "h-8 gap-1.5 px-3 text-[12px] font-medium [&_svg]:size-3.5" : "[&_svg]:size-4",
             stacked && "w-full justify-center"
           )}

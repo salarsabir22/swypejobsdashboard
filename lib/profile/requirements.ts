@@ -1,5 +1,5 @@
 /**
- * Mandatory student profile fields: a CV and gender.
+ * Mandatory student profile fields: a CV, and gender for students of a university.
  *
  * Gender is written to `student_profiles.gender` when that column exists (job targeting
  * reads it) and always to `campus_demographics.gender`, which exists on every deployment.
@@ -35,6 +35,19 @@ export const APPLY_GAP_LABEL: Record<ApplyGap, string> = {
   skills: `Add at least ${MIN_APPLY_SKILLS} skills`,
 }
 
+/**
+ * Some sign-up paths never created the student_profiles row. Every later save is an update of that
+ * row, so without it nothing a student enters is kept (DEV-72, DEV-76 to DEV-79). Creates an empty
+ * one, for students only.
+ */
+export async function ensureStudentRow(admin: SupabaseClient, userId: string) {
+  const { data: profile } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle()
+  if ((profile as { role?: string | null } | null)?.role !== "student") return false
+  const { error } = await admin.from("student_profiles").upsert({ id: userId }, { onConflict: "id", ignoreDuplicates: true })
+  if (error) console.error("Could not create the student profile row", error.message)
+  return !error
+}
+
 export async function readStudentRequirements(admin: SupabaseClient, userId: string): Promise<StudentRequirements> {
   const [cvRes, genderRes, demoRes, eduRes] = await Promise.all([
     admin.from("student_profiles").select("resume_url, resume_document").eq("id", userId).maybeSingle(),
@@ -42,6 +55,7 @@ export async function readStudentRequirements(admin: SupabaseClient, userId: str
     admin.from("campus_demographics").select("gender").eq("student_id", userId).maybeSingle(),
     admin.from("student_profiles").select("university, degree, skills").eq("id", userId).maybeSingle(),
   ])
+  if (!cvRes.error && !cvRes.data) await ensureStudentRow(admin, userId)
   const cvRow = (cvRes.data || {}) as { resume_url?: string | null; resume_document?: unknown }
   const hasCv = Boolean(cvRow.resume_url?.trim()) || parseResumeLibrary(cvRow.resume_document).length > 0
   const gender =
@@ -49,9 +63,10 @@ export async function readStudentRequirements(admin: SupabaseClient, userId: str
     normalizeGender((demoRes.data as { gender?: string | null } | null)?.gender)
   const missing: StudentRequirements["missing"] = []
   if (!hasCv) missing.push("cv")
-  if (!gender) missing.push("gender")
-
   const edu = (eduRes.data || {}) as { university?: string | null; degree?: string | null; skills?: unknown }
+  // Only a career office asks for gender, so students without a university aren't held up by it (DEV-80).
+  if (!gender && edu.university?.trim()) missing.push("gender")
+
   const skills = Array.isArray(edu.skills) ? edu.skills.filter((x) => typeof x === "string" && x.trim()) : []
   const applyMissing: ApplyGap[] = [...missing]
   // If the select itself failed we can't judge, so don't block on it.
@@ -63,6 +78,8 @@ export async function readStudentRequirements(admin: SupabaseClient, userId: str
 }
 
 export async function saveStudentGender(admin: SupabaseClient, userId: string, gender: GenderId) {
+  // campus_demographics points at student_profiles, so the row has to exist first.
+  await ensureStudentRow(admin, userId)
   // Column may not exist on older databases; the demographics row is the source of truth then.
   await admin.from("student_profiles").update({ gender }).eq("id", userId).then(
     () => undefined,

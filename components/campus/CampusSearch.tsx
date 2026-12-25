@@ -169,7 +169,7 @@ export function CampusSearch() {
               aria-live="polite"
               className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-sm text-muted-foreground"
             >
-              <LoaderCircle className="size-5 animate-spin text-[#005BE2]" aria-hidden />
+              <LoaderCircle className="size-5 animate-spin text-sj-violet-deep" aria-hidden />
               Searching…
             </div>
           ) : null}

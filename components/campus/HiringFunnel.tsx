@@ -3,7 +3,7 @@ import { fmtSmallCell, SMALL_CELL } from "@/lib/campus/privacy"
 export type FunnelStep = { label: string; value: number }
 
 // Greys for the steps before a student applies, violet from there on, darkest at the hire.
-const FILLS = ["bg-[#E7E7E4]", "bg-[#D9D4CC]", "bg-[#C9C3B9]", "bg-[#B3A2FF]", "bg-[#8B70FF]", "bg-[#7C5EFF]", "bg-sj-violet"]
+const FILLS = ["bg-[#E7E7E4] dark:bg-[#3A3A42]", "bg-[#D9D4CC] dark:bg-[#4A4A54]", "bg-[#C9C3B9] dark:bg-[#5C5C68]", "bg-[#B3A2FF]", "bg-[#8B70FF]", "bg-[#7C5EFF]", "bg-sj-violet"]
 
 const hidden = (n: number) => n > 0 && n < SMALL_CELL
 

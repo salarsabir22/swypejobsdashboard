@@ -66,6 +66,10 @@ function parsePicks(raw: string, allowed: Set<string>): ApplicantPick[] | null {
   return out.length ? out : null
 }
 
+export async function completeChat(config: AiConfig, messages: { role: string; content: string }[]) {
+  return complete(config, messages, false)
+}
+
 async function complete(config: AiConfig, messages: { role: string; content: string }[], jsonMode: boolean): Promise<string | null> {
   const res = await fetch(`${config.base}/chat/completions`, {
     method: "POST",

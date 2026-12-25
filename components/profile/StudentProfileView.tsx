@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Edit, Eye, Github, Globe, Linkedin, Mail, Phone } from "lucide-react"
+import { Edit, Eye, FileInput, Github, Globe, Linkedin, Mail, Phone } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -31,6 +31,7 @@ export type StudentProfileRow = {
   portfolio_url?: string | null
   resume_url?: string | null
   gender?: string | null
+  share_contact?: boolean | null
   department?: string | null
   preferred_locations?: string[] | null
   preferred_job_categories?: string[] | null
@@ -135,9 +136,15 @@ export function StudentProfileView({
               </Link>
             </Button>
             <Button asChild size="sm" className="h-11 sm:h-9">
-              <Link href="/profile/details">
+              <Link href="/profile/edit">
                 <Edit aria-hidden />
                 Edit
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="h-11 sm:h-9">
+              <Link href="/profile/edit#import">
+                <FileInput aria-hidden />
+                Import from CV or LinkedIn
               </Link>
             </Button>
             <ShareButton path={`/candidates/${userId}`} title={name} label="Share" className="h-11 sm:h-9" />
@@ -151,7 +158,7 @@ export function StudentProfileView({
 
           <Card id="about">
             <CardContent className="p-5 sm:p-6">
-              <CardTitleRow title="About" href="/profile/details#about" />
+              <CardTitleRow title="About" href="/profile/edit#about" />
               <p className="whitespace-pre-line text-sm leading-relaxed text-sj-ink-2">
                 {bio || "No bio yet. Add a short summary so people know what you do."}
               </p>
@@ -277,7 +284,7 @@ export function StudentProfileView({
 
           <Card>
             <CardContent className="p-5 sm:p-6">
-              <CardTitleRow title="Skills" href="/profile/details#skills" />
+              <CardTitleRow title="Skills" href="/profile/edit#skills" />
               <div className="flex flex-wrap gap-2">
                 {(student?.skills || []).map((s) => (
                   <Badge key={s} variant="secondary" className="px-3 py-1 text-[0.8125rem] font-medium">
@@ -367,7 +374,7 @@ export function StudentProfileView({
 
           <Card id="contact">
             <CardContent className="p-5">
-              <CardTitleRow title="Contact and links" href="/profile/details#contact" />
+              <CardTitleRow title="Contact and links" href="/profile/edit#contact" />
               <dl className="space-y-3 text-sm">
                 <div className="flex items-start gap-2.5">
                   <Phone className="mt-0.5 size-4 shrink-0 text-sj-muted" aria-hidden />
@@ -410,7 +417,7 @@ export function StudentProfileView({
                             Open {label}
                           </a>
                         ) : (
-                          <Link href="/profile/details#links" className="font-medium text-sj-violet-deep hover:underline">
+                          <Link href="/profile/edit#links" className="font-medium text-sj-violet-deep hover:underline">
                             Add (optional)
                           </Link>
                         )}
@@ -420,7 +427,12 @@ export function StudentProfileView({
                 ))}
               </dl>
               <p className="mt-4 text-xs leading-relaxed text-sj-muted">
-                Phone and personal email are shared with recruiters you match with.
+                {student?.share_contact === false
+                  ? "Phone and personal email are hidden from employers. Your CV may still show them."
+                  : "Phone and personal email are shared with recruiters you match with."}{" "}
+                <Link href="/profile/details#share-contact" className="font-medium text-sj-violet-deep hover:underline">
+                  Change
+                </Link>
                 {email ? (
                   <>
                     {" "}

@@ -462,6 +462,7 @@ export function StudentMatchesView({
           ) : null
         ) : (
         <PassedJobsList
+          userId={userId}
           items={passed.map((row) => {
             const job = row.jobs
             const company = job?.recruiter_profiles

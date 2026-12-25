@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Briefcase, FolderGit2, Award, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
@@ -171,7 +172,10 @@ export function CareerHistoryEditor({ userId, initial }: { userId: string; initi
         </CardContent>
       </Card>
 
-      <div className="sticky bottom-20 z-10 flex justify-end lg:bottom-4">
+      <div className="sticky bottom-20 z-10 flex justify-end gap-2 lg:bottom-4">
+        <Button asChild variant="outline" className="h-11 rounded-full bg-background px-6">
+          <Link href="/profile">Skip</Link>
+        </Button>
         <Button type="button" className="h-11 rounded-full px-6" onClick={() => void save()} loading={saving} loadingText="Saving…" disabled={!dirty && !saving}>
           Save changes
         </Button>

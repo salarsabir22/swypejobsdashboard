@@ -26,7 +26,7 @@ function Face({
     <div
       className={cn(
         "flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-semibold text-primary ring-2 ring-background sm:h-20 sm:w-20",
-        contain && "bg-white"
+        contain && "bg-white keep-white"
       )}
     >
       {src ? (

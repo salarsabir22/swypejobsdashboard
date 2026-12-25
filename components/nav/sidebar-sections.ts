@@ -158,6 +158,7 @@ function recruiterSections(): SidebarSection[] {
             { href: "/jobs", label: "All jobs", exact: true },
             { href: "/matches", label: "Pipeline" },
             { href: "/jobs/insights", label: "Insights" },
+            { href: "/assistant", label: "AI assistant" },
           ],
         },
         {

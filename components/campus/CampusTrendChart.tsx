@@ -5,10 +5,10 @@ import { chartAxisTick } from "@/components/dashboard/chart-theme"
 import { ChartTooltip } from "@/components/dashboard/ChartTooltip"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
-const NAVY = "#0E0E10"
-const BLUE = "#6D4AFF"
-const GRID = "rgba(5, 28, 44, 0.08)"
-const AXIS = "rgba(5, 28, 44, 0.16)"
+const NAVY = "var(--sj-ink)"
+const BLUE = "var(--sj-violet)"
+const GRID = "var(--sj-line)"
+const AXIS = "var(--sj-line-2)"
 
 export function CampusTrendChart({
   title,
@@ -32,10 +32,10 @@ export function CampusTrendChart({
     <Card className="campus-raised min-w-0 border-0">
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-2">
         <div className="space-y-1">
-          <CardTitle className="font-heading text-lg font-semibold text-[#0E0E10]">{title}</CardTitle>
-          {description ? <p className="font-body text-sm text-[rgba(14,14,16,0.58)]">{description}</p> : null}
+          <CardTitle className="font-heading text-lg font-semibold text-sj-ink">{title}</CardTitle>
+          {description ? <p className="font-body text-sm text-sj-muted">{description}</p> : null}
         </div>
-        <CardDescription className="shrink-0 text-right text-[0.8125rem] font-medium text-[rgba(14,14,16,0.5)]">{periodLabel}</CardDescription>
+        <CardDescription className="shrink-0 text-right text-[0.8125rem] font-medium text-sj-muted">{periodLabel}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="relative h-[240px] w-full">

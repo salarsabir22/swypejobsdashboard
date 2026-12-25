@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 import { GENDER_OPTIONS as GENDERS, normalizeGender } from "@/lib/profile/requirements-options"
 
-/** Fields employers can target: gender (mandatory), department, where you want to work. */
+/** Fields employers can target: gender (optional), department, where you want to work. */
 export function MatchPreferencesCard({
   userId,
   gender: initialGender,
@@ -48,18 +48,15 @@ export function MatchPreferencesCard({
 
   const save = async () => {
     setSaving(true)
-    if (!gender) {
-      setSaving(false)
-      toast({ variant: "destructive", title: "Select your gender", description: "It’s required on every student profile." })
-      return
-    }
     // Gender goes through the API so it's saved even where the profile column doesn't exist yet.
-    const genderRes = await fetch("/api/profile/gender", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ gender }),
-    })
-    if (!genderRes.ok) {
+    const genderRes = gender
+      ? await fetch("/api/profile/gender", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ gender }),
+        })
+      : null
+    if (genderRes && !genderRes.ok) {
       setSaving(false)
       toast({ variant: "destructive", title: "Couldn’t save gender" })
       return
@@ -81,13 +78,13 @@ export function MatchPreferencesCard({
       <CardContent className="space-y-4 p-5">
         <div>
           <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-sj-ink">Who can match you</h2>
-          <p className="mt-1 text-[0.8125rem] text-muted-foreground">Gender is required by your career office. Employers only see it when a role is limited by gender.</p>
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">Employers only see your gender when a role is limited by gender.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="pref-gender">Gender</Label>
+            <Label htmlFor="pref-gender">Gender <span className="font-normal text-muted-foreground">(optional)</span></Label>
             <Select value={gender} onValueChange={setGender}>
-              <SelectTrigger id="pref-gender" aria-required="true">
+              <SelectTrigger id="pref-gender">
                 <SelectValue placeholder="Select…" />
               </SelectTrigger>
               <SelectContent>

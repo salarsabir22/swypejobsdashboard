@@ -13,6 +13,8 @@ import { formatSalary } from "@/lib/jobs/salary"
 import { ShareButton } from "@/components/share/ShareButton"
 import type { Job } from "@/types"
 import { loadRecruiterJobStats } from "@/lib/jobs/recruiter-stats"
+import { loadCompanyPlanUsage } from "@/lib/plans-server"
+import { UpgradeBanner } from "@/components/plans/UpgradeBanner"
 
 function formatJobType(raw: string) {
   const s = raw.replace(/_/g, " ")
@@ -90,7 +92,10 @@ export default async function JobsPage({
         .map((r) => ({ job, university: r.university, reason: r.reason, declined: r.status === "rejected" }))
     )
 
-  const stats = await loadRecruiterJobStats(supabase, user.id, jobIds)
+  const [stats, planUsage] = await Promise.all([
+    loadRecruiterJobStats(supabase, user.id, jobIds),
+    loadCompanyPlanUsage(createAdminClient(), user.id).catch(() => null),
+  ])
   const perJobStats = stats.perJob
   const totalApplications = stats.totals.applications
   const totalMatches = stats.totals.matchedApplicants
@@ -125,8 +130,10 @@ export default async function JobsPage({
 
       <div className="space-y-10">
 
+      {planUsage?.plan === "free" ? <UpgradeBanner id="jobs" /> : null}
+
       {!isApproved ? (
-        <Card className="border-[#F1DDB0] bg-sj-amber-bg">
+        <Card className="border-sj-amber/30 bg-sj-amber-bg">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold text-sj-amber">
               Pending admin approval
@@ -140,7 +147,7 @@ export default async function JobsPage({
       ) : null}
 
       {heldJobs.length ? (
-        <section aria-label="Jobs that need changes" className="divide-y divide-[#F1DDB0] rounded-2xl border border-[#F1DDB0] bg-sj-amber-bg">
+        <section aria-label="Jobs that need changes" className="divide-y divide-sj-amber/30 rounded-2xl border border-sj-amber/30 bg-sj-amber-bg">
           {heldJobs.slice(0, 5).map(({ job, university, reason, declined }) => (
             <div key={`${job.id}-${university}`} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="min-w-0 text-sm text-sj-ink-2">

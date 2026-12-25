@@ -194,7 +194,9 @@ export default async function CandidatePublicPage({
     }
   }
 
-  const canSeeContact = isOwner || (recruiterRow?.is_approved === true && hasMatch)
+  // DEV-90: the student can keep phone and email from employers, even after a match.
+  const contactHidden = (student as { share_contact?: boolean | null } | null)?.share_contact === false
+  const canSeeContact = isOwner || (recruiterRow?.is_approved === true && hasMatch && !contactHidden)
   const contactPhone = canSeeContact ? (student?.phone as string | null | undefined) || null : null
   const contactEmail = canSeeContact ? (student?.personal_email as string | null | undefined) || null : null
 
@@ -239,7 +241,7 @@ export default async function CandidatePublicPage({
         { on: Boolean(cgpa), label: cgpa ? "CGPA" : "CGPA not added" },
         contactPhone || contactEmail
           ? { on: true, label: contactPhone && contactEmail ? "Phone and email" : contactPhone ? "Phone number" : "Email" }
-          : { on: false, label: hasMatch ? "No phone or email to show" : "Phone and email, once you’re connected" },
+          : { on: false, label: contactHidden ? "Phone and email kept private by the student" : hasMatch ? "No phone or email to show" : "Phone and email, once you’re connected" },
       ]
     : []
   const backHref = isRecruiter

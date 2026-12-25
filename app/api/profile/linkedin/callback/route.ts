@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic"
  * LinkedIn name and photo are offered for review. Errors go back to the same page.
  */
 export async function GET(request: NextRequest) {
-  const back = new URL("/profile/details", request.nextUrl.origin)
+  const back = new URL("/profile/edit", request.nextUrl.origin)
   back.hash = "import"
   const params = request.nextUrl.searchParams
   const failure = params.get("error_description") || params.get("error")
